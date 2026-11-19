@@ -325,7 +325,7 @@ export const swaggerSpec = {
                 required: ['csv', 'formato'],
                 properties: {
                   csv: { type: 'string', maxLength: 500000, description: 'Texto completo del extracto' },
-                  formato: { type: 'string', enum: ['csv_santander', 'csv_bbva', 'csv_caixabank', 'csv_sabadell', 'csv_bankia', 'generico'] },
+                  formato: { type: 'string', enum: ['csv_santander', 'csv_bbva', 'csv_caixabank', 'csv_sabadell', 'csv_bankia', 'csv_abanca', 'generico'] },
                 },
               },
             },

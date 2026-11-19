@@ -26,6 +26,7 @@ export type FormatoExtracto =
   | 'csv_caixabank'
   | 'csv_sabadell'
   | 'csv_bankia'
+  | 'csv_abanca'
   | 'generico'
 
 export interface BancoInfo {
@@ -98,7 +99,9 @@ export function eurosToCentimos(euroStr: string): number {
 }
 
 export function parsearLineaCSV(linea: string): string[] {
-  return linea.split(/[;,]/).map(v => v.trim().replace(/^"|"$/g, ''))
+  // El ';' manda si existe: los conceptos suelen llevar comas ("FINCAS, S.L.")
+  const separador = linea.includes(';') ? ';' : ','
+  return linea.split(separador).map(v => v.trim().replace(/^"|"$/g, ''))
 }
 
 export function parsearImporte(str: string): number {
@@ -120,17 +123,19 @@ export function parsearImporte(str: string): number {
 export function normalizarFecha(fechaStr: string): string {
   if (!fechaStr) return ''
 
+  // ISO primero (yyyy-mm-dd): si no, el patrón d/m/y casa parcialmente
+  // dentro de "2021-12-31" y devolvería una fecha inventada (ej. 2031-12-21)
+  const ymdIso = fechaStr.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/)
+  if (ymdIso) {
+    const [, y, m, d] = ymdIso
+    return `${y}-${m!.padStart(2, '0')}-${d!.padStart(2, '0')}`
+  }
+
   const dmy = fechaStr.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)
   if (dmy) {
     const [, d, m, y] = dmy
     const year = y!.length === 2 ? '20' + y! : y!
     return `${year}-${m!.padStart(2, '0')}-${d!.padStart(2, '0')}`
-  }
-
-  const ymd = fechaStr.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/)
-  if (ymd) {
-    const [, y, m, d] = ymd
-    return `${y}-${m!.padStart(2, '0')}-${d!.padStart(2, '0')}`
   }
 
   const dmyDot = fechaStr.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/)
@@ -141,6 +146,59 @@ export function normalizarFecha(fechaStr: string): string {
   }
 
   return ''
+}
+
+/**
+ * Parsea la fecha de un movimiento y devuelve `null` si no es reconocible.
+ * Nunca devuelve un `Date` inválido (evita que `toISOString()` reviente).
+ */
+export function parsearFechaSegura(fechaStr: string): Date | null {
+  const texto = (fechaStr ?? '').trim()
+  if (!texto) return null
+
+  const normalizada = normalizarFecha(texto)
+  if (!normalizada) return null
+
+  const [y, m, d] = normalizada.split('-').map(Number)
+  if (!y || !m || !d) return null
+
+  const fecha = new Date(y, m - 1, d)
+  return Number.isNaN(fecha.getTime()) ? null : fecha
+}
+
+/**
+ * `yyyy-mm-dd` en hora local. No usar `toISOString()` con fechas creadas
+ * a medianoche local: en UTC+1/UTC+2 devolvería el día anterior.
+ */
+export function fechaISOLocal(fecha: Date): string {
+  const y = fecha.getFullYear()
+  const m = String(fecha.getMonth() + 1).padStart(2, '0')
+  const d = String(fecha.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+/**
+ * Importe en céntimos admitiendo tanto formato español ("1.234,56")
+ * como anglosajón ("1234.56"), con o sin divisa ("EUR", "€").
+ */
+export function eurosACentimosFlexible(importeStr: string): number | null {
+  let texto = (importeStr ?? '').replace(/"/g, '').trim()
+  if (!texto || !/\d/.test(texto)) return null
+
+  // Sin coma decimal, un punto puede ser de miles ("1.500" / "1.234.567")
+  if (!texto.includes(',') && texto.includes('.')) {
+    const grupos = texto.split('.')
+    const esMiles =
+      grupos.length > 1 &&
+      (grupos[0] ?? '').replace('-', '').length <= 3 &&
+      grupos.slice(1).every(g => g.length === 3)
+    if (esMiles) texto = texto.replace(/\./g, '')
+  }
+
+  const euros = parsearImporte(texto)
+  if (Number.isNaN(euros)) return null
+
+  return Math.round(euros * 100)
 }
 
 // ============================================================
@@ -413,6 +471,87 @@ export function encontrarCoincidencias(
 // PARSER LEGACY — FORMATO EXTRACTO (para importar-extracto page)
 // ============================================================
 
+/** Busca una columna por nombre exacto y, si no, por contenido (-1 si no existe). */
+function primeraColumna(encabezados: string[], exactas: string[], parciales: string[]): number {
+  const exacta = encabezados.findIndex(h => exactas.includes(h))
+  if (exacta !== -1) return exacta
+  return encabezados.findIndex(h => parciales.some(p => h.includes(p)))
+}
+
+function columnasDe(linea: string, separador: string): string[] {
+  return linea.split(separador).map(h => h.trim().toLowerCase().replace(/^"|"$/g, ''))
+}
+
+function esFilaCabecera(columnas: string[]): boolean {
+  const colFecha = primeraColumna(columnas, ['fecha', 'date', 'data'], ['fecha', 'date'])
+  const colImporte = primeraColumna(columnas, ['importe', 'amount', 'betrag', 'cargo', 'abono'], ['importe', 'amount', 'betrag'])
+  return colFecha !== -1 && colImporte !== -1 && colFecha !== colImporte
+}
+
+/**
+ * Parser genérico por cabecera (genérico y ABANCA comparten formato):
+ * - localiza la fila de cabecera (soporta líneas previas del banco),
+ * - detecta columnas por nombre (el orden varía: ABANCA va Fecha;Concepto;Saldo;Importe),
+ * - descarta filas sin fecha o importe legibles (pies de página, avisos legales).
+ */
+function parsearGenericoPorCabecera(csv: string): MovimientoBancario[] {
+  const lineas = csv.split('\n').map(l => l.replace(/\r$/, '')).filter(l => l.trim())
+  if (lineas.length < 2) return []
+
+  let separador = csv.includes(';') ? ';' : ','
+  let idxCabecera = -1
+  for (let i = 0; i < Math.min(lineas.length - 1, 10); i++) {
+    const sep = lineas[i]!.includes(';') ? ';' : ','
+    if (esFilaCabecera(columnasDe(lineas[i]!, sep))) {
+      idxCabecera = i
+      separador = sep
+      break
+    }
+  }
+
+  const encabezados = idxCabecera >= 0 ? columnasDe(lineas[idxCabecera]!, separador) : []
+  const primeraFila = idxCabecera >= 0 ? idxCabecera + 1 : 1
+
+  // El orden de columnas varía por banco (ABANCA exporta Fecha;Concepto;Saldo;Importe)
+  let colFecha = primeraColumna(encabezados, ['fecha', 'date', 'data'], ['fecha', 'date'])
+  let colConcepto = primeraColumna(
+    encabezados,
+    ['concepto', 'concept', 'descripción', 'descripcion', 'description', 'detalle'],
+    ['concepto', 'descri', 'description', 'detail', 'históric', 'historic']
+  )
+  let colImporte = primeraColumna(encabezados, ['importe', 'amount', 'betrag', 'cargo', 'abono'], ['importe', 'amount', 'betrag'])
+  let colSaldo = primeraColumna(encabezados, ['saldo', 'balance'], ['saldo', 'balance'])
+
+  // Sin cabeceras reconocibles → posición fija tradicional Fecha;Concepto;Importe;Saldo
+  if (colFecha === -1 || colImporte === -1) {
+    colFecha = 0
+    colConcepto = colConcepto === -1 ? 1 : colConcepto
+    colImporte = 2
+    colSaldo = colSaldo === -1 ? 3 : colSaldo
+  }
+
+  const resultado: MovimientoBancario[] = []
+  for (let i = primeraFila; i < lineas.length; i++) {
+    const partes = lineas[i]!.split(separador)
+    if (partes.length <= Math.max(colFecha, colImporte)) continue
+
+    const fecha = parsearFechaSegura(partes[colFecha] ?? '')
+    if (!fecha) continue // pies de página, avisos legales, cabeceras repetidas...
+
+    const importe = eurosACentimosFlexible(partes[colImporte] ?? '')
+    if (importe === null) continue
+
+    resultado.push({
+      fecha,
+      concepto: (partes[colConcepto] ?? '').trim(),
+      importe,
+      saldo: eurosACentimosFlexible(partes[colSaldo] ?? '') ?? 0,
+      referencia: null
+    })
+  }
+  return resultado
+}
+
 const PARSERS: Record<FormatoExtracto, (csv: string) => MovimientoBancario[]> = {
   csv_santander: (csv) => {
     const lineas = csv.split('\n').slice(6)
@@ -484,25 +623,18 @@ const PARSERS: Record<FormatoExtracto, (csv: string) => MovimientoBancario[]> = 
     })
   },
 
-  generico: (csv) => {
-    const separador = csv.includes(';') ? ';' : ','
-    const lineas = csv.split('\n').slice(1)
-    return lineas.filter(Boolean).map(l => {
-      const partes = l.split(separador)
-      return {
-        fecha: parseFechaES(partes[0]?.trim() ?? ''),
-        concepto: partes[1]?.trim() ?? '',
-        importe: eurosToCentimos(partes[2]?.trim() ?? '0'),
-        saldo: eurosToCentimos(partes[3]?.trim() ?? '0'),
-        referencia: null
-      }
-    })
-  }
+  generico: (csv) => parsearGenericoPorCabecera(csv),
+
+  // Mismo formato de exportación que el genérico (detecta columnas por cabecera)
+  csv_abanca: (csv) => parsearGenericoPorCabecera(csv),
 }
 
 export function parsearExtracto(
   csv: string,
   formato: FormatoExtracto
 ): MovimientoBancario[] {
-  return PARSERS[formato](csv)
+  const parser = PARSERS[formato] ?? PARSERS.generico
+  const movimientos = parser(csv.replace(/\r\n/g, '\n'))
+  // Nunca devolvemos fechas inválidas: los consumidores hacen fecha.toISOString()
+  return movimientos.filter(m => !Number.isNaN(m.fecha.getTime()))
 }

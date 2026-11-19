@@ -14,6 +14,7 @@ const FORMATOS: { value: FormatoExtracto; label: string; banco: string }[] = [
   { value: 'csv_caixabank', label: 'CSV Caixabank', banco: 'Caixabank' },
   { value: 'csv_sabadell', label: 'CSV Sabadell', banco: 'Sabadell' },
   { value: 'csv_bankia', label: 'CSV Bankia', banco: 'Bankia' },
+  { value: 'csv_abanca', label: 'CSV ABANCA', banco: 'ABANCA' },
   { value: 'generico', label: 'CSV Genérico', banco: 'Otro' },
 ]
 

@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
-import { parsearExtracto, type FormatoExtracto } from '@mantigestor/utils'
+import { parsearExtracto, fechaISOLocal, type FormatoExtracto } from '@mantigestor/utils'
 
 const FORMATOS_VALIDOS: FormatoExtracto[] = [
-  'csv_santander', 'csv_bbva', 'csv_caixabank', 'csv_sabadell', 'csv_bankia', 'generico'
+  'csv_santander', 'csv_bbva', 'csv_caixabank', 'csv_sabadell', 'csv_bankia', 'csv_abanca', 'generico'
 ]
 
 export async function POST(req: NextRequest) {
@@ -34,10 +34,16 @@ export async function POST(req: NextRequest) {
 
     const movimientos = parsearExtracto(csv, formato as FormatoExtracto)
 
+    if (movimientos.length === 0) {
+      return badRequest(
+        'No se han podido leer movimientos del archivo. Comprueba que el CSV lleve cabecera con fecha, concepto e importe, o prueba con otro formato de banco.'
+      )
+    }
+
     // Clasificar cada movimiento como ingreso o gasto
     const clasificados = movimientos.map(m => ({
-      fecha: m.fecha.toISOString().slice(0, 10),
-      concepto: m.concepto,
+      fecha: fechaISOLocal(m.fecha),
+      concepto: m.concepto.trim() || 'Movimiento sin concepto',
       importe: m.importe,
       tipo: m.importe >= 0 ? 'ingreso' as const : 'gasto' as const,
       saldo: m.saldo,
