@@ -118,6 +118,7 @@ export const ca = {
     pendientes: 'Pendents',
     proximoVencimiento: 'Pròxim venciment',
     facturasEmitidas: 'factures emeses',
+    movimientosBanco: 'moviments de banc',
     facturasRecibidas: 'factures rebudes',
     periodo: 'Període',
     graficas: 'Gràfiques del tauler',

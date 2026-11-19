@@ -118,6 +118,7 @@ export const gl = {
     pendientes: 'Pendents',
     proximoVencimiento: 'Pròxim venciment',
     facturasEmitidas: 'factures emeses',
+    movimientosBanco: 'movementos bancarios',
     facturasRecibidas: 'factures rebudes',
     periodo: 'Període',
     graficas: 'Gràfiques del tauler',

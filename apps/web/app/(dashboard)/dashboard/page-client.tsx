@@ -21,6 +21,12 @@ import { useWidgetConfig } from '@/components/dashboard/widget-config'
 import { SparkLine } from '@/components/ui/sparkline'
 import dynamic from 'next/dynamic'
 import { guardarEnCache, obtenerDeCache } from '@/lib/cache-offline'
+import {
+  totalesBanco,
+  movimientosComoConceptos,
+  mesDeFecha,
+  type MovimientoBancoDashboard,
+} from '@/lib/dashboard-movimientos'
 
 const ChartCategorias = dynamic(() => import('@/components/dashboard/chart-categorias').then(m => m.ChartCategorias), {
   loading: () => <div className="h-[300px] animate-pulse bg-muted rounded" />,
@@ -149,6 +155,7 @@ export default function DashboardPage() {
   const [nominas, setNominas] = useState<Nomina[]>([])
   const [propiedades, setPropiedades] = useState<Propiedad[]>([])
   const [gastosAlquiler, setGastosAlquiler] = useState<GastoAlquiler[]>([])
+  const [movimientos, setMovimientos] = useState<MovimientoBancoDashboard[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [nombre, setNombre] = useState('')
@@ -164,6 +171,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true) // skeleton al cambiar de año/mes: indica que recarga
         const supabase = getSupabase()
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) { setLoading(false); return }
@@ -177,20 +185,27 @@ export default function DashboardPage() {
         }
 
         const cacheKey = `dashboard_${perfilId}_${selectedYear}`
-        const cached = obtenerDeCache<{ facturas: Factura[]; nominas: Nomina[]; propiedades: Propiedad[]; gastosAlquiler: GastoAlquiler[] }>(cacheKey)
+        const cached = obtenerDeCache<{
+          facturas: Factura[]
+          nominas: Nomina[]
+          propiedades: Propiedad[]
+          gastosAlquiler: GastoAlquiler[]
+          movimientos: MovimientoBancoDashboard[]
+        }>(cacheKey)
 
         if (!navigator.onLine && cached) {
           setFacturas(cached.facturas)
           setNominas(cached.nominas)
           setPropiedades(cached.propiedades)
           setGastosAlquiler(cached.gastosAlquiler)
+          setMovimientos(cached.movimientos ?? [])
           setLoading(false)
           setLastUpdated(new Date())
           return
         }
 
         // Queries en paralelo (incluye gastos de alquiler via nested select)
-        const [perfilRes, facturasRes, nominasRes, propsRes] = await Promise.all([
+        const [perfilRes, facturasRes, nominasRes, propsRes, movimientosRes] = await Promise.all([
           supabase.from('perfiles').select('nombre, nif').eq('id', perfilId).single(),
           supabase.from('facturas').select('*').eq('perfilId', perfilId)
             .gte('fechaEmision', `${selectedYear}-01-01`).lt('fechaEmision', `${selectedYear + 1}-01-01`)
@@ -198,6 +213,9 @@ export default function DashboardPage() {
             .limit(5000),
           supabase.from('nominas').select('*').eq('perfilId', perfilId).eq('anyo', selectedYear).order('mes', { ascending: false }).limit(1000),
           supabase.from('propiedades_alquiler').select('*, gastos_alquiler(*)').eq('perfilId', perfilId).limit(500),
+          supabase.from('movimientos_banco').select('fecha, importe, conciliado').eq('perfilId', perfilId)
+            .gte('fecha', `${selectedYear}-01-01`).lt('fecha', `${selectedYear + 1}-01-01`)
+            .limit(5000),
         ])
 
         if (perfilRes.data?.nombre) setNombre(perfilRes.data.nombre)
@@ -207,9 +225,11 @@ export default function DashboardPage() {
         const newFacturas = (facturasRes.data as Factura[]) ?? []
         const newNominas = (nominasRes.data as Nomina[]) ?? []
         const newPropiedades = (propsRes.data as unknown as Propiedad[]) ?? []
+        const newMovimientos = (movimientosRes.data as MovimientoBancoDashboard[]) ?? []
 
         if (facturasRes.data) setFacturas(newFacturas)
         if (nominasRes.data) setNominas(newNominas)
+        setMovimientos(newMovimientos)
 
         if (propsRes.data) {
           setPropiedades(newPropiedades)
@@ -220,7 +240,13 @@ export default function DashboardPage() {
               return fecha >= `${selectedYear}-01-01` && fecha < `${selectedYear + 1}-01-01`
             })
           setGastosAlquiler(allGastos)
-          guardarEnCache(cacheKey, { facturas: newFacturas, nominas: newNominas, propiedades: newPropiedades, gastosAlquiler: allGastos })
+          guardarEnCache(cacheKey, {
+            facturas: newFacturas,
+            nominas: newNominas,
+            propiedades: newPropiedades,
+            gastosAlquiler: allGastos,
+            movimientos: newMovimientos,
+          })
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Error al cargar datos')
@@ -246,7 +272,7 @@ export default function DashboardPage() {
             perfilId = perfilActivoId
           }
 
-          const [perfilRes, facturasRes, nominasRes, propsRes] = await Promise.all([
+          const [perfilRes, facturasRes, nominasRes, propsRes, movimientosRes] = await Promise.all([
             supabase.from('perfiles').select('nombre, nif').eq('id', perfilId).single(),
             supabase.from('facturas').select('*').eq('perfilId', perfilId)
               .gte('fechaEmision', `${selectedYear}-01-01`).lt('fechaEmision', `${selectedYear + 1}-01-01`)
@@ -254,6 +280,9 @@ export default function DashboardPage() {
               .limit(5000),
             supabase.from('nominas').select('*').eq('perfilId', perfilId).eq('anyo', selectedYear).order('mes', { ascending: false }).limit(1000),
             supabase.from('propiedades_alquiler').select('*, gastos_alquiler(*)').eq('perfilId', perfilId).limit(500),
+            supabase.from('movimientos_banco').select('fecha, importe, conciliado').eq('perfilId', perfilId)
+              .gte('fecha', `${selectedYear}-01-01`).lt('fecha', `${selectedYear + 1}-01-01`)
+              .limit(5000),
           ])
 
           if (perfilRes.data?.nombre) setNombre(perfilRes.data.nombre)
@@ -261,6 +290,7 @@ export default function DashboardPage() {
 
           if (facturasRes.data) setFacturas(facturasRes.data as Factura[])
           if (nominasRes.data) setNominas(nominasRes.data as Nomina[])
+          if (movimientosRes.data) setMovimientos(movimientosRes.data as MovimientoBancoDashboard[])
 
           if (propsRes.data) {
             setPropiedades(propsRes.data as unknown as Propiedad[])
@@ -291,10 +321,26 @@ export default function DashboardPage() {
     })
   }, [facturas, selectedMonth])
 
+  // Movimientos importados del banco del año (y mes) seleccionado
+  const movimientosFiltrados = useMemo(() => {
+    if (selectedMonth === 0) return movimientos
+    return movimientos.filter(m => mesDeFecha(m.fecha) === selectedMonth)
+  }, [movimientos, selectedMonth])
+
+  // Excluye los conciliados: su factura ya está contabilizada (sin doble cómputo)
+  const banco = useMemo(() => totalesBanco(movimientosFiltrados), [movimientosFiltrados])
+  const conceptosBanco = useMemo(() => movimientosComoConceptos(movimientosFiltrados), [movimientosFiltrados])
+  // Serie para los gráficos de ingresos/gastos: facturas + movimientos de banco
+  const conceptosGrafico = useMemo(
+    () => [...facturasFiltradas, ...conceptosBanco],
+    [facturasFiltradas, conceptosBanco]
+  )
+
   const ingresos = facturasFiltradas.filter(f => f.tipo === 'ingreso')
   const gastos = facturasFiltradas.filter(f => f.tipo === 'gasto')
-  const totalIngresos = ingresos.reduce((s, f) => s + f.total, 0)
-  const totalGastos = gastos.reduce((s, f) => s + f.total, 0)
+  const totalIngresos = ingresos.reduce((s, f) => s + f.total, 0) + banco.abonos
+  const totalGastos = gastos.reduce((s, f) => s + f.total, 0) + banco.cargos
+  // IVA solo con facturas: los movimientos de banco no llevan base ni tipo
   const ivaAingresar = ingresos.reduce((s, f) => s + Math.round(f.baseImponible * (f.iva / 100)), 0)
   const ivaSoportado = gastos.reduce((s, f) => s + Math.round(f.baseImponible * (f.iva / 100)), 0)
   const ivaNeto = ivaAingresar - ivaSoportado
@@ -319,6 +365,9 @@ export default function DashboardPage() {
   const ahora = useMemo(() => new Date(), [])
   const saludo = ahora.getHours() < 14 ? t('dashboard.buenosDias') : ahora.getHours() < 20 ? t('dashboard.buenasTardes') : t('dashboard.buenasNoches')
 
+  // El año actual se muestra hasta el mes en curso; los años pasados, los12 meses
+  const limiteMes = selectedYear >= ahora.getFullYear() ? ahora.getMonth() + 1 : 12
+
   const sparkIngresos = useMemo(() => {
     const meses: number[] = Array.from({ length: 12 }, () => 0)
     facturas.forEach(f => {
@@ -327,8 +376,13 @@ export default function DashboardPage() {
         meses[m] = (meses[m] ?? 0) + f.total
       }
     })
-    return meses.slice(0, ahora.getMonth() + 1)
-  }, [facturas, ahora])
+    movimientos.forEach(mov => {
+      if (mov.conciliado || mov.importe < 0) return
+      const m = mesDeFecha(mov.fecha) - 1
+      meses[m] = (meses[m] ?? 0) + mov.importe
+    })
+    return meses.slice(0, limiteMes)
+  }, [facturas, movimientos, limiteMes])
 
   const sparkGastos = useMemo(() => {
     const meses: number[] = Array.from({ length: 12 }, () => 0)
@@ -338,8 +392,13 @@ export default function DashboardPage() {
         meses[m] = (meses[m] ?? 0) + f.total
       }
     })
-    return meses.slice(0, ahora.getMonth() + 1)
-  }, [facturas, ahora])
+    movimientos.forEach(mov => {
+      if (mov.conciliado || mov.importe >= 0) return
+      const m = mesDeFecha(mov.fecha) - 1
+      meses[m] = (meses[m] ?? 0) + -mov.importe
+    })
+    return meses.slice(0, limiteMes)
+  }, [facturas, movimientos, limiteMes])
 
   return (
     <div className="space-y-6">
@@ -427,7 +486,10 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">{formatMoney(totalIngresos)}</div>
-            <p className="text-xs text-muted-foreground">{ingresos.length} {t('dashboard.facturasEmitidas')}</p>
+            <p className="text-xs text-muted-foreground">
+              {ingresos.length} {t('dashboard.facturasEmitidas')}
+              {banco.cantidadAbonos > 0 ? ` + ${banco.cantidadAbonos} ${t('dashboard.movimientosBanco')}` : ''}
+            </p>
           </CardContent>
         </Card>
         <Card>
@@ -442,6 +504,7 @@ export default function DashboardPage() {
             <div className="text-2xl font-bold text-red-600">{formatMoney(totalGastos + totalNominasJefe)}</div>
             <p className="text-xs text-muted-foreground">
               {gastos.length} {t('dashboard.masFacturas')}{nominasJefe.length > 0 ? ` + ${nominasJefe.length} ${t('nominas.titulo').toLowerCase()}` : ''}
+              {banco.cantidadCargos > 0 ? ` + ${banco.cantidadCargos} ${t('dashboard.movimientosBanco')}` : ''}
             </p>
           </CardContent>
         </Card>
@@ -500,7 +563,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Onboarding (solo si usuario nuevo) */}
-      {!loading && facturas.length === 0 && (
+      {!loading && facturas.length === 0 && movimientos.length === 0 && (
         <OnboardingChecklist
           tienePerfil={nombre.length > 0}
           tieneFacturas={facturas.length > 0}
@@ -508,31 +571,35 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* Gráficas */}
-      {!loading && facturas.length > 0 && (
+      {/* Gráficas (los gráficos de ingresos/gastos suman movimientos de banco) */}
+      {!loading && (facturas.length > 0 || movimientos.length > 0) && (
         <div className="grid gap-4 md:grid-cols-2" role="region" aria-label={t('dashboard.graficas')}>
           <Suspense fallback={<div className="h-[300px] animate-pulse rounded bg-muted" />}>
-            <ChartIngresosGastos facturas={facturasFiltradas} />
+            <ChartIngresosGastos facturas={conceptosGrafico} />
           </Suspense>
           <Suspense fallback={<div className="h-[300px] animate-pulse rounded bg-muted" />}>
-            <ChartCashflow facturas={facturasFiltradas} />
+            <ChartCashflow facturas={conceptosGrafico} />
           </Suspense>
-          <Suspense fallback={<div className="h-[300px] animate-pulse rounded bg-muted" />}>
-            <ChartEvolucion facturas={facturasFiltradas} nominas={nominas} />
-          </Suspense>
-          <Suspense fallback={<div className="h-[300px] animate-pulse rounded bg-muted" />}>
-            <ChartIvaTrimestral facturas={facturasFiltradas} />
-          </Suspense>
-          <Suspense fallback={<div className="h-[300px] animate-pulse rounded bg-muted" />}>
-            <ChartAlquiler ingresos={totalIngresosAlquiler} gastos={totalGastosAlquiler} />
-          </Suspense>
-          <ChartCategorias facturas={facturasFiltradas} />
-          <ChartPresupuesto facturas={facturasFiltradas} />
-          <ChartComparativa facturas={facturasFiltradas} />
-          <ChartInteranual facturas={facturasFiltradas} />
-          <ChartPrediccion facturas={facturasFiltradas} />
-          <ChartGastosCategoria facturas={facturasFiltradas} />
-          {isVisible('chart-waterfall') && <ChartWaterfall facturas={facturasFiltradas} />}
+          {facturas.length > 0 && (
+            <>
+              <Suspense fallback={<div className="h-[300px] animate-pulse rounded bg-muted" />}>
+                <ChartEvolucion facturas={facturasFiltradas} nominas={nominas} />
+              </Suspense>
+              <Suspense fallback={<div className="h-[300px] animate-pulse rounded bg-muted" />}>
+                <ChartIvaTrimestral facturas={facturasFiltradas} />
+              </Suspense>
+              <Suspense fallback={<div className="h-[300px] animate-pulse rounded bg-muted" />}>
+                <ChartAlquiler ingresos={totalIngresosAlquiler} gastos={totalGastosAlquiler} />
+              </Suspense>
+              <ChartCategorias facturas={facturasFiltradas} />
+              <ChartPresupuesto facturas={facturasFiltradas} />
+              <ChartComparativa facturas={facturasFiltradas} />
+              <ChartInteranual facturas={facturasFiltradas} />
+              <ChartPrediccion facturas={facturasFiltradas} />
+              <ChartGastosCategoria facturas={facturasFiltradas} />
+              {isVisible('chart-waterfall') && <ChartWaterfall facturas={facturasFiltradas} />}
+            </>
+          )}
         </div>
       )}
 

@@ -137,6 +137,7 @@
 - Lint con TODOS los dirs: `pnpm --filter=web lint` (app, components, lib, hooks, contexts, __tests__, e2e, middleware.ts)
 
 ## Deploy (Vercel)
+- **Regla de flujo de trabajo**: al terminar CADA cambio → `git add -A` + `commit` + `push origin master` **sin esperar confirmación** (es un proyecto de portafolio, no para clientes finales: se despliega solo en Vercel y así siempre está la última versión en https://mantigestor.vercel.app)
 - **Repositorio**: `github.com/JorgeMantinan/mantigestor`
 - **Vercel Project**: conectado a GitHub, auto-deploy en cada push a master
 - **Root Directory**: `apps/web` (configurado en Dashboard, no en vercel.json)

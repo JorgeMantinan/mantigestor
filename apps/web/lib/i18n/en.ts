@@ -120,6 +120,7 @@ export const en: DeepTraducciones = {
     pendientes: 'Pending',
     proximoVencimiento: 'Next due date',
     facturasEmitidas: 'issued invoices',
+    movimientosBanco: 'bank movements',
     facturasRecibidas: 'received invoices',
     periodo: 'Period',
     graficas: 'Dashboard charts',

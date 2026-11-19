@@ -118,6 +118,7 @@ export const eu = {
     pendientes: 'Pendents',
     proximoVencimiento: 'Pròxim venciment',
     facturasEmitidas: 'factures emeses',
+    movimientosBanco: 'bankuko mugimenduak',
     facturasRecibidas: 'factures rebudes',
     periodo: 'Període',
     graficas: 'Gràfiques del tauler',

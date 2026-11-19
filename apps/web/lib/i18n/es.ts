@@ -118,6 +118,7 @@ export const es = {
     pendientes: 'Pendientes',
     proximoVencimiento: 'Próximo vencimiento',
     facturasEmitidas: 'facturas emitidas',
+    movimientosBanco: 'movimientos de banco',
     facturasRecibidas: 'facturas recibidas',
     periodo: 'Periodo',
     graficas: 'Gráficas del dashboard',
