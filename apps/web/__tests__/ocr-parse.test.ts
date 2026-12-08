@@ -91,8 +91,8 @@ describe('parseTextoTicket — nunca inventa cifras', () => {
     expect(r.emisorReceptor).toBeNull()
   })
 
-  it('rechaza un total ambiguo de tabla de IVA (total + cuota pegados)', () => {
-    // ticket4 real: "TOTAL29,113,57" es base29,11 + cuota3,57, no el total
+  it('deduce el total de la tabla de IVA (base + cuota pegadas)', () => {
+    // ticket4 real: "TOTAL29,113,57" es base29,11 + cuota3,57 → total32,68
     const r = parseTextoTicket([
       'CAJA:016 CENTRO:2453',
       'IVA - BASE IMPONIBLE - CUOTA',
@@ -100,8 +100,8 @@ describe('parseTextoTicket — nunca inventa cifras', () => {
       '10%18,251,83',
       'TOTAL29,113,57',
     ].join('\n'))
-    expect(r.total).toBeNull()
-    expect(r.baseImponible).toBeNull()
+    expect(r.total).toBe(32.68)
+    expect(r.baseImponible).toBe(29.11)
     expect(r.emisorReceptor).toBeNull()
   })
 

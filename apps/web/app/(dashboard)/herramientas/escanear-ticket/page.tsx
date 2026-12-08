@@ -9,32 +9,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Camera, Upload, CheckCircle, RotateCcw, Loader2, FileText, Euro, Calendar, Tag } from 'lucide-react'
-
-interface LineaTicket {
-  cantidad: number | null
-  descripcion: string
-  importe: number | null
-}
-
-interface TicketData {
-  fecha: string
-  concepto: string
-  baseImponible: number
-  iva: number
-  ivaPorcentaje: number
-  total: number
-  proveedor: string
-  /** Importe pagado real si el ticket lo indica aparte (descuentos/bonos) */
-  importePagado: number | null
-  /** Desglose de artículos: ORIENTATIVO (OCR), el usuario lo revisa */
-  lineas: LineaTicket[]
-}
+import { montarDatosTicket, type TicketData } from '@/lib/ticket-data'
 
 function formatEuro(v: number): string {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v)
 }
 
-async function extraerDatosOCR(imagenBase64: string): Promise<{ datos: TicketData; aviso: string | null }> {
+async function extraerDatosOCR(imagenBase64: string): Promise<{ datos: TicketData; aviso: string; fuente: 'ocr' | 'ia' }> {
   const res = await fetch('/api/ocr-image', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -45,40 +26,8 @@ async function extraerDatosOCR(imagenBase64: string): Promise<{ datos: TicketDat
     throw new Error(err.error || 'Error al procesar la imagen')
   }
   const data = await res.json()
-  const base = typeof data.baseImponible === 'number' ? data.baseImponible : 0
-  const ivaPorcentaje = typeof data.iva === 'number' && [0, 4, 10, 21].includes(data.iva) ? data.iva : 21
-  const total = typeof data.total === 'number' && data.total > 0
-    ? data.total
-    : Math.round((base * (1 + ivaPorcentaje / 100)) * 100) / 100
-  const iva = Math.round((total - base) * 100) / 100
-
-  const fechaLeida = typeof data.fechaEmision === 'string' && data.fechaEmision.length > 0
-  const importeLeido = (typeof data.total === 'number' && data.total > 0) || base > 0
-  const proveedorLeido = typeof data.emisorReceptor === 'string' && data.emisorReceptor.length > 0
-
-  const datos: TicketData = {
-    // Si no se leyó la fecha, no la rellenamos con hoy sin más: se avisa
-    fecha: fechaLeida ? data.fechaEmision : new Date().toISOString().slice(0, 10),
-    concepto: proveedorLeido ? data.emisorReceptor : (data.numero || 'Ticket'),
-    baseImponible: base,
-    iva,
-    ivaPorcentaje,
-    total,
-    proveedor: proveedorLeido ? data.emisorReceptor : '',
-    importePagado: typeof data.importePagado === 'number' ? data.importePagado : null,
-    lineas: Array.isArray(data.lineas) ? data.lineas : [],
-  }
-
-  const avisos: string[] = []
-  if (!fechaLeida && !importeLeido && !proveedorLeido) {
-    avisos.push('No se ha podido leer ningún dato del ticket. Prueba con una foto más nítida, encuadrada y recta, o rellena los datos a mano.')
-  } else {
-    if (!fechaLeida) avisos.push('No se ha leído la fecha: revísala antes de guardar.')
-    if (!importeLeido) avisos.push('No se ha leído el importe: revísalo antes de guardar.')
-    if (!proveedorLeido) avisos.push('No se ha leído el proveedor: escríbelo antes de guardar.')
-  }
-
-  return { datos, aviso: avisos.join(' ') }
+  const { datos, aviso, fuente } = montarDatosTicket(data)
+  return { datos, aviso, fuente }
 }
 
 export default function EscanearTicketPage() {
@@ -91,6 +40,7 @@ export default function EscanearTicketPage() {
   const [imagenCapturada, setImagenCapturada] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [fuente, setFuente] = useState<'ocr' | 'ia'>('ocr')
   const [guardando, setGuardando] = useState(false)
   const [guardado, setGuardado] = useState(false)
 
@@ -131,9 +81,10 @@ export default function EscanearTicketPage() {
     stream?.getTracks().forEach(t => t.stop())
 
     try {
-      const { datos, aviso } = await extraerDatosOCR(imagenBase64)
+      const { datos, aviso, fuente } = await extraerDatosOCR(imagenBase64)
       setDatos(datos)
       setAviso(aviso)
+      setFuente(fuente)
       setModo('preview')
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Error al procesar la imagen. Intenta de nuevo.')
@@ -165,9 +116,10 @@ export default function EscanearTicketPage() {
       setImagenCapturada(imagenBase64)
 
       try {
-        const { datos, aviso } = await extraerDatosOCR(imagenBase64)
+        const { datos, aviso, fuente } = await extraerDatosOCR(imagenBase64)
         setDatos(datos)
         setAviso(aviso)
+        setFuente(fuente)
         setModo('preview')
       } catch (e) {
         setError(e instanceof Error && e.message ? e.message : 'Error al procesar la imagen. Intenta de nuevo.')
@@ -206,7 +158,7 @@ export default function EscanearTicketPage() {
         notas: datos.concepto,
         moneda: 'EUR',
         tipoCambio: 1,
-        descuentoPorcentaje: 0,
+        descuentoPorcentaje: datos.descuentoPorcentaje,
       })
       if (insertError) throw new Error(insertError.message)
 
@@ -225,6 +177,7 @@ export default function EscanearTicketPage() {
     setImagenCapturada(null)
     setError(null)
     setAviso(null)
+    setFuente('ocr')
     setGuardado(false)
     setGuardando(false)
   }
@@ -369,6 +322,11 @@ export default function EscanearTicketPage() {
             </CardTitle>
             <CardDescription>
               Revisa y corrige los datos antes de guardar
+              {fuente === 'ia' && (
+                <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+                  Lectura con IA
+                </span>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -435,6 +393,10 @@ export default function EscanearTicketPage() {
                   onChange={e => actualizarCampo('ivaPorcentaje', parseInt(e.target.value))}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 >
+                  {!([21, 10, 4, 0] as number[]).includes(datos.ivaPorcentaje) && (
+                    // tipo mixto (tabla de IVA con varios tipos): se muestra el efectivo
+                    <option value={datos.ivaPorcentaje}>{datos.ivaPorcentaje}%</option>
+                  )}
                   <option value={21}>21%</option>
                   <option value={10}>10%</option>
                   <option value={4}>4%</option>
@@ -470,9 +432,9 @@ export default function EscanearTicketPage() {
               <p className="text-muted-foreground">
                 {datos.proveedor} · {datos.fecha} · Base: {formatEuro(datos.baseImponible)} + IVA {datos.ivaPorcentaje}% ({formatEuro(datos.iva)}) = <strong>{formatEuro(datos.total)}</strong>
               </p>
-              {datos.importePagado !== null && Math.abs(datos.importePagado - datos.total) > 0.01 && (
+              {datos.precioTotal !== null && datos.descuentoPorcentaje > 0 && (
                 <p className="text-amber-700 dark:text-amber-300">
-                  El cliente pagó <strong>{formatEuro(datos.importePagado)}</strong> (distinto del precio total: descuentos o bonos)
+                  Precio total {formatEuro(datos.precioTotal)} − descuento {datos.descuentoPorcentaje}% (bonos) → pagado <strong>{formatEuro(datos.total)}</strong>
                 </p>
               )}
             </div>

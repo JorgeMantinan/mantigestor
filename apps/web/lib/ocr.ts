@@ -269,6 +269,19 @@ function importesDeLinea(linea: string, admiteUnDecimal = false): number[] {
   return importes
 }
 
+/**
+ * "29,113,57" son dos importes pegados por el OCR: "29,11" + "3,57".
+ * Devuelve [base, cuota] solo si el reparto es inequívoco.
+ */
+function partirImportesPegados(run: string): [number, number] | null {
+  const m = run.match(/^(\d{1,3}(?:\.\d{3})*,\d{2})(\d+(?:\.\d{3})*,\d{2})$/)
+  if (!m) return null
+  const a = aEuro(m[1]!)
+  const b = aEuro(m[2]!)
+  if (a === null || b === null || a <= 0 || b <= 0) return null
+  return [a, b]
+}
+
 // ── Proveedor ───────────────────────────────────────────────────────
 
 /** Códigos internos del ticket (caja, centro, TPV…): no son el comercio. */
@@ -389,6 +402,7 @@ export function parseTextoTicket(texto: string, tipoPorDefecto: 'ingreso' | 'gas
   // ── Total: solo de líneas con "total/importe/a pagar" y con UN importe
   //    inequívoco. Si la línea es ambigua o corrupta → null (nunca inventar).
   let total: number | null = null
+  let ivaTabla: number | null = null
   const candidatosTotal = lineas.filter(l => /total|importe|a pagar/i.test(l))
   for (const l of candidatosTotal) {
     const importes = importesDeLinea(l)
@@ -405,6 +419,42 @@ export function parseTextoTicket(texto: string, tipoPorDefecto: 'ingreso' | 'gas
     const importes = importesDeLinea(l)
     if (importes.length !== 1) continue
     baseDirecta = importes[0]!
+  }
+
+  // ── Tabla de desglose de IVA: "TOTAL29,113,57" es base + cuota, NO el total.
+  //    Solo si hay contexto de tabla (cabecera con IVA/base/cuota cerca).
+  if (total === null && baseDirecta === null) {
+    for (let i = 0; i < lineas.length; i++) {
+      const l = lineas[i]!
+      if (!/total/i.test(l)) continue
+
+      let importes = importesDeLinea(l)
+      if (importes.length === 0) {
+        // El OCR pega las dos cifras: "29,113,57" = "29,11" + "3,57"
+        const runs = (normalizarImportes(l).match(/[\d.,]+/g) ?? [])
+          .map(r => r.replace(/^[.,]+|[.,]+$/g, ''))
+        if (runs.length === 1) {
+          const partes = partirImportesPegados(runs[0]!)
+          if (partes) importes = [partes[0], partes[1]]
+        }
+      }
+      if (importes.length !== 2) continue
+
+      const contexto = lineas
+        .slice(Math.max(0, i - 4), i)
+        .some(x => /base\s*imponible|cuota|\biva\b/i.test(x))
+      if (!contexto) continue
+
+      const mayor = Math.max(...importes)
+      const menor = Math.min(...importes)
+      if (menor <= 0 || mayor <= menor) continue
+
+      // Confirmado: es la fila TOTAL de la tabla → total = base + cuota
+      baseDirecta = mayor
+      ivaTabla = menor
+      total = Math.round((mayor + menor) * 100) / 100
+      break
+    }
   }
 
   // ── IVA: porcentaje e importe (importe con el mismo criterio estricto)
@@ -425,6 +475,8 @@ export function parseTextoTicket(texto: string, tipoPorDefecto: 'ingreso' | 'gas
     if (ivaPorcentaje !== null && ivaImporte !== null) break
   }
   if (ivaPorcentaje !== null && ivaPorcentaje > 30) ivaPorcentaje = null
+  // Cuota leída de la tabla de desglose de IVA
+  if (ivaImporte === null && ivaTabla !== null) ivaImporte = ivaTabla
 
   // ── Base imponible
   let base: number | null = null
@@ -524,4 +576,174 @@ export function parseTextoTicket(texto: string, tipoPorDefecto: 'ingreso' | 'gas
 export async function extractInvoiceData(pdfUrl: string): Promise<OcrResult> {
   const texto = await extraerTextoPdf(pdfUrl)
   return parseTextoTicket(texto)
+}
+
+// ============================================================
+// FALLBACK CON IA (Claude) — mix librería + IA
+// Cuando Tesseract no consigue ni base ni total (fotos borrosas, tickets
+// térmicos, poca luz) se intenta leer la imagen con Claude. Requiere
+// ANTHROPIC_API_KEY y Plan Pro (regla del producto: lo que usa IA es PRO).
+// ============================================================
+
+/** true si el OCR no ha conseguido ni base ni total → merece un intento con IA. */
+export function esLecturaPocoFiable(resultado: OcrResult): boolean {
+  return (resultado.total ?? 0) <= 0 && (resultado.baseImponible ?? 0) <= 0
+}
+
+const PROMPT_IA_TICKET = `Lee este ticket o factura y extrae sus datos en español.
+Responde SOLO con JSON válido (sin markdown, sin comentarios) con esta forma exacta:
+{
+  "numero": null o "texto",
+  "emisorReceptor": null o "nombre del comercio",
+  "nifContraparte": null o "NIF/CIF",
+  "fechaEmision": null o "AAAA-MM-DD",
+  "baseImponible": null o número con decimales,
+  "iva": null o 0 u 4 u 10 u 21,
+  "total": null o número,
+  "importePagado": null o número,
+  "lineas": [ { "cantidad": número o null, "descripcion": "texto", "importe": número } ]
+}
+Reglas:
+- "total" = importe total de la venta con IVA incluido (precio antes de descuentos).
+- "importePagado" = lo que pagó el cliente de verdad si hay bonos o descuentos; si es igual al total, null.
+- "iva" = porcentaje único aplicado; si el ticket mezcla tipos (tabla con varios porcentajes), pon null y deja correctos "baseImponible" y "total".
+- "baseImponible" = base con IVA desglosado si el ticket la muestra; si no, null.
+- "lineas" = artículos comprados (cantidad, descripción e importe); si no se leen, array vacío.
+- No inventes ningún dato: lo que no se lea, devuélvelo null.`
+
+export interface LecturaIA {
+  numero: string | null
+  emisorReceptor: string | null
+  nifContraparte: string | null
+  fechaEmision: string | null
+  baseImponible: number | null
+  iva: number | null
+  total: number | null
+  importePagado: number | null
+  lineas: LineaTicket[]
+}
+
+/** Extrae la lectura de la respuesta de Claude (JSON embebido, sin inventar tipos). */
+export function parsearRespuestaIA(texto: string): LecturaIA | null {
+  const coincidencia = texto.match(/\{[\s\S]*\}/)
+  if (!coincidencia) return null
+
+  let crudo: unknown
+  try {
+    crudo = JSON.parse(coincidencia[0])
+  } catch {
+    return null
+  }
+  if (typeof crudo !== 'object' || crudo === null) return null
+
+  const o = crudo as Record<string, unknown>
+  const numero = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isFinite(v) ? v : null
+  const texto_ = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim().length > 0 ? v.trim() : null
+
+  const fecha = texto_(o.fechaEmision)
+  const lineas: LineaTicket[] = Array.isArray(o.lineas)
+    ? o.lineas.slice(0, 40).map((x): LineaTicket => {
+        const l = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>
+        return { cantidad: numero(l.cantidad), descripcion: texto_(l.descripcion) ?? '', importe: numero(l.importe) }
+      }).filter(l => l.descripcion.length > 0)
+    : []
+
+  return {
+    numero: texto_(o.numero),
+    emisorReceptor: texto_(o.emisorReceptor),
+    nifContraparte: texto_(o.nifContraparte),
+    fechaEmision: fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null,
+    baseImponible: numero(o.baseImponible),
+    iva: numero(o.iva),
+    total: numero(o.total),
+    importePagado: numero(o.importePagado),
+    lineas,
+  }
+}
+
+function resultadoDeLecturaIA(l: LecturaIA): OcrResult {
+  const iva = l.iva !== null && [0, 4, 10, 21].includes(l.iva) ? l.iva : null
+  return {
+    numero: l.numero,
+    emisorReceptor: l.emisorReceptor,
+    nifContraparte: l.nifContraparte,
+    fechaEmision: l.fechaEmision,
+    baseImponible: l.baseImponible,
+    iva,
+    total: l.total,
+    importePagado: l.importePagado,
+    lineas: l.lineas,
+    tipo: 'gasto',
+    categoriaGasto: null,
+    modelosSugeridos: sugerirModelos({
+      tipo: 'gasto',
+      iva,
+      baseImponible: l.baseImponible,
+      nifContraparte: l.nifContraparte,
+    }).map(m => ({ modelo: m.modelo, razon: m.razon })),
+  }
+}
+
+/** Reduce y recomprime la imagen para Claude (máx1568px, JPEG) — más rápido y más barato. */
+async function prepararImagenIA(imagenDataUrl: string): Promise<{ mime: string; base64: string } | null> {
+  const partes = imagenDataUrl.split(',')
+  const base64 = partes[1]
+  if (!base64) return null
+  const mime = partes[0]?.match(/^data:(.*?);base64$/)?.[1] ?? 'image/jpeg'
+  try {
+    const sharp = (await import('sharp')).default
+    const buffer = await sharp(Buffer.from(base64, 'base64'))
+      .resize({ width: 1568, height: 1568, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 82 })
+      .toBuffer()
+    return { mime: 'image/jpeg', base64: buffer.toString('base64') }
+  } catch {
+    return { mime, base64 } // si sharp falla, se envía la original
+  }
+}
+
+/** Lee un ticket con Claude. Devuelve null si no hay clave o si falla (nunca lanza). */
+export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResult | null> {
+  const apiKey = process.env.ANTHROPIC_API_KEY
+  if (!apiKey) return null
+
+  try {
+    const preparada = await prepararImagenIA(imagenDataUrl)
+    if (!preparada) return null
+
+    const respuesta = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: preparada.mime, data: preparada.base64 } },
+            { type: 'text', text: PROMPT_IA_TICKET },
+          ],
+        }],
+      }),
+    })
+
+    if (!respuesta.ok) {
+      console.error('OCR IA: error', respuesta.status) // sin cuerpo: puede contener datos
+      return null
+    }
+
+    const json = await respuesta.json() as { content?: Array<{ text?: string }> }
+    const texto = json.content?.[0]?.text ?? ''
+    const lectura = parsearRespuestaIA(texto)
+    return lectura ? resultadoDeLecturaIA(lectura) : null
+  } catch (e) {
+    console.error('OCR IA: excepción', e instanceof Error ? e.message : typeof e)
+    return null
+  }
 }

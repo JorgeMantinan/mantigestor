@@ -1,14 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { extraerTextoImagen, parseTextoTicket } from '@/lib/ocr'
+import { createServerClient } from '@supabase/ssr'
+import { extraerTextoImagen, parseTextoTicket, esLecturaPocoFiable, extraerDatosConIA } from '@/lib/ocr'
 import { getAuthenticatedUser } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
+import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
+import { tienePlanPro } from '@/lib/suscripcion-pro'
 
 /**
  * POST /api/ocr-image
  * Body: { image: string (base64 data URL), mediaType: string }
  * OCR tradicional con Tesseract.js (sin IA): devuelve OcrResult con los campos
  * que haya podido extraer (los no encontrados quedan en null y se corrigen en
- * la vista previa).
+ * la vista previa). Si el OCR no consigue ningún importe y el usuario tiene
+ * Plan Pro + ANTHROPIC_API_KEY, se reintenta una vez con Claude (mix IA).
  */
 
 export const maxDuration = 60
@@ -57,10 +61,33 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const texto = await extraerTextoImagen(`data:${mime};base64,${base64Data}`)
-    const result = parseTextoTicket(texto, 'gasto')
+    const dataUrl = `data:${mime};base64,${base64Data}`
+    const texto = await extraerTextoImagen(dataUrl)
+    let result = parseTextoTicket(texto, 'gasto')
+    let fuente: 'ocr' | 'ia' = 'ocr'
 
-    return NextResponse.json(result)
+    // Mix IA + librería: si el OCR no consigue ni base ni total (foto borrosa,
+    // ticket térmico…) y el perfil tiene Plan Pro con la clave de Anthropic,
+    // se reintenta una vez con Claude. Si falla, se queda la lectura del OCR.
+    if (esLecturaPocoFiable(result) && process.env.ANTHROPIC_API_KEY) {
+      const { perfilId } = await resolvePerfilActivo(request)
+      if (perfilId) {
+        const supabase = createServerClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          { cookies: { get: (n: string) => request.cookies.get(n)?.value, set: () => {}, remove: () => {} } }
+        )
+        if (await tienePlanPro(supabase, perfilId)) {
+          const conIA = await extraerDatosConIA(dataUrl)
+          if (conIA && !esLecturaPocoFiable(conIA)) {
+            result = conIA
+            fuente = 'ia'
+          }
+        }
+      }
+    }
+
+    return NextResponse.json({ ...result, fuente })
   } catch (error) {
     console.error('OCR image error:', error)
     return NextResponse.json(
