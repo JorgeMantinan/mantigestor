@@ -82,3 +82,56 @@ describe('parseTextoTicket — formats de fecha y IVA de tickets reales', () => 
     expect(r.total).toBe(255)
   })
 })
+
+describe('parseTextoTicket — nunca inventa cifras', () => {
+  it('rechaza el total si la línea está corrupta (1 decimal y ruido)', () => {
+    // ticket3 real: "Ay TOTAL A123,9 MET" — antes devolvía123,9 inventado
+    const r = parseTextoTicket('b l VD LALO Ue e Da pe CON\nAy TOTAL A123,9 MET\notra línea')
+    expect(r.total).toBeNull()
+    expect(r.emisorReceptor).toBeNull()
+  })
+
+  it('rechaza un total ambiguo de tabla de IVA (total + cuota pegados)', () => {
+    // ticket4 real: "TOTAL29,113,57" es base29,11 + cuota3,57, no el total
+    const r = parseTextoTicket([
+      'CAJA:016 CENTRO:2453',
+      'IVA - BASE IMPONIBLE - CUOTA',
+      '4% un0,13',
+      '10%18,251,83',
+      'TOTAL29,113,57',
+    ].join('\n'))
+    expect(r.total).toBeNull()
+    expect(r.baseImponible).toBeNull()
+    expect(r.emisorReceptor).toBeNull()
+  })
+
+  it('recupera el total cuando el OCR pierde la coma decimal ("24 50")', () => {
+    const r = parseTextoTicket('1 te "E\nTotal € (1YA INCIUIDO) 24 50\nEntrega')
+    expect(r.total).toBe(24.5)
+  })
+
+  it('no coge códigos de caja/centro como proveedor', () => {
+    expect(parseTextoTicket('CAJA:016 CENTRO:2453\nTNT TT A\nODIAN TIENEN').emisorReceptor).toBeNull()
+    expect(parseTextoTicket('EN =o PIE ReeCie e. TENE\nMAGDA T. CAJERA 14').emisorReceptor).toBeNull()
+  })
+
+  it('distingue el precio total del importe pagado (descuentos/bonos)', () => {
+    const r = parseTextoTicket([
+      "TIENDA TIPO: 'EL COMERCIO DE PRUEBA'",
+      'NIF: B12345678',
+      'FECHA:19 JUN 2026 14:15',
+      '1 x LIBRO DE TEXTO ESPAÑOL27,50€',
+      '1 x MOCHILA ESCOLAR16,50€',
+      'PRECIO TOTAL DE VENTA (IVA INCLUIDO):57,75€',
+      'DESCUENTO BOÑOS (2 x10€): —20,00€',
+      'CANTIDAD PAGADA POR EL CLIENTE:37,75€',
+    ].join('\n'))
+    expect(r.total).toBe(57.75)
+    expect(r.importePagado).toBe(37.75)
+    expect(r.fechaEmision).toBe('2026-06-19')
+    expect(r.nifContraparte).toBe('B12345678')
+    expect(r.lineas ?? []).toHaveLength(2)
+    expect(r.lineas?.[0]).toEqual({ cantidad: 1, descripcion: 'LIBRO DE TEXTO ESPAÑOL', importe: 27.5 })
+    expect(r.lineas?.[1]).toEqual({ cantidad: 1, descripcion: 'MOCHILA ESCOLAR', importe: 16.5 })
+  })
+})

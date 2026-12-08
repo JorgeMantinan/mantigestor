@@ -43,8 +43,8 @@ async function main() {
       const r = parseTextoTicket(texto, 'gasto')
 
       console.log(`⏱ OCR: ${ms} ms · texto: ${texto.replace(/\s/g, '').length} caracteres`)
-      console.log('--- TEXTO OCR (primeras25 líneas) ---')
-      console.log(texto.split(/\r?\n/).filter(Boolean).slice(0, 25).join('\n'))
+      console.log('--- TEXTO OCR COMPLETO ---')
+      console.log(texto.split(/\r?\n/).filter(Boolean).join('\n'))
       console.log('--- DATOS PARSEADOS ---')
       console.log(JSON.stringify(r, null, 2))
     } catch (e) {

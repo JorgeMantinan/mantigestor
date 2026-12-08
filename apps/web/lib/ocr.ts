@@ -13,9 +13,19 @@ export interface OcrResult {
   baseImponible: number | null
   iva: number | null
   total: number | null
+  /** Importe que el cliente pagó de verdad, si el ticket lo indica aparte (p.ej. con descuentos) */
+  importePagado?: number | null
+  /** Desglose de artículos detectado: ORIENTATIVO, el OCR puede fallar */
+  lineas?: LineaTicket[]
   tipo: 'ingreso' | 'gasto' | null
   categoriaGasto: string | null
   modelosSugeridos: ModeloSugeridoOcr[]
+}
+
+export interface LineaTicket {
+  cantidad: number | null
+  descripcion: string
+  importe: number | null
 }
 
 /**
@@ -189,16 +199,6 @@ function aEuro(texto: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 
-function numerosDe(linea: string): number[] {
-  const re = /\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?/g
-  const out: number[] = []
-  for (const m of linea.match(re) ?? []) {
-    const v = aEuro(m)
-    if (v !== null) out.push(v)
-  }
-  return out
-}
-
 const MESES_TEXTO: Record<string, number> = {
   // español
   ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, sept: 9,
@@ -238,6 +238,143 @@ function fechaDeLinea(linea: string): string | null {
   return null
 }
 
+// ── Importes "fiables" ──────────────────────────────────────────────
+// El OCR inventa cifras si se le deja: por eso solo aceptamos números que
+// parecen importes de verdad y que son ÚNICOS en su línea. Ante la duda,
+// null (el usuario corrige) antes que una cifra falsa en datos fiscales.
+
+/** El OCR pierde la coma decimal ("24 50" → "24.50"). */
+function normalizarImportes(linea: string): string {
+  return linea.replace(/(\d)\s+(\d{2})(?!\d)/g, '$1.$2')
+}
+
+/**
+ * Importes de una línea con decimales válidos (exactamente2;1-2 si
+ * `admiteUnDecimal` para precios de artículos). Rechaza concatenaciones
+ * ambiguas como "29,113,57" (total + cuota pegados) y magnitudes tipo
+ * "0,154 kg" (3 decimales).
+ */
+function importesDeLinea(linea: string, admiteUnDecimal = false): number[] {
+  const normalizada = normalizarImportes(linea)
+  const dec = admiteUnDecimal ? '{1,2}' : '{2}'
+  const valido = new RegExp(`^\\d{1,3}(?:\\.\\d{3})*,\\d${dec}$|^\\d+(?:[.,]\\d${dec})$`)
+  const runs = normalizada.match(/[\d.,]+/g) ?? []
+  const importes: number[] = []
+  for (const run of runs) {
+    const limpio = run.replace(/^[.,]+|[.,]+$/g, '')
+    if (!valido.test(limpio)) continue
+    const v = aEuro(limpio)
+    if (v !== null) importes.push(v)
+  }
+  return importes
+}
+
+// ── Proveedor ───────────────────────────────────────────────────────
+
+/** Códigos internos del ticket (caja, centro, TPV…): no son el comercio. */
+function esLineaInterna(l: string): boolean {
+  return /(caja|centro|tpv|turno|folio|hoja|tique|ticket|n[ºo°]\.?r?o?|cajero|cajera|atendid|tel[eé]fono|www\.|http|direcci[oó]n|domicilio|n\.?\s*i\.?\s*f|c\.?\s*i\.?\s*f|\biva\b|subtotal|base\s*imponible)/i.test(l)
+}
+
+/** Tokens que delatan ruido del OCR ("b l VD Ue e", "ReeCie", "voRACIO"). */
+function esRuidoOCR(l: string): boolean {
+  const tokens = l.split(/\s+/)
+  const cortos = tokens.filter(t => t.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '').length <= 2)
+  if (cortos.length >= 3) return true
+  // mayúscula en medio de una palabra = palabra rota
+  return tokens.some(t =>
+    /[a-záéíóúüñ][A-Z]/.test(t) || /[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+[A-ZÁÉÍÓÚÜÑ]/.test(t)
+  )
+}
+
+/** Palabra con forma de nombre propio:3+ letras, vocal y mayúscula inicial o todo mayúsculas. */
+function palabraNombre(p: string): boolean {
+  if (p.length < 3 || !/[aeiouáéíóúüñ]/i.test(p)) return false
+  return /^[A-ZÁÉÍÓÚÜÑ]+$/.test(p) || /^[A-ZÁÉÍÓÚÜÑ]/.test(p)
+}
+
+/**
+ * Comercio emisor: solo las2 primeras líneas (el nombre va arriba), sin cifras,
+ * sin códigos internos, sin ruido OCR y con al menos2 palabras con forma de
+ * nombre (o razón social S.A./S.L.…). Ante la duda → null: mejor que inventar.
+ */
+function proveedorDeLineas(lineas: string[]): string | null {
+  for (const l of lineas.slice(0, 2)) {
+    const limpio = l.replace(/[*#°•|_]+/g, ' ').replace(/\s+/g, ' ').trim()
+    if (limpio.length < 4) continue
+    // números sueltos (teléfonos, NIF, códigos): "CAJA:016", "+23-33006889-7"
+    // pero no dígitos pegados a palabras ("KB8ln-Ehrenfeld" sí es un nombre)
+    if (/(^|[\s:;.,|/(-])\d+([\s:;.,|)-]|$)/.test(limpio)) continue
+    // acumulación de símbolos = línea rota del OCR ("Ole]; / EEE /")
+    if ((limpio.match(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/g) ?? []).length >= 4) continue
+    if (esLineaInterna(limpio)) continue
+    if (esRuidoOCR(limpio)) continue
+
+    const palabras = limpio.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, ' ').split(/\s+/).filter(Boolean)
+    const razonSocial = /\b(S\.?A\.?|S\.?L\.?U?\.?|S\.?L\.?L\.?|C\.?B\.?|S\.?COOP)\b/i.test(limpio)
+    const cuentaNombres = palabras.filter(palabraNombre).length
+    if (!razonSocial && cuentaNombres < 2) continue
+
+    return limpio
+  }
+  return null
+}
+
+// ── Desglose de artículos (orientativo) ─────────────────────────────
+
+/**
+ * Líneas con forma de artículo: "1 x LIBRO DE TEXTO27,50€" o "1 PESCADO5,0".
+ * El precio es el último importe legible de la línea.
+ */
+function articulosDeLineas(lineas: string[]): LineaTicket[] {
+  const articulos: LineaTicket[] = []
+  for (const l of lineas) {
+    const limpio = l.replace(/\s+/g, ' ').trim()
+
+    // El OCR a veces pega ruido delante ("r1 x LIBRO…", "D1 x JUEGO…")
+    let candidata = limpio
+    if (!/^\d/.test(candidata)) {
+      const sinRuido = candidata.replace(/^[^0-9]+/, '')
+      if (/^\d+(?:[.,]\d+)?\s+[A-Za-zÁÉÍÓÚÜÑ]/.test(sinRuido)) candidata = sinRuido
+    }
+
+    const m = candidata.match(/^(\d+(?:[.,]\d{1,3})?)\s*(?:kg|g|l|uds?|unid|un)?\s*[xX]?\s+(.+)$/)
+    if (!m) continue
+
+    let cantidad = Number(m[1]!.replace(',', '.'))
+    let resto = m[2]!.trim()
+    // "71 x JUEGO…" → la cantidad real es la que va pegada a la "x"
+    const conX = resto.match(/^(\d+)\s*[xX]\s+(.+)$/)
+    if (conX) {
+      cantidad = Number(conX[1])
+      resto = conX[2]!.trim()
+    }
+
+    // Precio = último importe legible; lo que queda antes es la descripción
+    const importes = importesDeLinea(resto, true)
+    if (importes.length === 0) continue
+
+    const corte = resto.search(
+      /(?:\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+[.,]\d{1,2})\s*(?:€|EUR)?\s*[A-Za-z\s]{0,4}[>›»|]*$/i
+    )
+    const descripcion = (corte > 0 ? resto.slice(0, corte) : resto)
+      .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.,()/%]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+    // Tiene que parecer un producto, no ruido del OCR
+    if ((descripcion.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g) ?? []).length < 4) continue
+
+    articulos.push({
+      cantidad: Number.isFinite(cantidad) && cantidad > 0 ? cantidad : null,
+      descripcion,
+      importe: importes[importes.length - 1]!,
+    })
+    if (articulos.length >= 30) break
+  }
+  return articulos
+}
+
 /**
  * Parsea el texto OCR de un ticket/factura y devuelve los datos en euros.
  * Es best-effort: lo que no se encuentre queda en null y el usuario lo
@@ -249,42 +386,41 @@ export function parseTextoTicket(texto: string, tipoPorDefecto: 'ingreso' | 'gas
     .map(l => l.trim())
     .filter(Boolean)
 
-  // ── Total: preferimos líneas que empiezan por "total"; si no, cualquier "total"
-  //    (el OCR pega el importe: "TOTAL255.00", por eso no se exige límite de palabra)
+  // ── Total: solo de líneas con "total/importe/a pagar" y con UN importe
+  //    inequívoco. Si la línea es ambigua o corrupta → null (nunca inventar).
   let total: number | null = null
-  const lineasTotal = lineas.filter(l => /^\s*(import[eé]\s*total|total)(?![a-záéíóú])/i.test(l))
-  const candidatosTotal = lineasTotal.length > 0 ? lineasTotal : lineas.filter(l => /total/i.test(l))
+  const candidatosTotal = lineas.filter(l => /total|importe|a pagar/i.test(l))
   for (const l of candidatosTotal) {
-    const candidatos = numerosDe(l)
-    if (candidatos.length > 0) {
-      const max = Math.max(...candidatos)
-      if (total === null || max > total) total = max
-    }
+    const importes = importesDeLinea(l)
+    if (importes.length !== 1) continue
+    const v = importes[0]!
+    if (total === null || v > total) total = v
   }
 
-  // ── Base imponible directa (si la factura la incluye explícita)
+  // ── Base imponible directa (mismo criterio estricto que el total)
   let baseDirecta: number | null = null
   for (const l of lineas) {
     // "Base imponible: ..." o "Base:19.15" (tickets de supermercado)
     if (!/base\s*imponible|base\s*impon|^\s*base\s*[:=]/i.test(l)) continue
-    const nums = numerosDe(l)
-    if (nums.length > 0) baseDirecta = Math.max(...nums)
+    const importes = importesDeLinea(l)
+    if (importes.length !== 1) continue
+    baseDirecta = importes[0]!
   }
 
-  // ── IVA: porcentaje e importe
+  // ── IVA: porcentaje e importe (importe con el mismo criterio estricto)
   let ivaPorcentaje: number | null = null
   let ivaImporte: number | null = null
   for (const l of lineas) {
     if (!/\biva\b|\bimp\.?\s*valor\s*a[nñ]adido\b/i.test(l)) continue
     const pctMatch = l.match(/(\d{1,2})(?:[.,](\d))?\s*%/)
-    const nums = numerosDe(l)
+    const nums = importesDeLinea(l)
     if (pctMatch) {
       const pct = parseFloat(pctMatch[0].replace('%', '').replace(',', '.'))
       if (pct <= 30) ivaPorcentaje = pct
       const otros = nums.filter(n => Math.abs(n - pct) > 0.01)
       if (otros.length > 0 && ivaImporte === null) ivaImporte = Math.max(...otros)
-    } else if (nums.length > 0 && ivaImporte === null) {
-      ivaImporte = Math.max(...nums)
+    } else if (nums.length === 1 && ivaImporte === null) {
+      ivaImporte = nums[0]!
     }
     if (ivaPorcentaje !== null && ivaImporte !== null) break
   }
@@ -340,21 +476,26 @@ export function parseTextoTicket(texto: string, tipoPorDefecto: 'ingreso' | 'gas
     }
   }
 
-  // ── Proveedor / emisor (primera línea con letras que no sea ruido)
-  let proveedor: string | null = null
-  for (const l of lineas.slice(0, 8)) {
-    const limpio = l.replace(/[*#°•|_-]+/g, ' ').replace(/\s+/g, ' ').trim()
-    if (limpio.length < 4) continue
-    if (/^\d[\d\s.,/:-]*$/.test(limpio)) continue
-    if (/(total|iva|ticket|factura|nif|c\.?i\.?f|tel[eé]fono|direcci[oó]n|www\.|http)/i.test(limpio)) continue
-    if ((limpio.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g) ?? []).length < 3) continue
-    proveedor = limpio
+  // ── Proveedor / emisor: solo las2 primeras líneas y si parecen un nombre
+  const proveedor = proveedorDeLineas(lineas)
+
+  // ── Importe pagado si el ticket lo indica aparte (descuentos, bonos…)
+  let importePagado: number | null = null
+  for (const l of lineas) {
+    if (!/cantidad pagada|importe pagado|total pagado|a pagar|efectivo|tarjeta|pago\b/i.test(l)) continue
+    const importes = importesDeLinea(l)
+    if (importes.length !== 1) continue
+    importePagado = importes[0]!
     break
   }
+
+  // ── Desglose de artículos (ORIENTATIVO: el OCR puede fallar)
+  const articulos = articulosDeLineas(lineas)
 
   const iva = ivaPorcentaje !== null && [0, 4, 10, 21].includes(ivaPorcentaje) ? ivaPorcentaje : null
   const baseFinal = base !== null ? Math.round(base * 100) / 100 : null
   const totalFinal = total !== null ? Math.round(total * 100) / 100 : null
+  const pagadoFinal = importePagado !== null ? Math.round(importePagado * 100) / 100 : null
 
   const modelos = sugerirModelos({
     tipo: tipoPorDefecto,
@@ -371,6 +512,8 @@ export function parseTextoTicket(texto: string, tipoPorDefecto: 'ingreso' | 'gas
     baseImponible: baseFinal,
     iva,
     total: totalFinal,
+    importePagado: pagadoFinal,
+    lineas: articulos,
     tipo: tipoPorDefecto,
     categoriaGasto: null,
     modelosSugeridos: modelos,
