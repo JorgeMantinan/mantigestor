@@ -47,3 +47,38 @@ describe('parseTextoTicket — OCR sin IA', () => {
     expect(r.baseImponible).toBeNull()
   })
 })
+
+describe('parseTextoTicket — formats de fecha y IVA de tickets reales', () => {
+  it('lee fecha con mes en texto pegada al año ("FECHA:19 JUN202614:15")', () => {
+    const r = parseTextoTicket(`TIENDA TIPO: 'EL COMERCIO DE PRUEBA'\nNIF: B12345678\nFECHA:19 JUN 2026 14:15\nPRECIO TOTAL DE VENTA (IVA INCLUIDO): 57,75€`)
+    expect(r.fechaEmision).toBe('2026-06-19')
+    expect(r.total).toBe(57.75)
+    expect(r.nifContraparte).toBe('B12345678')
+  })
+
+  it('la fecha ISO no se lee al revés (2026-01-19 ≠ día26)', () => {
+    const r = parseTextoTicket('TIENDA X\nFecha:2026-01-19\nTOTAL 10,00')
+    expect(r.fechaEmision).toBe('2026-01-19')
+  })
+
+  it('deduce el porcentaje de IVA cuando solo hay base y total', () => {
+    // Ticket de supermercado real (ticket2): Base:19.15 / Total:19,94 →4%
+    const r = parseTextoTicket([
+      'MERCADO X',
+      'Total: | 19,94',
+      'IVA incluido (€)',
+      'Base: 19.15',
+      'Total IVA. 0.79',
+      'EFECTIVO 19,94',
+    ].join('\n'))
+    expect(r.baseImponible).toBeCloseTo(19.15, 2)
+    expect(r.total).toBeCloseTo(19.94, 2)
+    expect(r.iva).toBe(4)
+  })
+
+  it('acepta fecha numérica corta (20-05-17) y total sin decimales', () => {
+    const r = parseTextoTicket('ANDRADE\nFecha +20-05-17\nTOTAL255.00\nPAGO255.00')
+    expect(r.fechaEmision).toBe('2017-05-20')
+    expect(r.total).toBe(255)
+  })
+})
