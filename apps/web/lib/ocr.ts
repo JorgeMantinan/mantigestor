@@ -704,33 +704,74 @@ async function prepararImagenIA(imagenDataUrl: string): Promise<{ mime: string; 
   }
 }
 
-/** Lee un ticket con Claude. Devuelve null si no hay clave o si falla (nunca lanza). */
+/** ¿Hay algún proveedor de IA configurado (Anthropic u OpenAI-compatible)? */
+export function hayIADisponible(): boolean {
+  if (process.env.OCR_IA_BASE_URL?.trim()) {
+    return Boolean(process.env.OCR_IA_API_KEY ?? process.env.OPENAI_API_KEY)
+  }
+  return Boolean(process.env.ANTHROPIC_API_KEY)
+}
+
+/**
+ * Lee un ticket con IA. Devuelve null si no hay clave o si falla (nunca lanza).
+ *
+ * Proveedor configurable (no atado a Anthropic):
+ *  - Sin `OCR_IA_BASE_URL` → Anthropic (`/v1/messages`, cabecera `x-api-key`).
+ *  - Con `OCR_IA_BASE_URL` → API compatible con OpenAI (`/chat/completions`,
+ *    Bearer): sirve OpenAI, Groq, Mistral, DeepSeek, Ollama local, etc.
+ *  - `OCR_IA_MODEL` y `OCR_IA_API_KEY` (o `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`).
+ */
 export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResult | null> {
-  const apiKey = process.env.ANTHROPIC_API_KEY
+  const baseUrl = process.env.OCR_IA_BASE_URL?.trim().replace(/\/+$/, '')
+  const esAnthropic = !baseUrl
+  const apiKey = esAnthropic
+    ? process.env.ANTHROPIC_API_KEY
+    : (process.env.OCR_IA_API_KEY ?? process.env.OPENAI_API_KEY)
   if (!apiKey) return null
 
   try {
     const preparada = await prepararImagenIA(imagenDataUrl)
     if (!preparada) return null
+    const imagen = `data:${preparada.mime};base64,${preparada.base64}`
 
-    const respuesta = await fetch('https://api.anthropic.com/v1/messages', {
+    const url = esAnthropic
+      ? 'https://api.anthropic.com/v1/messages'
+      : `${baseUrl}/chat/completions`
+    const modelo = process.env.OCR_IA_MODEL
+      ?? (esAnthropic ? 'claude-sonnet-4-20250514' : 'gpt-4o-mini')
+
+    const cuerpo = esAnthropic
+      ? {
+          model: modelo,
+          max_tokens: 1500,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: preparada.mime, data: preparada.base64 } },
+              { type: 'text', text: PROMPT_IA_TICKET },
+            ],
+          }],
+        }
+      : {
+          model: modelo,
+          max_tokens: 1500,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image_url', image_url: { url: imagen } },
+              { type: 'text', text: PROMPT_IA_TICKET },
+            ],
+          }],
+        }
+
+    const headers: Record<string, string> = esAnthropic
+      ? { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
+      : { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }
+
+    const respuesta = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1500,
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: preparada.mime, data: preparada.base64 } },
-            { type: 'text', text: PROMPT_IA_TICKET },
-          ],
-        }],
-      }),
+      headers,
+      body: JSON.stringify(cuerpo),
     })
 
     if (!respuesta.ok) {
@@ -738,12 +779,35 @@ export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResul
       return null
     }
 
-    const json = await respuesta.json() as { content?: Array<{ text?: string }> }
-    const texto = json.content?.[0]?.text ?? ''
+    const json = await respuesta.json() as Record<string, unknown>
+    const texto = esAnthropic
+      ? extraerTextoAnthropic(json)
+      : extraerTextoOpenAI(json)
+    if (!texto) return null
+
     const lectura = parsearRespuestaIA(texto)
     return lectura ? resultadoDeLecturaIA(lectura) : null
   } catch (e) {
     console.error('OCR IA: excepción', e instanceof Error ? e.message : typeof e)
     return null
   }
+}
+
+function extraerTextoAnthropic(json: Record<string, unknown>): string {
+  const contenido = json.content
+  if (!Array.isArray(contenido)) return ''
+  const primero = contenido[0] as { text?: unknown } | undefined
+  return typeof primero?.text === 'string' ? primero.text : ''
+}
+
+function extraerTextoOpenAI(json: Record<string, unknown>): string {
+  const choices = json.choices
+  if (!Array.isArray(choices)) return ''
+  const mensaje = (choices[0] as { message?: { content?: unknown } } | undefined)?.message?.content
+  if (typeof mensaje === 'string') return mensaje
+  // algunos proveedores devuelven la respuesta como lista de partes
+  if (Array.isArray(mensaje)) {
+    return mensaje.map(p => (p as { text?: unknown })?.text ?? '').join('\n')
+  }
+  return ''
 }

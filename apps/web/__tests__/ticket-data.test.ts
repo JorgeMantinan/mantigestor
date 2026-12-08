@@ -1,6 +1,22 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { montarDatosTicket } from '@/lib/ticket-data'
-import { parsearRespuestaIA, esLecturaPocoFiable } from '@/lib/ocr'
+import { parsearRespuestaIA, esLecturaPocoFiable, hayIADisponible } from '@/lib/ocr'
+
+const CLAVES_IA = ['ANTHROPIC_API_KEY', 'OCR_IA_BASE_URL', 'OCR_IA_API_KEY', 'OPENAI_API_KEY']
+let entornoPrevio: Record<string, string | undefined> = {}
+
+afterEach(() => {
+  for (const clave of CLAVES_IA) {
+    if (entornoPrevio[clave] === undefined) delete process.env[clave]
+    else process.env[clave] = entornoPrevio[clave]
+  }
+})
+
+function fijarEntorno(valores: Record<string, string | undefined>) {
+  entornoPrevio = Object.fromEntries(CLAVES_IA.map(k => [k, process.env[k]]))
+  for (const clave of CLAVES_IA) delete process.env[clave]
+  for (const [k, v] of Object.entries(valores)) process.env[k] = v
+}
 
 describe('montarDatosTicket — reglas de negocio verificadas con tickets reales', () => {
   it('ticket1: el total es lo pagado y el precio queda como descuento (bonos)', () => {
@@ -106,5 +122,27 @@ describe('parsearRespuestaIA — JSON de Claude', () => {
     expect(parsearRespuestaIA('no tengo datos')).toBeNull()
     expect(parsearRespuestaIA('{"fechaEmision":"ayer","total":10}')!.fechaEmision).toBeNull()
     expect(parsearRespuestaIA('{"total":"diez"}')!.total).toBeNull()
+  })
+})
+
+describe('hayIADisponible — proveedor configurable (Anthropic u OpenAI-compatible)', () => {
+  it('sin nada configurado no hay IA', () => {
+    fijarEntorno({})
+    expect(hayIADisponible()).toBe(false)
+  })
+
+  it('Anthropic por defecto con ANTHROPIC_API_KEY', () => {
+    fijarEntorno({ ANTHROPIC_API_KEY: 'sk-ant-test' })
+    expect(hayIADisponible()).toBe(true)
+  })
+
+  it('cualquier compatible OpenAI con base URL + key (Groq, Mistral, Ollama…)', () => {
+    fijarEntorno({ OCR_IA_BASE_URL: 'https://api.groq.com/openai/v1', OCR_IA_API_KEY: 'gsk_test' })
+    expect(hayIADisponible()).toBe(true)
+  })
+
+  it('base URL sin key → no disponible', () => {
+    fijarEntorno({ OCR_IA_BASE_URL: 'http://localhost:11434/v1' })
+    expect(hayIADisponible()).toBe(false)
   })
 })

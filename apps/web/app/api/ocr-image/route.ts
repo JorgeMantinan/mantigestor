@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
-import { extraerTextoImagen, parseTextoTicket, esLecturaPocoFiable, extraerDatosConIA } from '@/lib/ocr'
+import { extraerTextoImagen, parseTextoTicket, esLecturaPocoFiable, extraerDatosConIA, hayIADisponible } from '@/lib/ocr'
 import { getAuthenticatedUser } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     // Mix IA + librería: si el OCR no consigue ni base ni total (foto borrosa,
     // ticket térmico…) y el perfil tiene Plan Pro con la clave de Anthropic,
     // se reintenta una vez con Claude. Si falla, se queda la lectura del OCR.
-    if (esLecturaPocoFiable(result) && process.env.ANTHROPIC_API_KEY) {
+    if (esLecturaPocoFiable(result) && hayIADisponible()) {
       const { perfilId } = await resolvePerfilActivo(request)
       if (perfilId) {
         const supabase = createServerClient(
