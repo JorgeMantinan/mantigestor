@@ -104,8 +104,8 @@ export default function EscanearTicketPage() {
       const ticketData = await extraerDatosOCR(imagenBase64)
       setDatos(ticketData)
       setModo('preview')
-    } catch {
-      setError('Error al procesar la imagen. Intenta de nuevo.')
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Error al procesar la imagen. Intenta de nuevo.')
       setModo('camera')
     }
   }, [])
@@ -137,8 +137,8 @@ export default function EscanearTicketPage() {
         const ticketData = await extraerDatosOCR(imagenBase64)
         setDatos(ticketData)
         setModo('preview')
-      } catch {
-        setError('Error al procesar la imagen. Intenta de nuevo.')
+      } catch (e) {
+        setError(e instanceof Error && e.message ? e.message : 'Error al procesar la imagen. Intenta de nuevo.')
         setModo('idle')
       }
     }

@@ -40,6 +40,24 @@ export function esUrlStorageSegura(url: string): boolean {
 
 let workerPromise: Promise<import('tesseract.js').Worker> | null = null
 
+/** Si el worker se cuelga (p.ej. en un build empaquetado), no queremos un504
+ *  de Vercel sino un error controlado, y hay que poder recrearlo. */
+const TIMEOUT_OCR_MS = 45_000
+
+async function conTimeout<T>(operacion: Promise<T>, ms: number, mensaje: string): Promise<T> {
+  let temporizador: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      operacion,
+      new Promise<never>((_, rechazar) => {
+        temporizador = setTimeout(() => rechazar(new Error(mensaje)), ms)
+      }),
+    ])
+  } finally {
+    if (temporizador) clearTimeout(temporizador)
+  }
+}
+
 async function obtenerWorker() {
   if (!workerPromise) {
     workerPromise = (async () => {
@@ -56,6 +74,16 @@ async function obtenerWorker() {
 
 /** Extrae texto de una imagen (data URL o base64) con OCR tradicional. */
 export async function extraerTextoImagen(imagen: string): Promise<string> {
+  try {
+    return await conTimeout(reconocerTexto(imagen), TIMEOUT_OCR_MS,
+      'El OCR ha tardado demasiado. Prueba con una imagen más pequeña o vuelve a intentarlo.')
+  } catch (e) {
+    workerPromise = null // si se cuelga o falla, el siguiente intento recrea el worker
+    throw e
+  }
+}
+
+async function reconocerTexto(imagen: string): Promise<string> {
   const worker = await obtenerWorker()
   let entrada: Buffer
   const base64 = imagen.startsWith('data:') ? (imagen.split(',')[1] ?? '') : imagen

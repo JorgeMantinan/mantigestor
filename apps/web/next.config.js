@@ -16,6 +16,12 @@ const nextConfig = {
       },
     ],
   },
+  // Paquetes que resuelven sus ficheros internos por __dirname (worker/core de
+  // tesseract.js, sharp, pdf-parse). Si webpack los empaqueta, tesseract.js busca
+  // `.next/worker-script/node/index.js`, no encuentra el worker, la promesa se
+  // cuelga y Vercel devuelve504 FUNCTION_INVOCATION_TIMEOUT (bug de
+  // /api/ocr-image y /api/ocr). Con externals se requieren de node_modules.
+  serverExternalPackages: ['tesseract.js', 'tesseract.js-core', 'sharp', 'pdf-parse'],
   experimental: {
     serverActions: {
       bodySizeLimit: '50mb',
