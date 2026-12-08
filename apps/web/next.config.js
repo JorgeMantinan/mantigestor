@@ -22,6 +22,13 @@ const nextConfig = {
   // cuelga y Vercel devuelve504 FUNCTION_INVOCATION_TIMEOUT (bug de
   // /api/ocr-image y /api/ocr). Con externals se requieren de node_modules.
   serverExternalPackages: ['tesseract.js', 'tesseract.js-core', 'sharp', 'pdf-parse'],
+  // tesseract.js-core carga su binario .wasm con fs desde su carpeta real de
+  // pnpm; el tracer de Next solo sigue require()s, así que el .wasm no llegaba
+  // al lambda → ENOENT `tesseract-core-relaxedsimd.wasm` y el OCR moría.
+  // (Globs resueltos con cwd = apps/web; la raíz de trazado es la del monorepo.)
+  outputFileTracingIncludes: {
+    '/api/ocr*': ['../../node_modules/.pnpm/tesseract.js-core@*/node_modules/tesseract.js-core/**/*.wasm'],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: '50mb',
