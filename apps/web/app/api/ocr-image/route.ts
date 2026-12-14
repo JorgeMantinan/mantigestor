@@ -12,7 +12,7 @@ import { tienePlanPro } from '@/lib/suscripcion-pro'
  * OCR tradicional con Tesseract.js (sin IA): devuelve OcrResult con los campos
  * que haya podido extraer (los no encontrados quedan en null y se corrigen en
  * la vista previa). Si el OCR no consigue ningún importe y el usuario tiene
- * Plan Pro + ANTHROPIC_API_KEY, se reintenta una vez con Claude (mix IA).
+ * Plan Pro, se reintenta con la cadena de proveedores IA_* (lib/ia.ts).
  */
 
 export const maxDuration = 60

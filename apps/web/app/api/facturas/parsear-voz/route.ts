@@ -4,6 +4,7 @@ import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/l
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { parsearVozAFactura } from '@/lib/voz'
+import { hayIADisponible } from '@/lib/ia'
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
       return badRequest('Texto demasiado largo (máximo 2000 caracteres)')
     }
 
-    if (!process.env.ANTHROPIC_API_KEY) {
+    if (!hayIADisponible()) {
       return NextResponse.json({ error: 'API de IA no configurada' }, { status: 503 })
     }
 

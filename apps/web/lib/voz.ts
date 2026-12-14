@@ -1,29 +1,11 @@
 import type { OcrResult } from './ocr'
+import { pedirIA } from './ia'
 
-export async function parsearVozAFactura(texto: string): Promise<OcrResult> {
-  const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
-    throw new Error('ANTHROPIC_API_KEY no configurada')
-  }
-
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'claude-3-sonnet-20241022',
-      max_tokens: 1024,
-      messages: [
-        {
-          role: 'user',
-          content: `Eres un asistente que extrae datos de facturas a partir de texto hablado en español.
+const PROMPT_VOZ = `Eres un asistente que extrae datos de facturas a partir de texto hablado en español.
 El usuario describe una factura por voz. Analiza el texto y extrae los campos relevantes.
 
 Texto del usuario:
-"${texto}"
+"__TEXTO__"
 
 Devuelve SOLO un objeto JSON válido sin explicaciones, con estos campos:
 {
@@ -32,7 +14,7 @@ Devuelve SOLO un objeto JSON válido sin explicaciones, con estos campos:
   "nifContraparte": "NIF o CIF si se menciona (string, null si no)",
   "fechaEmision": "fecha en formato YYYY-MM-DD (null si no se menciona)",
   "baseImponible": 123.45 (number, null si no se menciona),
-  "iva": 21 (number: 0, 4, 10 o 21 — si no se menciona IVA asume 21),
+  "iva": 21 (number: 0, 4, 10 u 21 — si no se menciona IVA asume 21),
   "total": 149.37 (number, null si no se menciona),
   "tipo": "gasto" si el usuario dice que es un gasto o lo describe como recibido, "ingreso" si es una factura emitida, null si no se deduce
 }
@@ -44,22 +26,26 @@ Reglas:
 - Si el usuario dice "mil euros" → baseImponible = 1000
 - Si el usuario dice "quinientos con IVA" → baseImponible = 500
 - Si solo da el total sin desglosar, pon total y deja baseImponible null
-- Si no entiendes algo, pon null en vez de inventar`,
-        },
-      ],
-    }),
+- Si no entiendes algo, pon null en vez de inventar`
+
+/**
+ * Texto hablado (ya transcrito por el navegador) → factura.
+ * Usa la cadena de proveedores de `lib/ia.ts`; si no hay ninguno configurado
+ * o todos fallan, lanza un error controlado que la ruta traduce a un mensaje.
+ */
+export async function parsearVozAFactura(texto: string): Promise<OcrResult> {
+  const respuesta = await pedirIA({
+    mensajes: [{ rol: 'user', contenido: PROMPT_VOZ.replace('__TEXTO__', texto) }],
+    maxTokens: 1024,
+    sesion: 'mantigestor-voz',
   })
 
-  if (!response.ok) {
-    const errorText = await response.text()
-    throw new Error(`Error al procesar voz: ${response.status} ${errorText}`)
+  if (!respuesta) {
+    throw new Error('No hay ningún proveedor de IA configurado (variables IA_*)')
   }
 
-  const data = await response.json()
-  const text = data.content?.[0]?.text ?? ''
-
   try {
-    const jsonMatch = text.match(/\{[\s\S]*\}/)
+    const jsonMatch = respuesta.texto.match(/\{[\s\S]*\}/)
     if (!jsonMatch) throw new Error('No se encontró JSON en la respuesta')
     return JSON.parse(jsonMatch[0]) as OcrResult
   } catch {

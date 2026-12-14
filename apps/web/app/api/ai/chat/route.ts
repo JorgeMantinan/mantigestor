@@ -3,10 +3,11 @@ import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo, esSoloLectura } from '@/lib/resolve-perfil-activo'
+import { pedirIA, hayIADisponible, type MensajeIA } from '@/lib/ia'
 import { z } from 'zod'
 
-
 export const maxDuration = 120
+
 const ChatMessageSchema = z.object({
   mensaje: z.string().min(1, 'Mensaje requerido').max(4000, 'Mensaje demasiado largo'),
   historial: z.array(z.object({
@@ -15,8 +16,6 @@ const ChatMessageSchema = z.object({
   })).optional(),
   contexto: z.enum(['facturas', 'fiscal', 'nominas', 'alquiler', 'general']).optional(),
 })
-
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY
 
 const SYSTEM_PROMPT = `Eres un asistente especializado en fiscalidad española para autónomos.
 Ayudas a usuarios de MantiGestor, una aplicación de gestión financiera y fiscal.
@@ -79,8 +78,13 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Gate PRO: el asistente IA consume la API key de Anthropic
+    // Gate PRO: el asistente IA consume la API de un proveedor externo
     // (regla del producto: lo que usa IA va en PRO).
+    if (!hayIADisponible()) {
+      return Response.json({
+        respuesta: 'La IA no está configurada en este despliegue (faltan las variables IA_*). Mientras tanto, puedes consultarme sobre conceptos generales de fiscalidad.',
+      })
+    }
     const { data: sub } = await supabase
       .from('suscripciones')
       .select('tier, estado')
@@ -113,12 +117,6 @@ export async function POST(req: NextRequest) {
       .order('creadoEn', { ascending: true })
       .limit(20)
 
-    if (!ANTHROPIC_API_KEY) {
-      return Response.json({
-        respuesta: 'La API de IA no está configurada. Configura ANTHROPIC_API_KEY en tu .env.local para usar esta funcionalidad. Mientras tanto, puedes consultarme sobre conceptos generales de fiscalidad.',
-      })
-    }
-
     const contextoPrompt = contexto && contexto !== 'general'
       ? `\n\nEl usuario está navegando actualmente por la sección "${contexto.toUpperCase()}" del dashboard de MantiGestor. Contextualiza tus respuestas a esta sección:
 - facturas: facturación, estados, pagos, crear/editar facturas, vencimientos
@@ -127,38 +125,27 @@ export async function POST(req: NextRequest) {
 - alquiler: alquiler de viviendas, gastos deducibles, declarar ingresos por alquiler`
       : ''
 
-    const messages = [
-      { role: 'system', content: SYSTEM_PROMPT + contextoPrompt },
-      ...(historialDB ?? []).map(m => ({
-        role: m.rol === 'assistant' ? ('assistant' as const) : ('user' as const),
-        content: m.contenido,
-      })),
-    ]
-
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-3-sonnet-20241022',
-        max_tokens: 1024,
-        messages,
-      }),
-    })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error('Anthropic API error:', response.status, errorText)
-      return Response.json({
-        respuesta: 'Lo siento, hubo un error al conectar con la IA. Por favor, inténtalo de nuevo más tarde.',
-      })
+    const mensajes: MensajeIA[] = (historialDB ?? []).map(m => ({
+      rol: m.rol === 'assistant' ? ('assistant' as const) : ('user' as const),
+      contenido: m.contenido,
+    }))
+    // Garantiza que el mensaje actual cierra la conversación
+    const ultimo = mensajes[mensajes.length - 1]
+    if (!ultimo || ultimo.rol !== 'user' || ultimo.contenido !== mensaje) {
+      mensajes.push({ rol: 'user', contenido: mensaje })
     }
 
-    const data = await response.json()
-    const respuesta = data.content?.[0]?.text ?? 'No se pudo generar una respuesta.'
+    // Cadena de proveedores (IA_PAGA → IA_GRATIS → IA_LOCAL); si todos fallan,
+    // se responde con un mensaje amable en vez de un500.
+    const generada = await pedirIA({
+      sistema: SYSTEM_PROMPT + contextoPrompt,
+      mensajes,
+      maxTokens: 1024,
+      sesion: `mantigestor-chat-${perfilId}`,
+    })
+
+    const respuesta = generada?.texto
+      || 'Lo siento, hubo un error al conectar con la IA. Por favor, inténtalo de nuevo más tarde.'
 
     await supabase.from('chat_historial').insert({
       id: crypto.randomUUID(),

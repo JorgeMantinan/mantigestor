@@ -3,7 +3,8 @@ import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
-import { esUrlStorageSegura } from '@/lib/ocr'
+import { esUrlStorageSegura, extraerTextoPdfBuffer } from '@/lib/ocr'
+import { pedirIA, hayIADisponible } from '@/lib/ia'
 import { firmarUrlAdmin, carpetaDeUrlStorage } from '@/lib/storage-server'
 
 interface ClasificacionResultado {
@@ -16,30 +17,17 @@ interface ClasificacionResultado {
 async function clasificarDocumento(pdfUrl: string): Promise<ClasificacionResultado> {
   const response = await fetch(pdfUrl)
   if (!response.ok) throw new Error('No se pudo descargar el documento')
-  const buffer = await response.arrayBuffer()
-  const base64 = Buffer.from(buffer).toString('base64')
-  const mediaType = response.headers.get('content-type')?.includes('pdf') ? 'application/pdf' : 'application/pdf'
+  const buffer = Buffer.from(await response.arrayBuffer())
 
-  const aiResponse = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': process.env.ANTHROPIC_API_KEY!,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1500,
-      messages: [{
-        role: 'user',
-        content: [
-          {
-            type: 'document',
-            source: { type: 'base64', media_type: mediaType, data: base64 },
-          },
-          {
-            type: 'text',
-            text: `Analiza este documento fiscal y clasifícalo en UNA de estas categorías:
+  // El PDF se manda como TEXTO (pdf-parse) y no como "document": así funciona
+  // con cualquier proveedor de la cadena IA_*, no solo con quien acepta PDFs.
+  const textoDocumento = await extraerTextoPdfBuffer(buffer)
+  if (textoDocumento.replace(/\s/g, '').length < 20) {
+    throw new Error('El PDF no tiene capa de texto (parece escaneado): no se puede clasificar sin OCR')
+  }
+
+  const generada = await pedirIA({
+    sistema: `Analiza este documento fiscal y clasifícalo en UNA de estas categorías:
 - nomina: nómina, recibo de salario, certificado de retenciones
 - factura: factura emitida o recibida, albarán
 - alquiler: contrato de alquiler, recibo de alquiler,Liquidación de alquiler
@@ -59,22 +47,17 @@ Responde SOLO con JSON válido (sin markdown) con esta estructura:
   },
   "resumen": "Descripción breve del documento en una línea"
 }`,
-          },
-        ],
-      }],
-    }),
+    mensajes: [{
+      rol: 'user',
+      contenido: `TEXTO DEL DOCUMENTO (primeros 12.000 caracteres):\n${textoDocumento.slice(0, 12000)}`,
+    }],
+    maxTokens: 1500,
+    sesion: 'mantigestor-clasificar',
   })
 
-  if (!aiResponse.ok) {
-    const err = await aiResponse.text()
-    throw new Error(`Error IA: ${err}`)
-  }
+  if (!generada) throw new Error('No hay ningún proveedor de IA configurado (variables IA_*)')
 
-  const data = await aiResponse.json()
-  const texto = data.content?.[0]?.text ?? ''
-
-  // Extraer JSON de la respuesta
-  const jsonMatch = texto.match(/\{[\s\S]*\}/)
+  const jsonMatch = generada.texto.match(/\{[\s\S]*\}/)
   if (!jsonMatch) throw new Error('Respuesta IA sin JSON válido')
 
   return JSON.parse(jsonMatch[0]) as ClasificacionResultado
@@ -114,7 +97,7 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (!process.env.ANTHROPIC_API_KEY) {
+    if (!hayIADisponible()) {
       return NextResponse.json({ error: 'API de IA no configurada' }, { status: 503 })
     }
 

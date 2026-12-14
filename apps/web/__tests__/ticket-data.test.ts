@@ -1,8 +1,14 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { montarDatosTicket } from '@/lib/ticket-data'
 import { parsearRespuestaIA, esLecturaPocoFiable, hayIADisponible } from '@/lib/ocr'
+import { cadenaIA, pedirIA } from '@/lib/ia'
 
-const CLAVES_IA = ['ANTHROPIC_API_KEY', 'OCR_IA_BASE_URL', 'OCR_IA_API_KEY', 'OPENAI_API_KEY']
+const CLAVES_IA = [
+  'ANTHROPIC_API_KEY', 'IA_CADENA',
+  'IA_PAGA_URL', 'IA_PAGA_KEY', 'IA_PAGA_MODELO', 'IA_PAGA_FORMATO',
+  'IA_GRATIS_URL', 'IA_GRATIS_KEY', 'IA_GRATIS_MODELO',
+  'IA_LOCAL_URL', 'IA_LOCAL_KEY', 'IA_LOCAL_MODELO',
+]
 let entornoPrevio: Record<string, string | undefined> = {}
 
 afterEach(() => {
@@ -125,24 +131,101 @@ describe('parsearRespuestaIA — JSON de Claude', () => {
   })
 })
 
-describe('hayIADisponible — proveedor configurable (Anthropic u OpenAI-compatible)', () => {
+describe('cadenaIA / hayIADisponible — proveedor configurable', () => {
   it('sin nada configurado no hay IA', () => {
     fijarEntorno({})
     expect(hayIADisponible()).toBe(false)
+    expect(cadenaIA()).toEqual([])
   })
 
-  it('Anthropic por defecto con ANTHROPIC_API_KEY', () => {
+  it('Anthropic sigue funcionando solo con ANTHROPIC_API_KEY (retrocompatibilidad)', () => {
     fijarEntorno({ ANTHROPIC_API_KEY: 'sk-ant-test' })
     expect(hayIADisponible()).toBe(true)
+    const cadena = cadenaIA()
+    expect(cadena).toHaveLength(1)
+    expect(cadena[0]).toMatchObject({ slot: 'paga', formato: 'anthropic', url: 'https://api.anthropic.com/v1' })
   })
 
-  it('cualquier compatible OpenAI con base URL + key (Groq, Mistral, Ollama…)', () => {
-    fijarEntorno({ OCR_IA_BASE_URL: 'https://api.groq.com/openai/v1', OCR_IA_API_KEY: 'gsk_test' })
+  it('slot gratis (Groq) con URL + clave + modelo', () => {
+    fijarEntorno({
+      IA_GRATIS_URL: 'https://api.groq.com/openai/v1',
+      IA_GRATIS_KEY: 'gsk_test',
+      IA_GRATIS_MODELO: 'qwen/qwen3.8-27b',
+    })
     expect(hayIADisponible()).toBe(true)
+    expect(cadenaIA()[0]).toMatchObject({ slot: 'gratis', formato: 'openai' })
   })
 
-  it('base URL sin key → no disponible', () => {
-    fijarEntorno({ OCR_IA_BASE_URL: 'http://localhost:11434/v1' })
+  it('slot local sin modelo no cuenta (falta configuración)', () => {
+    fijarEntorno({ IA_LOCAL_URL: 'http://localhost:11434/v1' })
     expect(hayIADisponible()).toBe(false)
+  })
+
+  it('slot local: la clave es opcional (Ollama no la valida)', () => {
+    fijarEntorno({
+      IA_LOCAL_URL: 'http://localhost:11434/v1',
+      IA_LOCAL_MODELO: 'qwen2.5vl:7b',
+    })
+    const cadena = cadenaIA()
+    expect(cadena).toHaveLength(1)
+    expect(cadena[0]).toMatchObject({ slot: 'local', clave: 'ollama' })
+  })
+
+  it('respeta IA_CADENA y salta los slots vacíos (el "mix" al pagar)', () => {
+    fijarEntorno({
+      IA_CADENA: 'paga,gratis,local',
+      IA_GRATIS_URL: 'https://api.groq.com/openai/v1',
+      IA_GRATIS_KEY: 'gsk_test',
+      IA_GRATIS_MODELO: 'qwen/qwen3.8-27b',
+      IA_LOCAL_URL: 'http://localhost:11434/v1',
+      IA_LOCAL_MODELO: 'qwen2.5vl:7b',
+    })
+    // "paga" está vacío → se salta y quedan gratis y local, en ese orden
+    expect(cadenaIA().map(p => p.slot)).toEqual(['gratis', 'local'])
+
+    // Cuando se paga OpenCode Go, solo hay que rellenar IA_PAGA_* y pasa a primero
+    fijarEntorno({
+      IA_CADENA: 'paga,gratis,local',
+      IA_PAGA_URL: 'https://opencode.ai/inference/go/openai/v1',
+      IA_PAGA_KEY: 'oc_sk_test',
+      IA_PAGA_MODELO: 'deepseek-v4.1-flash',
+      IA_GRATIS_URL: 'https://api.groq.com/openai/v1',
+      IA_GRATIS_KEY: 'gsk_test',
+      IA_GRATIS_MODELO: 'qwen/qwen3.8-27b',
+    })
+    expect(cadenaIA().map(p => p.slot)).toEqual(['paga', 'gratis'])
+  })
+
+  it('pedirIA pasa al siguiente proveedor si el primero falla', async () => {
+    fijarEntorno({
+      IA_CADENA: 'gratis,local',
+      IA_GRATIS_URL: 'https://api.groq.com/openai/v1',
+      IA_GRATIS_KEY: 'gsk_test',
+      IA_GRATIS_MODELO: 'qwen/qwen3.8-27b',
+      IA_LOCAL_URL: 'http://localhost:11434/v1',
+      IA_LOCAL_MODELO: 'qwen2.5vl:7b',
+    })
+
+    const llamadas: string[] = []
+    const original = globalThis.fetch
+    globalThis.fetch = (async (url: unknown) => {
+      llamadas.push(String(url))
+      if (String(url).includes('groq')) {
+        return { ok: false, status: 429, json: async () => ({}) } as Response
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: '{"total":10.5}' } }] }),
+      } as Response
+    }) as typeof fetch
+
+    try {
+      const r = await pedirIA({ mensajes: [{ rol: 'user', contenido: 'hola' }] })
+      expect(r).toEqual({ texto: '{"total":10.5}', proveedor: 'local' })
+      expect(llamadas).toHaveLength(2)
+    } finally {
+      globalThis.fetch = original
+    }
   })
 })

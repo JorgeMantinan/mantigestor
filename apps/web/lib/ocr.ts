@@ -1,4 +1,5 @@
 import { sugerirModelos } from '@mantigestor/utils'
+import { pedirIA, hayIADisponible } from './ia'
 
 export interface ModeloSugeridoOcr {
   modelo: string
@@ -176,6 +177,15 @@ export async function extraerTextoPdf(pdfUrl: string): Promise<string> {
   const res = await fetch(pdfUrl)
   if (!res.ok) throw new Error('No se pudo descargar el documento')
   const buffer = Buffer.from(await res.arrayBuffer())
+  return extraerTextoPdfBuffer(buffer)
+}
+
+/**
+ * Extrae el texto de un PDF ya descargado. Se usa para mandarlo a la IA como
+ * TEXTO (así funciona con cualquier proveedor, no solo con quien acepte PDFs).
+ * En PDF escaneados sin capa de texto devuelve cadena vacía → caller avisa.
+ */
+export async function extraerTextoPdfBuffer(buffer: Buffer): Promise<string> {
   const { PDFParse } = await import('pdf-parse')
   const parser = new PDFParse({ data: new Uint8Array(buffer) })
   try {
@@ -579,10 +589,10 @@ export async function extractInvoiceData(pdfUrl: string): Promise<OcrResult> {
 }
 
 // ============================================================
-// FALLBACK CON IA (Claude) — mix librería + IA
+// FALLBACK CON IA (cadena de proveedores de lib/ia.ts)
 // Cuando Tesseract no consigue ni base ni total (fotos borrosas, tickets
-// térmicos, poca luz) se intenta leer la imagen con Claude. Requiere
-// ANTHROPIC_API_KEY y Plan Pro (regla del producto: lo que usa IA es PRO).
+// térmicos, poca luz) se reintenta con IA. Requiere alguna variable IA_*
+// (o ANTHROPIC_API_KEY) y Plan Pro (regla del producto: lo que usa IA es PRO).
 // ============================================================
 
 /** true si el OCR no ha conseguido ni base ni total → merece un intento con IA. */
@@ -704,110 +714,31 @@ async function prepararImagenIA(imagenDataUrl: string): Promise<{ mime: string; 
   }
 }
 
-/** ¿Hay algún proveedor de IA configurado (Anthropic u OpenAI-compatible)? */
-export function hayIADisponible(): boolean {
-  if (process.env.OCR_IA_BASE_URL?.trim()) {
-    return Boolean(process.env.OCR_IA_API_KEY ?? process.env.OPENAI_API_KEY)
-  }
-  return Boolean(process.env.ANTHROPIC_API_KEY)
-}
+/** ¿Hay algún proveedor de IA configurado? (ver `lib/ia.ts` — cadena de slots) */
+export { hayIADisponible }
 
 /**
- * Lee un ticket con IA. Devuelve null si no hay clave o si falla (nunca lanza).
- *
- * Proveedor configurable (no atado a Anthropic):
- *  - Sin `OCR_IA_BASE_URL` → Anthropic (`/v1/messages`, cabecera `x-api-key`).
- *  - Con `OCR_IA_BASE_URL` → API compatible con OpenAI (`/chat/completions`,
- *    Bearer): sirve OpenAI, Groq, Mistral, DeepSeek, Ollama local, etc.
- *  - `OCR_IA_MODEL` y `OCR_IA_API_KEY` (o `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`).
+ * Lee un ticket con IA usando la cadena de proveedores de `lib/ia.ts`
+ * (paga → gratis → local, el que esté configurado responda primero).
+ * Devuelve null si no hay ninguno o si todos fallan: nunca lanza.
  */
 export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResult | null> {
-  const baseUrl = process.env.OCR_IA_BASE_URL?.trim().replace(/\/+$/, '')
-  const esAnthropic = !baseUrl
-  const apiKey = esAnthropic
-    ? process.env.ANTHROPIC_API_KEY
-    : (process.env.OCR_IA_API_KEY ?? process.env.OPENAI_API_KEY)
-  if (!apiKey) return null
-
   try {
     const preparada = await prepararImagenIA(imagenDataUrl)
     if (!preparada) return null
-    const imagen = `data:${preparada.mime};base64,${preparada.base64}`
 
-    const url = esAnthropic
-      ? 'https://api.anthropic.com/v1/messages'
-      : `${baseUrl}/chat/completions`
-    const modelo = process.env.OCR_IA_MODEL
-      ?? (esAnthropic ? 'claude-sonnet-4-20250514' : 'gpt-4o-mini')
-
-    const cuerpo = esAnthropic
-      ? {
-          model: modelo,
-          max_tokens: 1500,
-          messages: [{
-            role: 'user',
-            content: [
-              { type: 'image', source: { type: 'base64', media_type: preparada.mime, data: preparada.base64 } },
-              { type: 'text', text: PROMPT_IA_TICKET },
-            ],
-          }],
-        }
-      : {
-          model: modelo,
-          max_tokens: 1500,
-          messages: [{
-            role: 'user',
-            content: [
-              { type: 'image_url', image_url: { url: imagen } },
-              { type: 'text', text: PROMPT_IA_TICKET },
-            ],
-          }],
-        }
-
-    const headers: Record<string, string> = esAnthropic
-      ? { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
-      : { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }
-
-    const respuesta = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(cuerpo),
+    const respuesta = await pedirIA({
+      mensajes: [{ rol: 'user', contenido: PROMPT_IA_TICKET }],
+      imagen: { mime: preparada.mime, base64: preparada.base64 },
+      maxTokens: 1500,
+      sesion: 'mantigestor-tickets',
     })
+    if (!respuesta) return null
 
-    if (!respuesta.ok) {
-      console.error('OCR IA: error', respuesta.status) // sin cuerpo: puede contener datos
-      return null
-    }
-
-    const json = await respuesta.json() as Record<string, unknown>
-    const texto = esAnthropic
-      ? extraerTextoAnthropic(json)
-      : extraerTextoOpenAI(json)
-    if (!texto) return null
-
-    const lectura = parsearRespuestaIA(texto)
+    const lectura = parsearRespuestaIA(respuesta.texto)
     return lectura ? resultadoDeLecturaIA(lectura) : null
   } catch (e) {
     console.error('OCR IA: excepción', e instanceof Error ? e.message : typeof e)
     return null
   }
-}
-
-function extraerTextoAnthropic(json: Record<string, unknown>): string {
-  const contenido = json.content
-  if (!Array.isArray(contenido)) return ''
-  const primero = contenido[0] as { text?: unknown } | undefined
-  return typeof primero?.text === 'string' ? primero.text : ''
-}
-
-function extraerTextoOpenAI(json: Record<string, unknown>): string {
-  const choices = json.choices
-  if (!Array.isArray(choices)) return ''
-  const mensaje = (choices[0] as { message?: { content?: unknown } } | undefined)?.message?.content
-  if (typeof mensaje === 'string') return mensaje
-  // algunos proveedores devuelven la respuesta como lista de partes
-  if (Array.isArray(mensaje)) {
-    return mensaje.map(p => (p as { text?: unknown })?.text ?? '').join('\n')
-  }
-  return ''
 }

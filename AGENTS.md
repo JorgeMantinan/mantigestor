@@ -8,7 +8,7 @@
 - **DB:** Prisma 5 + PostgreSQL (Supabase)
 - **Auth:** Supabase Auth (email, Google OAuth)
 - **Pagos:** Stripe + PayPal
-- **IA:** Claude API (Anthropic)
+- **IA:** cadena de proveedores configurable (`lib/ia.ts`) — slots `IA_PAGA` / `IA_GRATIS` / `IA_LOCAL` (OpenCode Go, Groq, Ollama…), retrocompatible con `ANTHROPIC_API_KEY`
 - **Background:** Trigger.dev **no se usa** (0 referencias en el repo; los jobs son crons de Vercel)
 - **Tests:** Vitest (unit), Playwright (E2E)
 - **Mobile:** Expo (separate, no iniciado)
@@ -135,6 +135,13 @@
 - Tests E2E: `apps/web/e2e/` (14 specs Playwright: auth, navigation, public-pages, conversiones, visual)
 - Coverage configurado en vitest.config.ts raíz (packages/utils + types, thresholds80/80/75)
 - Lint con TODOS los dirs: `pnpm --filter=web lint` (app, components, lib, hooks, contexts, __tests__, e2e, middleware.ts)
+
+## IA (proveedores)
+- Cliente único **`lib/ia.ts`**: `pedirIA()` (recorre la cadena con fallback), `cadenaIA()` y `hayIADisponible()`. El orden lo da `IA_CADENA` (por defecto `paga,gratis,local`): un slot **vacío se salta** y si uno falla (401/429/sin red/timeout) se pasa al siguiente → permite **pagar un mes y no pagar otro** sin tocar código.
+- Slots: `IA_PAGA_*`, `IA_GRATIS_*`, `IA_LOCAL_*` = `URL` + `KEY` + `MODELO` (+ `FORMATO=anthropic` solo si la API es tipo Anthropic). Ejemplos reales en `.env.example`. Retrocompat: con solo `ANTHROPIC_API_KEY` ⇒ slot `paga` en formato Anthropic.
+- **`IA_LOCAL_*` solo en `.env.local`** (Vercel no puede alcanzar `localhost`); nunca se ponen en Vercel.
+- Consumen la cadena: `/api/ai/chat`, `/api/facturas/parsear-voz`, `/api/fiscal/clasificar-documento` (PDF → **texto** con `pdf-parse`, así vale cualquier proveedor) y el fallback de `/api/ocr-image`. Las4 con gate PRO.
+- Nunca loguear claves ni cuerpos de respuesta (pueden llevar NIF e importes): solo el código HTTP y el slot.
 
 ## Deploy (Vercel)
 - **Regla de flujo de trabajo**: al terminar CADA cambio → `git add -A` + `commit` + `push origin master` **sin esperar confirmación** (es un proyecto de portafolio, no para clientes finales: se despliega solo en Vercel y así siempre está la última versión en https://mantigestor.vercel.app)
