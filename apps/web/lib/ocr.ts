@@ -633,44 +633,87 @@ export interface LecturaIA {
   lineas: LineaTicket[]
 }
 
-/** Extrae la lectura de la respuesta de Claude (JSON embebido, sin inventar tipos). */
+/**
+ * Extrae el primer objeto JSON válido del texto ignorando llaves dentro de
+ * cadenas. Si el modelo repite el esquema, añade comentarios o la respuesta
+ * viene truncada, esto es mucho más robusto que quedarse con "de la primera
+ * llave a la última".
+ */
+function objetosJSONBalanceados(texto: string): string[] {
+  const salida: string[] = []
+  let inicio = -1
+  let profundidad = 0
+  let enCadena = false
+  let escapado = false
+
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i]
+    if (enCadena) {
+      if (escapado) escapado = false
+      else if (c === '\\') escapado = true
+      else if (c === '"') enCadena = false
+      continue
+    }
+    if (c === '"') { enCadena = true; continue }
+    if (c === '{') { if (profundidad === 0) inicio = i; profundidad++; continue }
+    if (c === '}') {
+      profundidad--
+      if (profundidad === 0 && inicio >= 0) {
+        salida.push(texto.slice(inicio, i + 1))
+        inicio = -1
+      }
+    }
+  }
+  return salida
+}
+
+/** Extrae la lectura de la respuesta del modelo (JSON embebido, sin inventar tipos). */
 export function parsearRespuestaIA(texto: string): LecturaIA | null {
-  const coincidencia = texto.match(/\{[\s\S]*\}/)
-  if (!coincidencia) return null
+  const candidatos = objetosJSONBalanceados(texto)
+  if (candidatos.length === 0) return null
 
-  let crudo: unknown
-  try {
-    crudo = JSON.parse(coincidencia[0])
-  } catch {
-    return null
+  // Preferimos el objeto que parezca nuestra lectura (trae campos del ticket)
+  const clavesLectura = ['total', 'emisorReceptor', 'fechaEmision', 'baseImponible', 'lineas']
+  const ordenados = [...candidatos].sort(
+    (a, b) => clavesLectura.filter(k => b.includes(`"${k}"`)).length - clavesLectura.filter(k => a.includes(`"${k}"`)).length
+  )
+
+  for (const candidato of ordenados) {
+    let crudo: unknown
+    try {
+      crudo = JSON.parse(candidato)
+    } catch {
+      continue // objeto truncado o mal formado → siguiente candidato
+    }
+    if (typeof crudo !== 'object' || crudo === null || Array.isArray(crudo)) continue
+
+    const o = crudo as Record<string, unknown>
+    const numero = (v: unknown): number | null =>
+      typeof v === 'number' && Number.isFinite(v) ? v : null
+    const texto_ = (v: unknown): string | null =>
+      typeof v === 'string' && v.trim().length > 0 ? v.trim() : null
+
+    const fecha = texto_(o.fechaEmision)
+    const lineas: LineaTicket[] = Array.isArray(o.lineas)
+      ? o.lineas.slice(0, 40).map((x): LineaTicket => {
+          const l = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>
+          return { cantidad: numero(l.cantidad), descripcion: texto_(l.descripcion) ?? '', importe: numero(l.importe) }
+        }).filter(l => l.descripcion.length > 0)
+      : []
+
+    return {
+      numero: texto_(o.numero),
+      emisorReceptor: texto_(o.emisorReceptor),
+      nifContraparte: texto_(o.nifContraparte),
+      fechaEmision: fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null,
+      baseImponible: numero(o.baseImponible),
+      iva: numero(o.iva),
+      total: numero(o.total),
+      importePagado: numero(o.importePagado),
+      lineas,
+    }
   }
-  if (typeof crudo !== 'object' || crudo === null) return null
-
-  const o = crudo as Record<string, unknown>
-  const numero = (v: unknown): number | null =>
-    typeof v === 'number' && Number.isFinite(v) ? v : null
-  const texto_ = (v: unknown): string | null =>
-    typeof v === 'string' && v.trim().length > 0 ? v.trim() : null
-
-  const fecha = texto_(o.fechaEmision)
-  const lineas: LineaTicket[] = Array.isArray(o.lineas)
-    ? o.lineas.slice(0, 40).map((x): LineaTicket => {
-        const l = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>
-        return { cantidad: numero(l.cantidad), descripcion: texto_(l.descripcion) ?? '', importe: numero(l.importe) }
-      }).filter(l => l.descripcion.length > 0)
-    : []
-
-  return {
-    numero: texto_(o.numero),
-    emisorReceptor: texto_(o.emisorReceptor),
-    nifContraparte: texto_(o.nifContraparte),
-    fechaEmision: fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null,
-    baseImponible: numero(o.baseImponible),
-    iva: numero(o.iva),
-    total: numero(o.total),
-    importePagado: numero(o.importePagado),
-    lineas,
-  }
+  return null
 }
 
 function resultadoDeLecturaIA(l: LecturaIA): OcrResult {
@@ -742,7 +785,13 @@ export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResul
       const lectura = parsearRespuestaIA(respuesta.texto)
       if (lectura) return resultadoDeLecturaIA(lectura)
 
-      console.error(`OCR IA[${respuesta.proveedor}]: respuesta sin JSON, reintento (${intento + 1}/2)`)
+      // Diagnóstico estructural (sin contenido: puede llevar NIF e importes)
+      const inicio = respuesta.texto.indexOf('{')
+      console.error(
+        `OCR IA[${respuesta.proveedor}]: sin JSON → longitud=${respuesta.texto.length}, `
+        + `primeraLlave=${inicio}, objetos=${objetosJSONBalanceados(respuesta.texto).length}, `
+        + `reintento ${intento + 1}/2`
+      )
     }
     return null
   } catch (e) {
