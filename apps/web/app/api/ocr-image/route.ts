@@ -15,7 +15,9 @@ import { tienePlanPro } from '@/lib/suscripcion-pro'
  * Plan Pro, se reintenta con la cadena de proveedores IA_* (lib/ia.ts).
  */
 
-export const maxDuration = 60
+// Con IA: Tesseract (~3 s) + hasta2 intentos de IA de45 s → margen para no
+// cortar a mitad de una respuesta larga (los modelos razonadores son lentos).
+export const maxDuration = 120
 
 const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024

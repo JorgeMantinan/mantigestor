@@ -618,8 +618,9 @@ Reglas:
 - "importePagado" = lo que pagó el cliente de verdad si hay bonos o descuentos; si es igual al total, null.
 - "iva" = porcentaje único aplicado; si el ticket mezcla tipos (tabla con varios porcentajes), pon null y deja correctos "baseImponible" y "total".
 - "baseImponible" = base con IVA desglosado si el ticket la muestra; si no, null.
-- "lineas" = artículos comprados (cantidad, descripción e importe); si no se leen, array vacío.
-- No inventes ningún dato: lo que no se lea, devuélvelo null.`
+- "lineas" = artículos comprados (cantidad, descripción e importe); máximo25, si no se leen, array vacío.
+- No inventes ningún dato: lo que no se lea, devuélvelo null.
+- Responde con JSON compacto (sin sangrías ni markdown) para que quepa entero.`
 
 export interface LecturaIA {
   numero: string | null
@@ -657,6 +658,7 @@ function objetosJSONBalanceados(texto: string): string[] {
     if (c === '"') { enCadena = true; continue }
     if (c === '{') { if (profundidad === 0) inicio = i; profundidad++; continue }
     if (c === '}') {
+      if (profundidad === 0) continue // llave huérfana: no desequilibra el barrido
       profundidad--
       if (profundidad === 0 && inicio >= 0) {
         salida.push(texto.slice(inicio, i + 1))
@@ -775,9 +777,10 @@ export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResul
       const respuesta = await pedirIA({
         mensajes: [{ rol: 'user', contenido: PROMPT_IA_TICKET }],
         imagen: { mime: preparada.mime, base64: preparada.base64 },
-        // Los modelos razonadores consumen tokens en "reasoning" antes de la
-        // respuesta: con poco presupuesto devolvían content vacío (OpenCode Go)
-        maxTokens: 4000,
+        // Los modelos razonadores se gastan miles de tokens en "reasoning" antes
+        // de la respuesta: con poco presupuesto llegaba JSON truncado (24 "{" y
+        // "22" "}") y el fallback devolvía null. Ocho mil lo cubre con margen.
+        maxTokens: 8000,
         sesion: 'mantigestor-tickets',
       })
       if (!respuesta) return null

@@ -41,7 +41,7 @@ export interface PeticionIA {
   sesion?: string
 }
 
-const TIMEOUT_POR_DEFECTO_MS = 60_000
+const TIMEOUT_POR_DEFECTO_MS = 45_000
 const CADENA_POR_DEFECTO = 'paga,gratis,local'
 
 function entornoSlot(slot: SlotIA): Record<string, string | undefined> {
