@@ -51,7 +51,7 @@ Responde SOLO con JSON válido (sin markdown) con esta estructura:
       rol: 'user',
       contenido: `TEXTO DEL DOCUMENTO (primeros 12.000 caracteres):\n${textoDocumento.slice(0, 12000)}`,
     }],
-    maxTokens: 1500,
+    maxTokens: 3000,
     sesion: 'mantigestor-clasificar',
   })
 

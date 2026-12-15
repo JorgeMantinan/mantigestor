@@ -600,7 +600,7 @@ export function esLecturaPocoFiable(resultado: OcrResult): boolean {
   return (resultado.total ?? 0) <= 0 && (resultado.baseImponible ?? 0) <= 0
 }
 
-const PROMPT_IA_TICKET = `Lee este ticket o factura y extrae sus datos en español.
+export const PROMPT_IA_TICKET = `Lee este ticket o factura y extrae sus datos en español.
 Responde SOLO con JSON válido (sin markdown, sin comentarios) con esta forma exacta:
 {
   "numero": null o "texto",
@@ -727,16 +727,24 @@ export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResul
     const preparada = await prepararImagenIA(imagenDataUrl)
     if (!preparada) return null
 
-    const respuesta = await pedirIA({
-      mensajes: [{ rol: 'user', contenido: PROMPT_IA_TICKET }],
-      imagen: { mime: preparada.mime, base64: preparada.base64 },
-      maxTokens: 1500,
-      sesion: 'mantigestor-tickets',
-    })
-    if (!respuesta) return null
+    // Hasta2 intentos: los modelos a veces contestan en prosa en vez de JSON
+    for (let intento = 0; intento < 2; intento++) {
+      const respuesta = await pedirIA({
+        mensajes: [{ rol: 'user', contenido: PROMPT_IA_TICKET }],
+        imagen: { mime: preparada.mime, base64: preparada.base64 },
+        // Los modelos razonadores consumen tokens en "reasoning" antes de la
+        // respuesta: con poco presupuesto devolvían content vacío (OpenCode Go)
+        maxTokens: 4000,
+        sesion: 'mantigestor-tickets',
+      })
+      if (!respuesta) return null
 
-    const lectura = parsearRespuestaIA(respuesta.texto)
-    return lectura ? resultadoDeLecturaIA(lectura) : null
+      const lectura = parsearRespuestaIA(respuesta.texto)
+      if (lectura) return resultadoDeLecturaIA(lectura)
+
+      console.error(`OCR IA[${respuesta.proveedor}]: respuesta sin JSON, reintento (${intento + 1}/2)`)
+    }
+    return null
   } catch (e) {
     console.error('OCR IA: excepción', e instanceof Error ? e.message : typeof e)
     return null

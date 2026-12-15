@@ -36,7 +36,7 @@ Reglas:
 export async function parsearVozAFactura(texto: string): Promise<OcrResult> {
   const respuesta = await pedirIA({
     mensajes: [{ rol: 'user', contenido: PROMPT_VOZ.replace('__TEXTO__', texto) }],
-    maxTokens: 1024,
+    maxTokens: 2048,
     sesion: 'mantigestor-voz',
   })
 

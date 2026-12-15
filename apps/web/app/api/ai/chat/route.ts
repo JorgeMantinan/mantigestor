@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
     const generada = await pedirIA({
       sistema: SYSTEM_PROMPT + contextoPrompt,
       mensajes,
-      maxTokens: 1024,
+      maxTokens: 2048,
       sesion: `mantigestor-chat-${perfilId}`,
     })
 
