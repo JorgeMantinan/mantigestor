@@ -138,7 +138,7 @@
 
 ## IA (proveedores)
 - Cliente único **`lib/ia.ts`**: `pedirIA()` (recorre la cadena con fallback), `cadenaIA()` y `hayIADisponible()`. El orden lo da `IA_CADENA` (por defecto `paga,gratis,local`): un slot **vacío se salta** y si uno falla (401/429/sin red/timeout) se pasa al siguiente → permite **pagar un mes y no pagar otro** sin tocar código.
-- Slots: `IA_PAGA_*`, `IA_GRATIS_*`, `IA_LOCAL_*` = `URL` + `KEY` + `MODELO` (+ `FORMATO=anthropic` solo si la API es tipo Anthropic). Ejemplos reales en `.env.example`. Retrocompat: con solo `ANTHROPIC_API_KEY` ⇒ slot `paga` en formato Anthropic.
+- **La cadena es genérica**: cualquier nombre de `IA_CADENA` es un slot con `IA_<NOMBRE>_URL` + `_KEY` + `_MODELO` (+ `_FORMATO=anthropic` si la API es tipo Anthropic, + `_TIMEOUT_MS` para saltar rápido). Slots en uso: `paga` (OpenCode Go), `gratis` (OpenRouter), `local` (Ollama, solo en `.env.local`). Ejemplo de añadir `cloudflare` en `.env.example`.
 - **`IA_LOCAL_*` solo en `.env.local`** (Vercel no puede alcanzar `localhost`); nunca se ponen en Vercel.
 - Consumen la cadena: `/api/ai/chat`, `/api/facturas/parsear-voz`, `/api/fiscal/clasificar-documento` (PDF → **texto** con `pdf-parse`, así vale cualquier proveedor) y el fallback de `/api/ocr-image`. Las4 con gate PRO.
 - Nunca loguear claves ni cuerpos de respuesta (pueden llevar NIF e importes): solo el código HTTP y el slot.

@@ -4,18 +4,24 @@
 // Objetivo: poder funcionar gratis a diario, y encender un proveedor de pago
 // (OpenCode Go, Anthropic…) en los meses que se pague, sin tocar código.
 //
-// Slots configurables por env (cada uno: URL + clave + modelo):
-//   IA_PAGA_*    OpenCode Go / Anthropic / OpenAI…
-//   IA_GRATIS_*  Groq / OpenRouter / cualquier compatible OpenAI
-//   IA_LOCAL_*   Ollama en tu PC (por defecto http://localhost:11434/v1)
+// La cadena es GENÉRICA: cada nombre de IA_CADENA es un slot con sus propias
+// variables IA_<NOMBRE>_URL / _KEY / _MODELO / _FORMATO / _TIMEOUT_MS.
+// Ejemplos reales:
+//   paga        IA_PAGA_*        OpenCode Go / Anthropic / OpenAI…
+//   cloudflare  IA_CLOUDFLARE_*  Workers AI (10k neuronas/día gratis)
+//   gratis      IA_GRATIS_*      OpenRouter / Groq / cualquier compatible
+//   local       IA_LOCAL_*       Ollama en tu PC (http://localhost:11434/v1)
 //
-// Orden de intento: IA_CADENA (por defecto "paga,gratis,local").
-// Un slot vacío se salta; si uno falla (401/429/sin red) se pasa al siguiente.
-// Así: si pagas OpenCode Go → se usa el primero; si no, gratis; local de respaldo.
+// Orden: IA_CADENA (por defecto "paga,gratis,local"). Un slot vacío se salta;
+// si uno falla (401/429/sin red) o SUPERA SU TIMEOUT, se pasa al siguiente.
+// El timeout por slot permite primos rápidos: p.ej. cloudflare con8 s → si
+// Cloudflare está caído o bloqueado (los bloqueos por fútbol en España pegan
+// a sus rangos de IP), se cae a OpenRouter enseguida en vez de colgarse45 s.
 // ============================================================
 
 export type FormatoIA = 'anthropic' | 'openai'
-export type SlotIA = 'paga' | 'gratis' | 'local'
+/** Nombre de slot: cualquier identificador (paga, cloudflare, gratis, local…) */
+export type SlotIA = string
 
 export interface ProveedorIA {
   slot: SlotIA
@@ -24,6 +30,8 @@ export interface ProveedorIA {
   clave: string
   modelo: string
   formato: FormatoIA
+  /** Timeout propio en ms (IA_<SLOT>_TIMEOUT_MS); si falta, el global */
+  timeoutMs?: number
 }
 
 export interface MensajeIA {
@@ -43,6 +51,8 @@ export interface PeticionIA {
 
 const TIMEOUT_POR_DEFECTO_MS = 45_000
 const CADENA_POR_DEFECTO = 'paga,gratis,local'
+/** Nombres de slot válidos: letras, números, guion y guion bajo */
+const NOMBRE_SLOT = /^[a-z0-9][a-z0-9_-]*$/
 
 function entornoSlot(slot: SlotIA): Record<string, string | undefined> {
   const s = slot.toUpperCase()
@@ -54,6 +64,14 @@ function entornoSlot(slot: SlotIA): Record<string, string | undefined> {
   }
 }
 
+/** Timeout de un slot: propio (IA_<SLOT>_TIMEOUT_MS) o el global (IA_TIMEOUT_MS). */
+function timeoutSlot(slot: SlotIA): number {
+  const propio = Number(process.env[`IA_${slot.toUpperCase()}_TIMEOUT_MS`])
+  if (Number.isFinite(propio) && propio > 0) return propio
+  const global = Number(process.env.IA_TIMEOUT_MS)
+  return Number.isFinite(global) && global > 0 ? global : TIMEOUT_POR_DEFECTO_MS
+}
+
 /**
  * Proveedores configurados, en el orden de `IA_CADENA`.
  * - Anthropic sigue funcionando solo con `ANTHROPIC_API_KEY` (retrocompatibilidad).
@@ -63,7 +81,8 @@ export function cadenaIA(): ProveedorIA[] {
   const orden = (process.env.IA_CADENA ?? CADENA_POR_DEFECTO)
     .split(',')
     .map(x => x.trim().toLowerCase())
-    .filter((x): x is SlotIA => x === 'paga' || x === 'gratis' || x === 'local')
+    .filter(x => NOMBRE_SLOT.test(x))
+    .filter((x, i, arr) => arr.indexOf(x) === i) // sin duplicados
 
   const proveedores: ProveedorIA[] = []
 
@@ -78,6 +97,7 @@ export function cadenaIA(): ProveedorIA[] {
         clave: process.env.ANTHROPIC_API_KEY,
         modelo: cfg.modelo ?? 'claude-sonnet-4-20250514',
         formato: 'anthropic',
+        timeoutMs: timeoutSlot(slot),
       })
       continue
     }
@@ -92,6 +112,7 @@ export function cadenaIA(): ProveedorIA[] {
       clave,
       modelo: cfg.modelo,
       formato,
+      timeoutMs: timeoutSlot(slot),
     })
   }
 
@@ -206,7 +227,8 @@ export async function pedirIA(p: PeticionIA): Promise<{ texto: string; proveedor
         method: 'POST',
         headers: cabeceras(proveedor, p.sesion),
         body: JSON.stringify(cuerpo(proveedor, p)),
-        signal: AbortSignal.timeout(timeout),
+        // Timeout por slot: un primado lento/caído salta al siguiente enseguida
+        signal: AbortSignal.timeout(proveedor.timeoutMs ?? timeout),
       })
 
       if (!respuesta.ok) {

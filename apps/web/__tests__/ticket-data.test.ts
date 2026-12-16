@@ -4,10 +4,11 @@ import { parsearRespuestaIA, esLecturaPocoFiable, hayIADisponible } from '@/lib/
 import { cadenaIA, pedirIA } from '@/lib/ia'
 
 const CLAVES_IA = [
-  'ANTHROPIC_API_KEY', 'IA_CADENA',
+  'ANTHROPIC_API_KEY', 'IA_CADENA', 'IA_TIMEOUT_MS',
   'IA_PAGA_URL', 'IA_PAGA_KEY', 'IA_PAGA_MODELO', 'IA_PAGA_FORMATO',
   'IA_GRATIS_URL', 'IA_GRATIS_KEY', 'IA_GRATIS_MODELO',
   'IA_LOCAL_URL', 'IA_LOCAL_KEY', 'IA_LOCAL_MODELO',
+  'IA_CLOUDFLARE_URL', 'IA_CLOUDFLARE_KEY', 'IA_CLOUDFLARE_MODELO', 'IA_CLOUDFLARE_TIMEOUT_MS',
 ]
 let entornoPrevio: Record<string, string | undefined> = {}
 
@@ -202,6 +203,36 @@ describe('cadenaIA / hayIADisponible — proveedor configurable', () => {
       IA_GRATIS_MODELO: 'qwen/qwen3.8-27b',
     })
     expect(cadenaIA().map(p => p.slot)).toEqual(['paga', 'gratis'])
+  })
+
+  it('admite cualquier nombre de slot (p. ej. cloudflare) con su timeout', () => {
+    fijarEntorno({
+      IA_CADENA: 'paga,cloudflare,gratis,local',
+      IA_CLOUDFLARE_URL: 'https://api.cloudflare.com/client/v4/accounts/abc123/ai/v1',
+      IA_CLOUDFLARE_KEY: 'cf_test',
+      IA_CLOUDFLARE_MODELO: '@cf/meta/llama-3.2-11b-vision-instruct',
+      IA_CLOUDFLARE_TIMEOUT_MS: '8000',
+      IA_GRATIS_URL: 'https://openrouter.ai/api/v1',
+      IA_GRATIS_KEY: 'sk-or-test',
+      IA_GRATIS_MODELO: 'nvidia/nemotron-3.5-super-vl:free',
+    })
+
+    const cadena = cadenaIA()
+    // paga y local siguen vacíos → se saltan; cloudflare antes que openrouter
+    expect(cadena.map(p => p.slot)).toEqual(['cloudflare', 'gratis'])
+    expect(cadena[0]).toMatchObject({ formato: 'openai', timeoutMs: 8000 })
+    // sin timeout propio → usa el global (45 s por defecto)
+    expect(cadena[1]?.timeoutMs).toBe(45_000)
+  })
+
+  it('ignora nombres de slot inválidos y duplicados', () => {
+    fijarEntorno({
+      IA_CADENA: ' gratis , gratis, !raro, gratis',
+      IA_GRATIS_URL: 'https://openrouter.ai/api/v1',
+      IA_GRATIS_KEY: 'sk-or-test',
+      IA_GRATIS_MODELO: 'nvidia/nemotron-3.5-super-vl:free',
+    })
+    expect(cadenaIA().map(p => p.slot)).toEqual(['gratis'])
   })
 
   it('pedirIA pasa al siguiente proveedor si el primero falla', async () => {
