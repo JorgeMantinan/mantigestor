@@ -767,7 +767,10 @@ export { hayIADisponible }
  * (paga → gratis → local, el que esté configurado responda primero).
  * Devuelve null si no hay ninguno o si todos fallan: nunca lanza.
  */
-export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResult | null> {
+export async function extraerDatosConIA(
+  imagenDataUrl: string,
+  opciones?: { pagaPrimero?: boolean }
+): Promise<OcrResult | null> {
   try {
     const preparada = await prepararImagenIA(imagenDataUrl)
     if (!preparada) return null
@@ -782,7 +785,7 @@ export async function extraerDatosConIA(imagenDataUrl: string): Promise<OcrResul
         // "22" "}") y el fallback devolvía null. Ocho mil lo cubre con margen.
         maxTokens: 8000,
         sesion: 'mantigestor-tickets',
-      })
+      }, opciones)
       if (!respuesta) return null
 
       const lectura = parsearRespuestaIA(respuesta.texto)

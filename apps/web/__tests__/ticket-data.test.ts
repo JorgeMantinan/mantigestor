@@ -1,10 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { montarDatosTicket } from '@/lib/ticket-data'
 import { parsearRespuestaIA, esLecturaPocoFiable, hayIADisponible } from '@/lib/ocr'
-import { cadenaIA, pedirIA } from '@/lib/ia'
+import { cadenaIA, pedirIA, pagaPrimeroPermitido, pagaPrimeroSolicitado } from '@/lib/ia'
 
 const CLAVES_IA = [
-  'ANTHROPIC_API_KEY', 'IA_CADENA', 'IA_TIMEOUT_MS',
+  'ANTHROPIC_API_KEY', 'IA_CADENA', 'IA_TIMEOUT_MS', 'IA_PAGA_PRIMERO_CORREOS',
   'IA_PAGA_URL', 'IA_PAGA_KEY', 'IA_PAGA_MODELO', 'IA_PAGA_FORMATO',
   'IA_GRATIS_URL', 'IA_GRATIS_KEY', 'IA_GRATIS_MODELO',
   'IA_LOCAL_URL', 'IA_LOCAL_KEY', 'IA_LOCAL_MODELO',
@@ -233,6 +233,44 @@ describe('cadenaIA / hayIADisponible — proveedor configurable', () => {
       IA_GRATIS_MODELO: 'nvidia/nemotron-3.5-super-vl:free',
     })
     expect(cadenaIA().map(p => p.slot)).toEqual(['gratis'])
+  })
+
+  it('el botón "opencode #1" adelanta la IA de pago, pero solo para correos autorizados', () => {
+    const entorno = {
+      IA_CADENA: 'cloudflare,gratis,local,paga',
+      IA_PAGA_URL: 'https://opencode.ai/inference/go/openai/v1',
+      IA_PAGA_KEY: 'oc_sk_test',
+      IA_PAGA_MODELO: 'claude-haiku-5-5',
+      IA_CLOUDFLARE_URL: 'https://api.cloudflare.com/client/v4/accounts/abc/ai/v1',
+      IA_CLOUDFLARE_KEY: 'cf_test',
+      IA_CLOUDFLARE_MODELO: '@cf/mistralai/mistral-small-3.1-24b-instruct',
+      IA_GRATIS_URL: 'https://openrouter.ai/api/v1',
+      IA_GRATIS_KEY: 'sk-or-test',
+      IA_GRATIS_MODELO: 'nvidia/nemotron-3.5-super-vl:free',
+    }
+
+    // Por defecto el pago va el ULTIMO (no gastar si no hace falta)
+    fijarEntorno(entorno)
+    expect(cadenaIA().map(p => p.slot)).toEqual(['cloudflare', 'gratis', 'paga'])
+
+    // Con la petición del botón, el pago pasa a ir el primero
+    expect(cadenaIA({ pagaPrimero: true }).map(p => p.slot)).toEqual(['paga', 'cloudflare', 'gratis'])
+
+    // La lista de correos vive en env (nunca en el código)
+    fijarEntorno({ ...entorno, IA_PAGA_PRIMERO_CORREOS: 'ana@ejemplo.com, BORRA@EJEMPLO.COM' })
+    expect(pagaPrimeroPermitido('ana@ejemplo.com')).toBe(true)
+    expect(pagaPrimeroPermitido('  borra@ejemplo.com ')).toBe(true) // mayúsculas/espacios
+    expect(pagaPrimeroPermitido('otro@ejemplo.com')).toBe(false)
+    expect(pagaPrimeroPermitido(null)).toBe(false)
+
+    fijarEntorno(entorno) // sin lista configurada → nadie
+    expect(pagaPrimeroPermitido('ana@ejemplo.com')).toBe(false)
+  })
+
+  it('pagaPrimeroSolicitado lee la cabecera del botón', () => {
+    expect(pagaPrimeroSolicitado(new Request('http://x'))).toBe(false)
+    expect(pagaPrimeroSolicitado(new Request('http://x', { headers: { 'x-ia-paga-primero': '1' } }))).toBe(true)
+    expect(pagaPrimeroSolicitado(new Request('http://x', { headers: { 'x-ia-paga-primero': 'no' } }))).toBe(false)
   })
 
   it('pedirIA pasa al siguiente proveedor si el primero falla', async () => {

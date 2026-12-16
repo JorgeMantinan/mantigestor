@@ -4,7 +4,7 @@ import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/l
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { esUrlStorageSegura, extraerTextoPdfBuffer } from '@/lib/ocr'
-import { pedirIA, hayIADisponible } from '@/lib/ia'
+import { pedirIA, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado } from '@/lib/ia'
 import { firmarUrlAdmin, carpetaDeUrlStorage } from '@/lib/storage-server'
 
 interface ClasificacionResultado {
@@ -14,7 +14,7 @@ interface ClasificacionResultado {
   resumen: string
 }
 
-async function clasificarDocumento(pdfUrl: string): Promise<ClasificacionResultado> {
+async function clasificarDocumento(pdfUrl: string, opciones?: { pagaPrimero?: boolean }): Promise<ClasificacionResultado> {
   const response = await fetch(pdfUrl)
   if (!response.ok) throw new Error('No se pudo descargar el documento')
   const buffer = Buffer.from(await response.arrayBuffer())
@@ -53,7 +53,7 @@ Responde SOLO con JSON válido (sin markdown) con esta estructura:
     }],
     maxTokens: 3000,
     sesion: 'mantigestor-clasificar',
-  })
+  }, opciones)
 
   if (!generada) throw new Error('No hay ningún proveedor de IA configurado (variables IA_*)')
 
@@ -113,7 +113,9 @@ export async function POST(req: NextRequest) {
       return badRequest('URL de documento no permitida')
     }
 
-    const resultado = await clasificarDocumento(await firmarUrlAdmin(pdfUrl))
+    // "opencode #1": cabecera del botón + lista de correos autorizados en env
+    const pagaPrimero = pagaPrimeroSolicitado(req) && pagaPrimeroPermitido(user.email)
+    const resultado = await clasificarDocumento(await firmarUrlAdmin(pdfUrl), { pagaPrimero })
     return NextResponse.json(resultado)
   } catch (error) {
     return serverError(error)

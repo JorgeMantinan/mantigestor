@@ -706,6 +706,13 @@ export const swaggerSpec = {
         responses: { 200: { description: 'Resultados por archivo' }, 400: { $ref: '#/components/responses/Invalido' }, 429: { $ref: '#/components/responses/RateLimit' } },
       },
     },
+    // ── IA ────────────────────────────────────────────────────────────────
+    '/api/ia/estado': {
+      get: {
+        tags: ['IA'], summary: '¿Puede este usuario usar el botón "opencode #1"?', description: 'Rate limit: 30/min. Devuelve solo un booleano: los correos autorizados viven en env (IA_PAGA_PRIMERO_CORREOS) y no se exponen.',
+        responses: { 200: { description: '{ pagaPrimeroDisponible: boolean }' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+    },
     // ── Notificaciones / push ─────────────────────────────────────────────
     '/api/notificaciones': {
       post: {

@@ -4,7 +4,7 @@ import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/l
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { parsearVozAFactura } from '@/lib/voz'
-import { hayIADisponible } from '@/lib/ia'
+import { hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado } from '@/lib/ia'
 
 export async function POST(req: NextRequest) {
   try {
@@ -57,7 +57,9 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const result = await parsearVozAFactura(texto)
+    // "opencode #1": cabecera del botón + lista de correos autorizados en env
+    const pagaPrimero = pagaPrimeroSolicitado(req) && pagaPrimeroPermitido(user.email)
+    const result = await parsearVozAFactura(texto, { pagaPrimero })
     return NextResponse.json(result)
   } catch (error) {
     return serverError(error)

@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo, esSoloLectura } from '@/lib/resolve-perfil-activo'
-import { pedirIA, hayIADisponible, type MensajeIA } from '@/lib/ia'
+import { pedirIA, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado, type MensajeIA } from '@/lib/ia'
 import { z } from 'zod'
 
 export const maxDuration = 120
@@ -135,14 +135,16 @@ export async function POST(req: NextRequest) {
       mensajes.push({ rol: 'user', contenido: mensaje })
     }
 
-    // Cadena de proveedores (IA_PAGA → IA_GRATIS → IA_LOCAL); si todos fallan,
-    // se responde con un mensaje amable en vez de un500.
+    // Cadena de proveedores (IA_CADENA); si todos fallan, se responde con un
+    // mensaje amable en vez de un500. "opencode #1" (cabecera + lista de correos
+    // en env) pone la IA de pago la primera solo para las cuentas autorizadas.
+    const pagaPrimero = pagaPrimeroSolicitado(req) && pagaPrimeroPermitido(user.email)
     const generada = await pedirIA({
       sistema: SYSTEM_PROMPT + contextoPrompt,
       mensajes,
       maxTokens: 2048,
       sesion: `mantigestor-chat-${perfilId}`,
-    })
+    }, { pagaPrimero })
 
     const respuesta = generada?.texto
       || 'Lo siento, hubo un error al conectar con la IA. Por favor, inténtalo de nuevo más tarde.'

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
@@ -8,17 +8,24 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Camera, Upload, CheckCircle, RotateCcw, Loader2, FileText, Euro, Calendar, Tag } from 'lucide-react'
+import { Camera, Upload, CheckCircle, RotateCcw, Loader2, FileText, Euro, Calendar, Tag, Zap } from 'lucide-react'
 import { montarDatosTicket, type TicketData } from '@/lib/ticket-data'
+
+/** Clave local del botón "opencode #1" (IA de pago la primera) */
+const CLAVE_PAGA_PRIMERO = 'mantigestor_opencode_primero'
 
 function formatEuro(v: number): string {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v)
 }
 
-async function extraerDatosOCR(imagenBase64: string): Promise<{ datos: TicketData; aviso: string; fuente: 'ocr' | 'ia' }> {
+async function extraerDatosOCR(imagenBase64: string, pagaPrimero = false): Promise<{ datos: TicketData; aviso: string; fuente: 'ocr' | 'ia' }> {
   const res = await fetch('/api/ocr-image', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      // "opencode #1": el servidor revalida que el correo tenga permiso
+      ...(pagaPrimero ? { 'x-ia-paga-primero': '1' } : {}),
+    },
     body: JSON.stringify({ image: imagenBase64 }),
   })
   if (!res.ok) {
@@ -41,6 +48,34 @@ export default function EscanearTicketPage() {
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [fuente, setFuente] = useState<'ocr' | 'ia'>('ocr')
+  const [pagaPrimeroDisponible, setPagaPrimeroDisponible] = useState(false)
+  const [pagaPrimeroActivo, setPagaPrimeroActivo] = useState(false)
+
+  useEffect(() => {
+    try {
+      setPagaPrimeroActivo(localStorage.getItem(CLAVE_PAGA_PRIMERO) === '1')
+    } catch { /* sin localStorage */ }
+    // El servidor decide si este usuario puede ver el botón (los correos
+    // autorizados viven en env, nunca llegan al navegador)
+    let cancelado = false
+    fetch('/api/ia/estado')
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { pagaPrimeroDisponible?: boolean } | null) => {
+        if (!cancelado && d?.pagaPrimeroDisponible) setPagaPrimeroDisponible(true)
+      })
+      .catch(() => undefined)
+    return () => { cancelado = true }
+  }, [])
+
+  const alternarPagaPrimero = useCallback(() => {
+    setPagaPrimeroActivo(prev => {
+      const nuevo = !prev
+      try {
+        localStorage.setItem(CLAVE_PAGA_PRIMERO, nuevo ? '1' : '0')
+      } catch { /* sin localStorage */ }
+      return nuevo
+    })
+  }, [])
   const [guardando, setGuardando] = useState(false)
   const [guardado, setGuardado] = useState(false)
 
@@ -81,7 +116,7 @@ export default function EscanearTicketPage() {
     stream?.getTracks().forEach(t => t.stop())
 
     try {
-      const { datos, aviso, fuente } = await extraerDatosOCR(imagenBase64)
+      const { datos, aviso, fuente } = await extraerDatosOCR(imagenBase64, pagaPrimeroActivo)
       setDatos(datos)
       setAviso(aviso)
       setFuente(fuente)
@@ -90,7 +125,7 @@ export default function EscanearTicketPage() {
       setError(e instanceof Error && e.message ? e.message : 'Error al procesar la imagen. Intenta de nuevo.')
       setModo('camera')
     }
-  }, [])
+  }, [pagaPrimeroActivo])
 
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -116,7 +151,7 @@ export default function EscanearTicketPage() {
       setImagenCapturada(imagenBase64)
 
       try {
-        const { datos, aviso, fuente } = await extraerDatosOCR(imagenBase64)
+        const { datos, aviso, fuente } = await extraerDatosOCR(imagenBase64, pagaPrimeroActivo)
         setDatos(datos)
         setAviso(aviso)
         setFuente(fuente)
@@ -127,7 +162,7 @@ export default function EscanearTicketPage() {
       }
     }
     reader.readAsDataURL(file)
-  }, [])
+  }, [pagaPrimeroActivo])
 
   const guardarFactura = async () => {
     if (!datos) return
@@ -210,6 +245,26 @@ export default function EscanearTicketPage() {
           Usa la cámara de tu dispositivo para capturar un ticket y extraer los datos automáticamente
         </p>
       </div>
+
+      {pagaPrimeroDisponible && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+          <Button
+            variant={pagaPrimeroActivo ? 'default' : 'outline'}
+            size="sm"
+            onClick={alternarPagaPrimero}
+            aria-pressed={pagaPrimeroActivo}
+            title="Priorizar la IA de pago (OpenCode Go)"
+          >
+            <Zap className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            opencode #1
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            {pagaPrimeroActivo
+              ? 'IA de pago la primera (OpenCode Go) en este dispositivo.'
+              : 'Por defecto se usa la IA gratis. Pulsa para que OpenCode Go vaya la primera.'}
+          </span>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm dark:bg-red-950 dark:border-red-800">

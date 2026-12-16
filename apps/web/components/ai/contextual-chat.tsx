@@ -25,6 +25,8 @@ const ACCIONES_RAPIDAS: Record<ContextoPagina, string[]> = {
 }
 
 const STORAGE_KEY = 'mantigestor_chat_historial'
+/** Clave local del botón "opencode #1" (IA de pago la primera) */
+const CLAVE_PAGA_PRIMERO = 'mantigestor_opencode_primero'
 
 function detectarContexto(pathname: string): ContextoPagina {
   if (pathname.includes('/gestoria/facturas') || pathname.includes('/facturas')) return 'facturas'
@@ -53,6 +55,8 @@ export function ContextualChat() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [auth, setAuth] = useState(false)
+  const [pagaPrimeroDisponible, setPagaPrimeroDisponible] = useState(false)
+  const [pagaPrimeroActivo, setPagaPrimeroActivo] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const getSupabase = useCallback(() => createClient(), [])
 
@@ -65,6 +69,32 @@ export function ContextualChat() {
       const raw = localStorage.getItem(STORAGE_KEY)
       if (raw) setMensajes(JSON.parse(raw))
     } catch { /* ignore */ }
+  }, [])
+
+  useEffect(() => {
+    try {
+      setPagaPrimeroActivo(localStorage.getItem(CLAVE_PAGA_PRIMERO) === '1')
+    } catch { /* sin localStorage */ }
+    // El servidor decide si este usuario puede ver el botón (los correos
+    // autorizados viven en env, nunca llegan al navegador)
+    let cancelado = false
+    fetch('/api/ia/estado')
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { pagaPrimeroDisponible?: boolean } | null) => {
+        if (!cancelado && d?.pagaPrimeroDisponible) setPagaPrimeroDisponible(true)
+      })
+      .catch(() => undefined)
+    return () => { cancelado = true }
+  }, [])
+
+  const alternarPagaPrimero = useCallback(() => {
+    setPagaPrimeroActivo(prev => {
+      const nuevo = !prev
+      try {
+        localStorage.setItem(CLAVE_PAGA_PRIMERO, nuevo ? '1' : '0')
+      } catch { /* sin localStorage */ }
+      return nuevo
+    })
   }, [])
 
   useEffect(() => {
@@ -87,7 +117,11 @@ export function ContextualChat() {
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          // "opencode #1": el servidor revalida que el correo tenga permiso
+          ...(pagaPrimeroActivo ? { 'x-ia-paga-primero': '1' } : {}),
+        },
         body: JSON.stringify({
           mensaje: texto,
           historial: mensajes.slice(-6),
@@ -103,7 +137,7 @@ export function ContextualChat() {
       setMensajes(prev => [...prev, { role: 'assistant', content: 'Lo siento, hubo un error. Inténtalo de nuevo.' }])
     }
     setLoading(false)
-  }, [input, loading, mensajes, contexto])
+  }, [input, loading, mensajes, contexto, pagaPrimeroActivo])
 
   const handleClear = useCallback(() => {
     setMensajes([])
@@ -142,6 +176,18 @@ export function ContextualChat() {
           </Badge>
         </div>
         <div className="flex items-center gap-1">
+          {pagaPrimeroDisponible && (
+            <Button
+              variant={pagaPrimeroActivo ? 'default' : 'ghost'}
+              size="sm"
+              className="h-7 px-2 text-[10px] font-semibold"
+              onClick={alternarPagaPrimero}
+              aria-pressed={pagaPrimeroActivo}
+              title="Priorizar la IA de pago (OpenCode Go)"
+            >
+              opencode #1
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"

@@ -33,12 +33,15 @@ Reglas:
  * Usa la cadena de proveedores de `lib/ia.ts`; si no hay ninguno configurado
  * o todos fallan, lanza un error controlado que la ruta traduce a un mensaje.
  */
-export async function parsearVozAFactura(texto: string): Promise<OcrResult> {
+export async function parsearVozAFactura(
+  texto: string,
+  opciones?: { pagaPrimero?: boolean }
+): Promise<OcrResult> {
   const respuesta = await pedirIA({
     mensajes: [{ rol: 'user', contenido: PROMPT_VOZ.replace('__TEXTO__', texto) }],
     maxTokens: 2048,
     sesion: 'mantigestor-voz',
-  })
+  }, opciones)
 
   if (!respuesta) {
     throw new Error('No hay ningún proveedor de IA configurado (variables IA_*)')

@@ -12,8 +12,9 @@
 //   gratis      IA_GRATIS_*      OpenRouter / Groq / cualquier compatible
 //   local       IA_LOCAL_*       Ollama en tu PC (http://localhost:11434/v1)
 //
-// Orden: IA_CADENA (por defecto "paga,gratis,local"). Un slot vacío se salta;
-// si uno falla (401/429/sin red) o SUPERA SU TIMEOUT, se pasa al siguiente.
+// Orden: IA_CADENA (por defecto "cloudflare,gratis,local,paga": el pago va
+// el último para no gastar cuota; el botón "opencode #1" lo adelanta).
+// Un slot vacío se salta; si uno falla (401/429/sin red) o SUPERA SU TIMEOUT, se pasa al siguiente.
 // El timeout por slot permite primos rápidos: p.ej. cloudflare con8 s → si
 // Cloudflare está caído o bloqueado (los bloqueos por fútbol en España pegan
 // a sus rangos de IP), se cae a OpenRouter enseguida en vez de colgarse45 s.
@@ -50,7 +51,8 @@ export interface PeticionIA {
 }
 
 const TIMEOUT_POR_DEFECTO_MS = 45_000
-const CADENA_POR_DEFECTO = 'paga,gratis,local'
+/** Por defecto el pago va el ÚLTIMO (no gastar cuota si lo gratis resuelve) */
+const CADENA_POR_DEFECTO = 'cloudflare,gratis,local,paga'
 /** Nombres de slot válidos: letras, números, guion y guion bajo */
 const NOMBRE_SLOT = /^[a-z0-9][a-z0-9_-]*$/
 
@@ -76,8 +78,9 @@ function timeoutSlot(slot: SlotIA): number {
  * Proveedores configurados, en el orden de `IA_CADENA`.
  * - Anthropic sigue funcionando solo con `ANTHROPIC_API_KEY` (retrocompatibilidad).
  * - En local, `IA_LOCAL_KEY` es opcional (Ollama no valida la clave).
+ * - `pagaPrimero` mueve el slot `paga` al principio (botón "opencode #1").
  */
-export function cadenaIA(): ProveedorIA[] {
+export function cadenaIA(opciones?: { pagaPrimero?: boolean }): ProveedorIA[] {
   const orden = (process.env.IA_CADENA ?? CADENA_POR_DEFECTO)
     .split(',')
     .map(x => x.trim().toLowerCase())
@@ -116,7 +119,37 @@ export function cadenaIA(): ProveedorIA[] {
     })
   }
 
+  // "opencode #1": si el usuario tiene permiso y lo pide, la IA de pago pasa
+  // a ir la primera (por defecto va la última para no gastar cuota).
+  if (opciones?.pagaPrimero) {
+    const i = proveedores.findIndex(p => p.slot === 'paga')
+    if (i > 0) {
+      const [paga] = proveedores.splice(i, 1)
+      if (paga) proveedores.unshift(paga)
+    }
+  }
+
   return proveedores
+}
+
+/**
+ * Correos con permiso para usar "opencode #1" (IA de pago la primera).
+ * La lista vive en `IA_PAGA_PRIMERO_CORREOS` (env), nunca en el código ni en
+ * el cliente: desde el navegador solo viaja un booleano.
+ */
+export function pagaPrimeroPermitido(email: string | null | undefined): boolean {
+  if (!email) return false
+  const lista = (process.env.IA_PAGA_PRIMERO_CORREOS ?? '')
+    .split(',')
+    .map(x => x.trim().toLowerCase())
+    .filter(Boolean)
+  if (lista.length === 0) return false
+  return lista.includes(email.trim().toLowerCase())
+}
+
+/** ¿Lo pide esta petición? (cabecera `x-ia-paga-primero:1` del botón). */
+export function pagaPrimeroSolicitado(req: Request): boolean {
+  return req.headers.get('x-ia-paga-primero') === '1'
 }
 
 /** ¿Hay algún proveedor de IA configurado? */
@@ -213,8 +246,11 @@ function textoDeRespuesta(proveedor: ProveedorIA, json: Record<string, unknown>)
  * Devuelve null si ningún proveedor está configurado o si todos fallan
  * (nunca lanza: el caller decide qué mostrar).
  */
-export async function pedirIA(p: PeticionIA): Promise<{ texto: string; proveedor: SlotIA } | null> {
-  const proveedores = cadenaIA()
+export async function pedirIA(
+  p: PeticionIA,
+  opciones?: { pagaPrimero?: boolean }
+): Promise<{ texto: string; proveedor: SlotIA } | null> {
+  const proveedores = cadenaIA(opciones)
   if (proveedores.length === 0) return null
 
   const timeout = Number(process.env.IA_TIMEOUT_MS) > 0

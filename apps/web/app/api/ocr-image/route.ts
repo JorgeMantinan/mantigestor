@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { extraerTextoImagen, parseTextoTicket, esLecturaPocoFiable, extraerDatosConIA, hayIADisponible } from '@/lib/ocr'
+import { pagaPrimeroPermitido, pagaPrimeroSolicitado } from '@/lib/ia'
 import { getAuthenticatedUser } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
@@ -80,7 +81,10 @@ export async function POST(request: NextRequest) {
           { cookies: { get: (n: string) => request.cookies.get(n)?.value, set: () => {}, remove: () => {} } }
         )
         if (await tienePlanPro(supabase, perfilId)) {
-          const conIA = await extraerDatosConIA(dataUrl)
+          // "opencode #1": solo para los correos autorizados (env), y siempre
+          // revalidado en servidor (la cabecera la pone el cliente).
+          const pagaPrimero = pagaPrimeroSolicitado(request) && pagaPrimeroPermitido(user.email)
+          const conIA = await extraerDatosConIA(dataUrl, { pagaPrimero })
           if (conIA && !esLecturaPocoFiable(conIA)) {
             result = conIA
             fuente = 'ia'
