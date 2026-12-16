@@ -615,7 +615,7 @@ Responde SOLO con JSON válido (sin markdown, sin comentarios) con esta forma ex
 }
 Reglas:
 - "total" = importe total de la venta con IVA incluido (precio antes de descuentos).
-- "importePagado" = lo que pagó el cliente de verdad si hay bonos o descuentos; si es igual al total, null.
+- "importePagado" = lo que pagó el cliente de verdad si hay bonos o descuentos; si es igual al total, null. Nunca pongas aquí el efectivo entregado al cajero: si el ticket trae "efectivo" y "cambio", el total es efectivo − cambio.
 - "iva" = porcentaje único aplicado; si el ticket mezcla tipos (tabla con varios porcentajes), pon null y deja correctos "baseImponible" y "total".
 - "baseImponible" = base con IVA desglosado si el ticket la muestra; si no, null.
 - "lineas" = artículos comprados (cantidad, descripción e importe); máximo25, si no se leen, array vacío.

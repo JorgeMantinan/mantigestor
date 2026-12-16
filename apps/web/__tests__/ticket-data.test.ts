@@ -91,6 +91,14 @@ describe('montarDatosTicket — reglas de negocio verificadas con tickets reales
     expect(aviso).toContain('No se ha leído la fecha')
   })
 
+  it('el efectivo entregado no manda sobre el total (ticket5:255,08 con300 de efectivo)', () => {
+    const { datos } = montarDatosTicket({ total: 255.08, importePagado: 300 })
+    expect(datos.total).toBe(255.08) // no300
+    expect(datos.precioTotal).toBe(255.08)
+    expect(datos.descuentoPorcentaje).toBe(0)
+    expect(datos.baseImponible).toBeCloseTo(210.81, 1)
+  })
+
   it('la fuente "ia" se respeta y la lectura pobre activa el fallback', () => {
     expect(montarDatosTicket({ total: 5, fuente: 'ia' }).fuente).toBe('ia')
     expect(montarDatosTicket({ total: 5 }).fuente).toBe('ocr')

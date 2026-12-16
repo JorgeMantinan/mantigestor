@@ -54,7 +54,13 @@ const esNumeroPositivo = (v: unknown): v is number => typeof v === 'number' && N
 export function montarDatosTicket(data: RespuestaOCR): MontajeTicket {
   const leidoBase = esNumeroPositivo(data.baseImponible) ? data.baseImponible : 0
   const precioTotal = esNumeroPositivo(data.total) ? data.total : null
-  const pagado = esNumeroPositivo(data.importePagado) ? data.importePagado : null
+  const pagadoCrudo = esNumeroPositivo(data.importePagado) ? data.importePagado : null
+  // El "efectivo entregado" NO es "lo pagado": si el importe pagado es MAYOR
+  // que el precio total, es dinero entregado al cajero con cambio (ticket5:
+  // total255,08 con300 de efectivo y44,92 de vuelto) → no manda sobre el total.
+  const pagado = pagadoCrudo !== null && (precioTotal === null || pagadoCrudo <= precioTotal)
+    ? pagadoCrudo
+    : null
 
   // Lo que pagó el cliente manda (tickets con bonos/descuentos)
   const total = pagado ?? precioTotal ?? 0
