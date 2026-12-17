@@ -97,6 +97,57 @@ const IDIOMAS_PROMPT: Record<string, string> = {
   es: 'español', en: 'English', ca: 'català', gl: 'galego', eu: 'euskera',
 }
 
+/** Categoría de navegación del usuario (badge y saludo del chat) */
+export type ContextoPagina = 'facturas' | 'fiscal' | 'nominas' | 'alquiler' | 'general'
+
+/** Claves i18n de las2 acciones rápidas de cada contexto */
+export const CHIPS_CONTEXTO: Record<ContextoPagina, [string, string]> = {
+  facturas: ['chat.chipFacturas1', 'chat.chipFacturas2'],
+  fiscal: ['chat.chipFiscal1', 'chat.chipFiscal2'],
+  nominas: ['chat.chipNominas1', 'chat.chipNominas2'],
+  alquiler: ['chat.chipAlquiler1', 'chat.chipAlquiler2'],
+  general: ['chat.chipGeneral1', 'chat.chipGeneral2'],
+}
+
+/** Clave i18n de la etiqueta del contexto */
+export const CLAVE_CONTEXTO: Record<ContextoPagina, string> = {
+  facturas: 'chat.ctxFacturas',
+  fiscal: 'chat.ctxFiscal',
+  nominas: 'chat.ctxNominas',
+  alquiler: 'chat.ctxAlquiler',
+  general: 'chat.ctxGeneral',
+}
+
+/** Categoría de la ruta (para el badge y los chips del chat) */
+export function detectarContexto(pathname: string): ContextoPagina {
+  if (pathname.includes('/gestoria/facturas') || pathname.includes('/facturas')) return 'facturas'
+  if (pathname.includes('/fiscal') || pathname.includes('/gestoria/trimestres') || pathname.includes('/gestoria/renta')) return 'fiscal'
+  if (pathname.includes('/nominas')) return 'nominas'
+  if (pathname.includes('/alquiler')) return 'alquiler'
+  return 'general'
+}
+
+/**
+ * Chips contextuales del chat: los de la categoría + los derivados de la
+ * sección REAL en la que estás (seccionDeRuta), p. ej. en
+ * /gestoria/facturas/nueva → "¿Qué puedo hacer en Nueva factura?".
+ * `t` resuelve la clave i18n; se devuelven como texto ya traducido,
+ * sin duplicados y como máximo4.
+ */
+export function chipsParaRuta(ruta: string, t: (clave: string) => string): string[] {
+  const contexto = detectarContexto(ruta)
+  const base = CHIPS_CONTEXTO[contexto].map(clave => t(clave))
+
+  const seccion = seccionDeRuta(ruta)
+  if (!seccion || seccion.ruta === '/ai') return base
+
+  const deSeccion = [
+    t('chat.chipSeccion1').replace('{x}', seccion.titulo),
+    t('chat.chipSeccion2').replace('{x}', seccion.titulo),
+  ]
+  return [...new Set([...deSeccion, ...base])].slice(0, 4)
+}
+
 /** Raíces de ruta válidas para enlazar (derivadas del catálogo → sin desincronizarse) */
 export const RAICES_RUTAS: string[] = [...new Set(
   SECCIONES_APP

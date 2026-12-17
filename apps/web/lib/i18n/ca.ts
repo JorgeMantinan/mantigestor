@@ -1158,6 +1158,39 @@ export const ca = {
     errorImagenTamano: 'La foto supera els 5 MB.',
   },
 
+  // Xat contextual (widget flotant)
+  chat: {
+    ctxFacturas: 'Factures',
+    ctxFiscal: 'Fiscal',
+    ctxNominas: 'Nòmines',
+    ctxAlquiler: 'Lloguer',
+    ctxGeneral: 'General',
+    ayudaEn: 'En què et puc ajudar a {x}?',
+    accionesRapidas: 'Accions ràpides:',
+    limpiarHistorial: 'Netejar historial',
+    truncado: '⚠ Resposta tallada pel límit de tokens: pregunta «continua».',
+    parcial: '⚠ S\'ha tallat la connexió a mig de resposta: torna-ho a provar.',
+    abrirChat: 'Obre el xat contextual',
+    expandir: 'Expandeix',
+    minimizar: 'Minimitza',
+    cerrarChat: 'Tanca el xat',
+    iniciaSesion: 'Inicia sessió per usar el xat',
+    pagaPrimeroTitulo: 'Prioritzar la IA de pagament (OpenCode Go)',
+    // Xips derivats de la pantalla en què ets (seccionDeRuta)
+    chipSeccion1: 'Què puc fer a {x}?',
+    chipSeccion2: 'Explica\'m {x}',
+    chipFacturas1: 'Crear factura',
+    chipFacturas2: 'Quines factures tinc pendents?',
+    chipFiscal1: 'Quins models he de presentar?',
+    chipFiscal2: 'Calcular IRPF',
+    chipNominas1: 'Calcular nòmina',
+    chipNominas2: 'Quines retencions aplico?',
+    chipAlquiler1: 'Calcular despeses deduïbles',
+    chipAlquiler2: 'Com declaro el lloguer?',
+    chipGeneral1: 'Què puc deduir?',
+    chipGeneral2: 'Resum del mes',
+  },
+
   // Factura recurrente
   facturaRecurrente: {
     titulo: 'Facturas recurrentes',

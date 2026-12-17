@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { SECCIONES_APP, TAREAS_APP, promptSistemaIA, seccionDeRuta, trozosConRutas, nombreProveedor } from '@/lib/guia-app'
+import { SECCIONES_APP, TAREAS_APP, promptSistemaIA, seccionDeRuta, trozosConRutas, nombreProveedor, chipsParaRuta, detectarContexto } from '@/lib/guia-app'
 
 const RUTAS = SECCIONES_APP.map(s => s.ruta)
 
@@ -92,5 +92,47 @@ describe('guia-app — catálogo real para el asistente', () => {
     expect(nombreProveedor('gratis')).toBe('OpenRouter')
     expect(nombreProveedor('local')).toBe('Ollama local')
     expect(nombreProveedor(null)).toBeNull()
+  })
+
+  it('chipsParaRuta deriva los chips de la pantalla real del usuario', () => {
+    // t simulado: resuelve la clave y marca el {x} de la sección
+    const t = (clave: string) => {
+      const textos: Record<string, string> = {
+        'chat.chipSeccion1': '¿Qué puedo hacer en {x}?',
+        'chat.chipSeccion2': 'Explícame {x}',
+        'chat.chipFacturas1': 'Crear factura',
+        'chat.chipFacturas2': '¿Qué facturas tengo pendientes?',
+        'chat.chipGeneral1': '¿Qué puedo deducir?',
+        'chat.chipGeneral2': 'Resumen del mes',
+      }
+      return textos[clave] ?? clave
+    }
+
+    // En Nueva factura, los2 primeros chips hablan de esa sección
+    const enNueva = chipsParaRuta('/gestoria/facturas/nueva', t)
+    expect(enNueva[0]).toBe('¿Qué puedo hacer en Nueva factura?')
+    expect(enNueva[1]).toBe('Explícame Nueva factura')
+    expect(enNueva).toContain('Crear factura')
+    expect(enNueva.length).toBeLessThanOrEqual(4)
+    expect(new Set(enNueva).size).toBe(enNueva.length) // sin duplicados
+
+    // Ruta con sección propia pero contexto general → chips de sección + de categoría
+    expect(chipsParaRuta('/ajustes', t)).toEqual([
+      '¿Qué puedo hacer en Ajustes?',
+      'Explícame Ajustes',
+      '¿Qué puedo deducir?',
+      'Resumen del mes',
+    ])
+
+    // El propio chat no sugiere "hablar del chat"
+    expect(chipsParaRuta('/ai', t)).toEqual(['¿Qué puedo deducir?', 'Resumen del mes'])
+  })
+
+  it('detectarContexto clasifica las rutas principales', () => {
+    expect(detectarContexto('/gestoria/facturas/nueva')).toBe('facturas')
+    expect(detectarContexto('/fiscal?seccion=modelo303')).toBe('fiscal')
+    expect(detectarContexto('/nominas')).toBe('nominas')
+    expect(detectarContexto('/alquiler')).toBe('alquiler')
+    expect(detectarContexto('/ajustes')).toBe('general')
   })
 })

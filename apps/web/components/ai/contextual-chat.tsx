@@ -9,7 +9,7 @@ import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2, Paperclip } from 
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
-import { nombreProveedor } from '@/lib/guia-app'
+import { nombreProveedor, detectarContexto, CLAVE_CONTEXTO, chipsParaRuta } from '@/lib/guia-app'
 import { enviarChat } from '@/lib/ai-chat-client'
 import { cn } from '@/lib/utils'
 
@@ -30,41 +30,13 @@ interface Mensaje {
 const TIPOS_IMAGEN_CHAT = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const TAMANO_IMAGEN_CHAT = 5 * 1024 * 1024
 
-type ContextoPagina = 'facturas' | 'fiscal' | 'nominas' | 'alquiler' | 'general'
-
-const ACCIONES_RAPIDAS: Record<ContextoPagina, string[]> = {
-  facturas: ['Crear factura', '¿Qué facturas tengo pendientes?'],
-  fiscal: ['¿Qué modelos tengo que presentar?', 'Calcular IRPF'],
-  nominas: ['Calcular nómina', '¿Qué retenciones aplico?'],
-  alquiler: ['Calcular gastos deducibles', '¿Cómo declaro el alquiler?'],
-  general: ['¿Qué puedo deducir?', 'Resumen del mes'],
-}
-
 const STORAGE_KEY = 'mantigestor_chat_historial'
 /** Clave local del botón "opencode #1" (IA de pago la primera) */
 const CLAVE_PAGA_PRIMERO = 'mantigestor_opencode_primero'
 
-function detectarContexto(pathname: string): ContextoPagina {
-  if (pathname.includes('/gestoria/facturas') || pathname.includes('/facturas')) return 'facturas'
-  if (pathname.includes('/fiscal') || pathname.includes('/gestoria/trimestres') || pathname.includes('/gestoria/renta')) return 'fiscal'
-  if (pathname.includes('/nominas')) return 'nominas'
-  if (pathname.includes('/alquiler')) return 'alquiler'
-  return 'general'
-}
-
-function contextoLabel(ctx: ContextoPagina): string {
-  switch (ctx) {
-    case 'facturas': return 'Facturas'
-    case 'fiscal': return 'Fiscal'
-    case 'nominas': return 'Nóminas'
-    case 'alquiler': return 'Alquiler'
-    case 'general': return 'General'
-  }
-}
-
 export function ContextualChat() {
   const pathname = usePathname()
-  const { idioma } = useLanguage()
+  const { t, idioma } = useLanguage()
   const contexto = useMemo(() => detectarContexto(pathname), [pathname])
   const [abierto, setAbierto] = useState(false)
   const [minimizado, setMinimizado] = useState(false)
@@ -140,31 +112,31 @@ export function ContextualChat() {
   const adjuntarImagen = useCallback((file?: File | null) => {
     if (!file) return
     if (!TIPOS_IMAGEN_CHAT.includes(file.type)) {
-      setErrorImagen('Formato no admitido (jpeg/png/webp/gif).')
+      setErrorImagen(t('ai.errorImagen'))
       return
     }
     if (file.size > TAMANO_IMAGEN_CHAT) {
-      setErrorImagen('La foto supera los 5 MB.')
+      setErrorImagen(t('ai.errorImagenTamano'))
       return
     }
     setErrorImagen(null)
     const lector = new FileReader()
     lector.onload = () => setImagen(String(lector.result))
-    lector.onerror = () => setErrorImagen('No se ha podido leer la imagen.')
+    lector.onerror = () => setErrorImagen(t('ai.errorImagen'))
     lector.readAsDataURL(file)
-  }, [])
+  }, [t])
 
   const handleSend = useCallback(async (msg?: string) => {
     const texto = (msg ?? input).trim()
     if ((!texto && !imagen) || loading) return
     const fotoAdjunta = imagen
-    const contenido = texto || 'Describe esta foto'
+    const contenido = texto || t('ai.describeFoto')
     setInput('')
     setImagen(null)
     setErrorImagen(null)
     setMensajes(prev => [...prev, {
       role: 'user',
-      content: texto || '📷 Foto adjunta',
+      content: texto || t('ai.fotoAdjunta'),
       ...(fotoAdjunta ? { imagen: fotoAdjunta } : {}),
     }])
     // Hueco de la respuesta que se irá rellenando token a token
@@ -206,18 +178,25 @@ export function ContextualChat() {
         const copia = prev.slice()
         const ultimo = copia[copia.length - 1]
         if (ultimo?.role === 'assistant' && !ultimo.content) copia.pop()
-        return [...copia, { role: 'assistant', content: 'Lo siento, hubo un error. Inténtalo de nuevo.' }]
+        return [...copia, { role: 'assistant', content: t('ai.errorProcesando') }]
       })
     }
     setLoading(false)
-  }, [input, loading, mensajes, contexto, pagaPrimeroActivo, pathname, idioma, imagen])
+  }, [input, loading, mensajes, contexto, pagaPrimeroActivo, pathname, idioma, imagen, t])
 
   const handleClear = useCallback(() => {
     setMensajes([])
     localStorage.removeItem(STORAGE_KEY)
   }, [])
 
-  const accionesRapidas = ACCIONES_RAPIDAS[contexto]
+  /**
+   * Chips contextuales: los de la categoría de la página + los derivados de
+   * la sección REAL en la que estás (ver chipsParaRuta en lib/guia-app.ts).
+   */
+  const accionesRapidas = useMemo(() => chipsParaRuta(pathname, t), [pathname, t])
+
+  const etiquetaContexto = t(CLAVE_CONTEXTO[contexto])
+
   // "Pensando..." solo hasta que llega el primer token (luego ya se ve escribiendo)
   const ultimoMensaje = mensajes[mensajes.length - 1]
   const esperandoRespuesta = loading
@@ -229,7 +208,7 @@ export function ContextualChat() {
         onClick={() => setAbierto(true)}
         className="fixed bottom-20 right-4 z-50 h-14 w-14 rounded-full shadow-lg lg:bottom-6 lg:right-6"
         size="icon"
-        aria-label="Abrir chat contextual"
+        aria-label={t('chat.abrirChat')}
       >
         <MessageCircle className="h-6 w-6" aria-hidden="true" />
       </Button>
@@ -249,7 +228,7 @@ export function ContextualChat() {
           <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
           <span className="text-sm font-semibold">MantiBot</span>
           <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-            {contextoLabel(contexto)}
+            {etiquetaContexto}
           </Badge>
         </div>
         <div className="flex items-center gap-1">
@@ -260,7 +239,7 @@ export function ContextualChat() {
               className="h-7 px-2 text-[10px] font-semibold"
               onClick={alternarPagaPrimero}
               aria-pressed={pagaPrimeroActivo}
-              title="Priorizar la IA de pago (OpenCode Go)"
+              title={t('chat.pagaPrimeroTitulo')}
             >
               opencode #1
             </Button>
@@ -270,7 +249,7 @@ export function ContextualChat() {
             size="icon"
             className="h-7 w-7"
             onClick={() => setMinimizado(!minimizado)}
-            aria-label={minimizado ? 'Expandir' : 'Minimizar'}
+            aria-label={minimizado ? t('chat.expandir') : t('chat.minimizar')}
           >
             <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
@@ -279,7 +258,7 @@ export function ContextualChat() {
             size="icon"
             className="h-7 w-7"
             onClick={() => setAbierto(false)}
-            aria-label="Cerrar chat"
+            aria-label={t('chat.cerrarChat')}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
@@ -293,7 +272,7 @@ export function ContextualChat() {
             {mensajes.length === 0 && (
               <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                 <Sparkles className="h-8 w-8 text-primary" />
-                <p className="text-sm font-medium">¿En qué puedo ayudarte en {contextoLabel(contexto).toLowerCase()}?</p>
+                <p className="text-sm font-medium">{t('chat.ayudaEn').replace('{x}', etiquetaContexto.toLowerCase())}</p>
                 <div className="flex flex-wrap justify-center gap-1.5">
                   {accionesRapidas.map((a) => (
                     <Button
@@ -325,7 +304,7 @@ export function ContextualChat() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={msg.imagen}
-                      alt="Foto adjunta"
+                      alt={t('ai.fotoAdjunta')}
                       className="mb-1 max-h-24 w-auto rounded border border-background/30"
                     />
                   )}
@@ -334,12 +313,12 @@ export function ContextualChat() {
                     : msg.content}
                   {msg.role === 'assistant' && msg.truncado && (
                     <span className="mt-1 block text-[10px] text-amber-600 dark:text-amber-400">
-                      ⚠ Respuesta cortada por el límite de tokens: pregunta «continúa».
+                      {t('chat.truncado')}
                     </span>
                   )}
                   {msg.role === 'assistant' && msg.parcial && (
                     <span className="mt-1 block text-[10px] text-amber-600 dark:text-amber-400">
-                      ⚠ Se cortó la conexión a mitad de respuesta: inténtalo de nuevo.
+                      {t('chat.parcial')}
                     </span>
                   )}
                   {msg.role === 'assistant' && nombreProveedor(msg.proveedor) && (
@@ -354,7 +333,7 @@ export function ContextualChat() {
               <div className="flex justify-start">
                 <div className="rounded-lg bg-muted px-3 py-1.5 text-xs text-muted-foreground flex items-center gap-1.5">
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                  Pensando...
+                  {t('ai.pensando')}
                 </div>
               </div>
             )}
@@ -364,7 +343,7 @@ export function ContextualChat() {
           {/* Acciones rápidas */}
           {mensajes.length === 0 && (
             <div className="border-t px-3 py-2">
-              <p className="text-[10px] text-muted-foreground mb-1.5">Acciones rápidas:</p>
+              <p className="text-[10px] text-muted-foreground mb-1.5">{t('chat.accionesRapidas')}</p>
               <div className="flex flex-wrap gap-1">
                 {accionesRapidas.map((a) => (
                   <Button
@@ -388,12 +367,12 @@ export function ContextualChat() {
                 {imagen && (
                   <span className="flex items-center gap-1.5 rounded border bg-muted px-1.5 py-1 text-[10px]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={imagen} alt="Vista previa" className="h-6 w-6 rounded object-cover" />
-                    Foto adjunta
+                    <img src={imagen} alt={t('ai.fotoAdjunta')} className="h-6 w-6 rounded object-cover" />
+                    {t('ai.fotoAdjunta')}
                     <button
                       onClick={() => setImagen(null)}
                       className="text-muted-foreground hover:text-foreground"
-                      aria-label="Quitar foto"
+                      aria-label={t('ai.quitarFoto')}
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -421,13 +400,13 @@ export function ContextualChat() {
                 className="h-8 w-8 shrink-0"
                 onClick={() => inputFileRef.current?.click()}
                 disabled={loading || !auth}
-                aria-label="Adjuntar foto"
-                title="Adjuntar foto (jpeg/png/webp/gif, máx. 5 MB)"
+                aria-label={t('ai.adjuntarFoto')}
+                title={t('ai.adjuntarFoto')}
               >
                 <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
               <Input
-                placeholder={auth ? 'Escribe tu pregunta...' : 'Inicia sesión para usar el chat'}
+                placeholder={auth ? t('ai.placeholder') : t('chat.iniciaSesion')}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && void handleSend()}
@@ -439,7 +418,7 @@ export function ContextualChat() {
                 disabled={loading || (!input.trim() && !imagen) || !auth}
                 size="icon"
                 className="h-8 w-8 shrink-0"
-                aria-label="Enviar mensaje"
+                aria-label={t('ai.enviarMensaje')}
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
@@ -449,7 +428,7 @@ export function ContextualChat() {
                 onClick={handleClear}
                 className="mt-1.5 text-[10px] text-muted-foreground hover:text-foreground"
               >
-                Limpiar historial
+                {t('chat.limpiarHistorial')}
               </button>
             )}
           </div>

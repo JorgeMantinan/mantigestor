@@ -1158,6 +1158,39 @@ export const eu = {
     errorImagenTamano: 'Argazkiak 5 MB baino gehiago ditu.',
   },
 
+  // Elkarrizketa contextuala (trepetako widget-a)
+  chat: {
+    ctxFacturas: 'Fakturak',
+    ctxFiscal: 'Fiskala',
+    ctxNominas: 'Nominak',
+    ctxAlquiler: 'Alokatzea',
+    ctxGeneral: 'Orokorra',
+    ayudaEn: 'Zer lagun dezaket {x} atalean?',
+    accionesRapidas: 'Ekintza azkarrek:',
+    limpiarHistorial: 'Historiala garbitu',
+    truncado: '⚠ Erantzuna moztu da token mugagatik: galdetu «jarraitu».',
+    parcial: '⚠ Konexioa eten da erantzunaren erdian: saiatu berriro.',
+    abrirChat: 'Ireki elkarrizketa kontekstuala',
+    expandir: 'Zabaldu',
+    minimizar: 'Txikitu',
+    cerrarChat: 'Itxi txata',
+    iniciaSesion: 'Hasi saioa txata erabiltzeko',
+    pagaPrimeroTitulo: 'Lehenetsi ordaindako IA (OpenCode Go)',
+    // Zure pantailako atalean oinarritutako txip-ak (seccionDeRuta)
+    chipSeccion1: 'Zer egin dezaket {x} atalean?',
+    chipSeccion2: 'Azaldu iadazu {x}',
+    chipFacturas1: 'Sortu faktura',
+    chipFacturas2: 'Zein faktura dauzke ordaindu gabe?',
+    chipFiscal1: 'Zein aurkeztu behar ditut?',
+    chipFiscal2: 'Kalkulatu errenta',
+    chipNominas1: 'Kalkulatu nomina',
+    chipNominas2: 'Zein atxikipen aplikatzen ditut?',
+    chipAlquiler1: 'Kalkulatu gastu deduzigarriak',
+    chipAlquiler2: 'Nola adierazi alokairua?',
+    chipGeneral1: 'Zer deduzitu dezaket?',
+    chipGeneral2: 'Hilabeteko laburpena',
+  },
+
   // Factura recurrente
   facturaRecurrente: {
     titulo: 'Facturas recurrentes',

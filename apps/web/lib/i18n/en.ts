@@ -1160,6 +1160,39 @@ export const en: DeepTraducciones = {
     errorImagenTamano: 'The photo is over 5 MB.',
   },
 
+  // Contextual chat (floating widget)
+  chat: {
+    ctxFacturas: 'Invoices',
+    ctxFiscal: 'Tax',
+    ctxNominas: 'Payslips',
+    ctxAlquiler: 'Rent',
+    ctxGeneral: 'General',
+    ayudaEn: 'What can I help you with in {x}?',
+    accionesRapidas: 'Quick actions:',
+    limpiarHistorial: 'Clear history',
+    truncado: '⚠ The answer was cut off by the token limit: ask «continue».',
+    parcial: '⚠ The connection dropped mid-answer: please try again.',
+    abrirChat: 'Open contextual chat',
+    expandir: 'Expand',
+    minimizar: 'Minimize',
+    cerrarChat: 'Close chat',
+    iniciaSesion: 'Sign in to use the chat',
+    pagaPrimeroTitulo: 'Prioritise the paid AI (OpenCode Go)',
+    // Chips derived from the screen you are on (seccionDeRuta)
+    chipSeccion1: 'What can I do in {x}?',
+    chipSeccion2: 'Explain {x}',
+    chipFacturas1: 'Create invoice',
+    chipFacturas2: 'Which invoices are pending?',
+    chipFiscal1: 'Which forms do I have to file?',
+    chipFiscal2: 'Calculate income tax',
+    chipNominas1: 'Calculate a payslip',
+    chipNominas2: 'Which withholdings apply?',
+    chipAlquiler1: 'Calculate deductible expenses',
+    chipAlquiler2: 'How do I declare the rent?',
+    chipGeneral1: 'What can I deduct?',
+    chipGeneral2: 'Monthly summary',
+  },
+
   // Recurring invoice
   facturaRecurrente: {
     titulo: 'Recurring invoices',

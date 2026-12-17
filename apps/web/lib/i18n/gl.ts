@@ -1158,6 +1158,39 @@ export const gl = {
     errorImagenTamano: 'A foto supera os 5 MB.',
   },
 
+  // Chat contextual (widget flotante)
+  chat: {
+    ctxFacturas: 'Facturas',
+    ctxFiscal: 'Fiscal',
+    ctxNominas: 'Nóminas',
+    ctxAlquiler: 'Aluguer',
+    ctxGeneral: 'Xeral',
+    ayudaEn: 'En que che podo axudar en {x}?',
+    accionesRapidas: 'Accións rápidas:',
+    limpiarHistorial: 'Limpar historial',
+    truncado: '⚠ Resposta cortada polo límite de tokens: pregunta «continúa».',
+    parcial: '⚠ Cortouse a conexión a metade da resposta: volve a intentalo.',
+    abrirChat: 'Abrir chat contextual',
+    expandir: 'Expandir',
+    minimizar: 'Minimizar',
+    cerrarChat: 'Pechar chat',
+    iniciaSesion: 'Inicia sesión para usar o chat',
+    pagaPrimeroTitulo: 'Priorizar a IA de pago (OpenCode Go)',
+    // Chips derivados da pantalla na que estás (seccionDeRuta)
+    chipSeccion1: 'Que podo facer en {x}?',
+    chipSeccion2: 'Explícame {x}',
+    chipFacturas1: 'Crear factura',
+    chipFacturas2: 'Que facturas teño pendentes?',
+    chipFiscal1: 'Que modelos teño que presentar?',
+    chipFiscal2: 'Calcular IRPF',
+    chipNominas1: 'Calcular nómina',
+    chipNominas2: 'Que retencións aplico?',
+    chipAlquiler1: 'Calcular gastos deducibles',
+    chipAlquiler2: 'Como declaro o aluguer?',
+    chipGeneral1: 'Que podo deducir?',
+    chipGeneral2: 'Resumo do mes',
+  },
+
   // Factura recurrente
   facturaRecurrente: {
     titulo: 'Facturas recurrentes',
