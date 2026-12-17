@@ -91,6 +91,8 @@ export default function FaqPage() {
         body: JSON.stringify({
           mensaje: `Pregunta desde la sección FAQ: ${pregunta}`,
           historial: historial.slice(-4),
+          // Situar la respuesta en esta pantalla
+          ruta: '/herramientas/faq',
         }),
       })
       if (!res.ok) throw new Error('Error')

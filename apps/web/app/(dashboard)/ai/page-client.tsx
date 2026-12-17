@@ -15,7 +15,7 @@ interface Mensaje {
 }
 
 export default function AiPage() {
-  const { t } = useLanguage()
+  const { t, idioma } = useLanguage()
   const [mensajes, setMensajes] = useState<Mensaje[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -52,6 +52,9 @@ export default function AiPage() {
         body: JSON.stringify({
           mensaje: userMsg,
           historial: mensajes.slice(-6),
+          // Situar la respuesta en esta pantalla y en el idioma del usuario
+          ruta: '/ai',
+          idioma,
         }),
       })
 
