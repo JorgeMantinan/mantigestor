@@ -5,6 +5,7 @@ import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo, esSoloLectura } from '@/lib/resolve-perfil-activo'
 import { pedirIA, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado, type MensajeIA } from '@/lib/ia'
 import { tienePlanPro } from '@/lib/suscripcion-pro'
+import { promptSistemaIA } from '@/lib/guia-app'
 import { z } from 'zod'
 
 export const maxDuration = 120
@@ -17,22 +18,6 @@ const ChatMessageSchema = z.object({
   })).optional(),
   contexto: z.enum(['facturas', 'fiscal', 'nominas', 'alquiler', 'general']).optional(),
 })
-
-const SYSTEM_PROMPT = `Eres un asistente especializado en fiscalidad española para autónomos.
-Ayudas a usuarios de MantiGestor, una aplicación de gestión financiera y fiscal.
-Responde preguntas sobre:
-
-- IVA (tipos, facturación, deducciones, Modelo 303)
-- IRPF (retenciones, pagos fraccionados, Modelo 130)
-- Facturación electrónica (SII, TicketBAI)
-- Gastos deducibles para autónomos
-- Calendario fiscal y plazos de presentación
-- Gestión de alquiler (IRPF, deducciones)
-- Nóminas y Seguridad Social para empleadas del hogar
-- Cómo usar las funcionalidades de MantiGestor
-
-Sé conciso, preciso y da ejemplos prácticos cuando sea posible.
-Si no sabes algo, indícalo claramente.`
 
 export async function POST(req: NextRequest) {
   try {
@@ -111,14 +96,6 @@ export async function POST(req: NextRequest) {
       .order('creadoEn', { ascending: true })
       .limit(20)
 
-    const contextoPrompt = contexto && contexto !== 'general'
-      ? `\n\nEl usuario está navegando actualmente por la sección "${contexto.toUpperCase()}" del dashboard de MantiGestor. Contextualiza tus respuestas a esta sección:
-- facturas: facturación, estados, pagos, crear/editar facturas, vencimientos
-- fiscal: modelos fiscales (303, 130, 111, 100, RETA), plazos, deducciones
-- nominas: nóminas, retenciones IRPF, Seguridad Social, empleados del hogar
-- alquiler: alquiler de viviendas, gastos deducibles, declarar ingresos por alquiler`
-      : ''
-
     const mensajes: MensajeIA[] = (historialDB ?? []).map(m => ({
       rol: m.rol === 'assistant' ? ('assistant' as const) : ('user' as const),
       contenido: m.contenido,
@@ -134,7 +111,7 @@ export async function POST(req: NextRequest) {
     // en env) pone la IA de pago la primera solo para las cuentas autorizadas.
     const pagaPrimero = pagaPrimeroSolicitado(req) && pagaPrimeroPermitido(user.email)
     const generada = await pedirIA({
-      sistema: SYSTEM_PROMPT + contextoPrompt,
+      sistema: promptSistemaIA(contexto),
       mensajes,
       maxTokens: 2048,
       sesion: `mantigestor-chat-${perfilId}`,

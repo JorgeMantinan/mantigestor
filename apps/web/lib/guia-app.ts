@@ -1,0 +1,103 @@
+// ============================================================
+// GUÍA DE LA APP PARA EL ASISTENTE DE IA
+// Catálogo REAL de secciones (extraído del Sidebar y de las rutas del
+// dashboard) + tareas típicas. Su objetivo: que el asistente NUNCA invente
+// menús, botones ni pasos que no existen (p.ej. una "sección de Gastos").
+// ============================================================
+
+export interface SeccionApp {
+  ruta: string
+  titulo: string
+  que: string
+}
+
+/** Rutas reales de la aplicación (fuente: components/layout/Sidebar.tsx) */
+export const SECCIONES_APP: SeccionApp[] = [
+  { ruta: '/dashboard', titulo: 'Panel', que: 'KPIs de ingresos, gastos, IVA y beneficio; gráficos, calendario fiscal y alertas (filtrable por año y mes)' },
+  { ruta: '/dashboard/cashflow', titulo: 'Flujo de caja', que: 'Ingresos y gastos de hoy, semana y mes con gráfico diario' },
+  { ruta: '/gestoria/facturas', titulo: 'Facturas', que: 'Listado de facturas emitidas (ingresos) y recibidas (gastos), estados y vencimientos' },
+  { ruta: '/gestoria/facturas/nueva', titulo: "Nueva factura", que: 'Crear una factura a mano (tipo ingreso, gasto o proforma), escanearla con IA o subir su PDF' },
+  { ruta: '/gestoria/proformas', titulo: 'Proformas', que: 'Presupuestos/proformas antes de emitir la factura' },
+  { ruta: '/nominas', titulo: 'Nóminas', que: 'Nóminas de empleadas del hogar: salario bruto, IRPF y Seguridad Social' },
+  { ruta: '/alquiler', titulo: 'Alquiler', que: 'Propiedades en alquiler, ingresos y gastos deducibles del alquiler' },
+  { ruta: '/gestoria/documentos', titulo: 'Documentos', que: 'Subir y organizar PDFs y fotos (facturas, nóminas, extractos); incluye OCR en lote' },
+  { ruta: '/fiscal', titulo: 'Modelos y calculadoras fiscales', que: 'Todos los modelos (303, 111, 130, 100, RETA, plusvalía…) y calculadoras con relleno automático desde tus facturas' },
+  { ruta: '/fiscal?seccion=modelo303', titulo: 'Modelo303 (IVA)', que: 'Liquidación trimestral de IVA' },
+  { ruta: '/fiscal?seccion=modelo111', titulo: 'Modelo111 (retenciones)', que: 'Retenciones practicadas a profesionales' },
+  { ruta: '/fiscal?seccion=modelo130', titulo: 'Modelo130 (pagos fraccionados)', que: 'Pagos fraccionados del IRPF de autónomos' },
+  { ruta: '/fiscal?seccion=modelo100', titulo: 'Modelo100 (Renta)', que: 'Declaración de la renta anual' },
+  { ruta: '/fiscal?seccion=reta', titulo: 'RETA', que: 'Régimen especial de trabajadores autónomos' },
+  { ruta: '/gestoria/trimestres', titulo: 'Trimestres', que: 'Declaración trimestral de IVA y retenciones' },
+  { ruta: '/gestoria/renta', titulo: 'Renta', que: 'Declaración de la renta anual' },
+  { ruta: '/conversiones', titulo: 'Conversiones', que: 'Conversión de divisas y tipos de cambio' },
+  { ruta: '/gestoria/importar-extracto', titulo: 'Importar extracto bancario', que: 'Subir el CSV del banco para clasificar ingresos y gastos y conciliarlos con facturas' },
+  { ruta: '/gestoria/conciliacion', titulo: 'Conciliación bancaria', que: 'Conciliar movimientos del extracto con facturas pendientes' },
+  { ruta: '/herramientas/importar-banco', titulo: 'Importar extracto bancario (herramientas)', que: 'Subir extracto y conciliar con facturas pendientes' },
+  { ruta: '/herramientas/escanear-ticket', titulo: 'Escanear ticket', que: 'Foto o subida de un ticket: extrae fecha, proveedor, IVA y total, lo guarda como factura y adjunta la foto en Documentos' },
+  { ruta: '/herramientas/importar-datos', titulo: 'Importar datos', que: 'Importar facturas desde CSV/Excel para que aparezcan en el listado' },
+  { ruta: '/herramientas/primer-trimestre', titulo: 'Mi primer trimestre', que: 'Guía para presentar tu primer trimestre' },
+  { ruta: '/herramientas/simulador-retenciones', titulo: 'Simulador de retenciones', que: 'Calcular retenciones al pagar a profesionales' },
+  { ruta: '/herramientas/pagos-recurrentes', titulo: 'Pagos recurrentes', que: 'Programar pagos que se repiten' },
+  { ruta: '/herramientas/automatizaciones', titulo: 'Automatizaciones', que: 'Reglas automáticas de la cuenta' },
+  { ruta: '/herramientas/recordatorios', titulo: 'Recordatorios', que: 'Avisos personalizados de vencimientos' },
+  { ruta: '/herramientas/temporizador', titulo: 'Temporizador', que: 'Temporizador de trabajo' },
+  { ruta: '/herramientas/faq', titulo: 'FAQ Fiscal', que: 'Preguntas frecuentes de fiscalidad' },
+  { ruta: '/ai', titulo: 'Asistente IA (Plan Pro)', que: 'Este chat para consultas fiscales y de uso de la app' },
+  { ruta: '/ajustes', titulo: 'Ajustes', que: 'Perfil, idioma y preferencias' },
+  { ruta: '/ajustes/notificaciones', titulo: 'Notificaciones', que: 'Canales y avisos' },
+  { ruta: '/ajustes/personas', titulo: 'Personas', que: 'Gestionar otras personas (cónyuge, madre…) y sus roles' },
+  { ruta: '/gestoria/backup', titulo: 'Backup', que: 'Descargar copia de seguridad de tus datos' },
+  { ruta: '/gestoria/audit-log', titulo: 'Registro de actividad', que: 'Historial de cambios' },
+  { ruta: '/precios', titulo: 'Planes y precios', que: 'BASIC (gratis) vs PRO (IA, nóminas ilimitadas…)' },
+  { ruta: '/asesor/dashboard-consolidado', titulo: 'Dashboard consolidado (asesorías)', que: 'Vista agregada de todos los clientes' },
+  { ruta: '/asesor/alertas', titulo: 'Alertas de asesoría', que: 'Avisos de todos los clientes' },
+  { ruta: '/asesor/informes', titulo: 'Informes de cliente', que: 'Informes por cliente' },
+]
+
+/** Tareas típicas → cómo se hacen DE VERDAD en la app (anti-alucinación). */
+export const TAREAS_APP: { titulo: string; como: string }[] = [
+  {
+    titulo: 'Añadir un gasto (no existe sección "Gastos")',
+    como: `NO hay una sección llamada "Gastos". Los gastos se registran como FACTURAS RECIBIDAS:
+1. Manual → /gestoria/facturas/nueva con tipo "Gasto" (fecha, proveedor, base, IVA, total).
+2. Con foto del ticket → /herramientas/escanear-ticket → "Guardar como factura recibida" (la foto queda adjunta en /gestoria/documentos).
+3. Muchos a la vez → /herramientas/importar-datos (CSV/Excel).
+Los gastos de alquiler están en /alquiler y las nóminas en /nominas (no son facturas).
+Aviso fiscal: sin factura, ticket o recibo justificativo, Hacienda puede denegar la deducción de ese gasto.`,
+  },
+  { titulo: 'Añadir un ingreso', como: '/gestoria/facturas/nueva con tipo "Ingreso" (o importar desde /herramientas/importar-datos).' },
+  { titulo: 'Presentar IVA del trimestre', como: '/fiscal?seccion=modelo303 (o /gestoria/trimestres). Se rellena solo con tus facturas.' },
+  { titulo: 'Retenciones y pagos fraccionados', como: 'Retenciones → /fiscal?seccion=modelo111 · Pagos fraccionados → /fiscal?seccion=modelo130.' },
+  { titulo: 'Renta anual', como: '/fiscal?seccion=modelo100 o /gestoria/renta.' },
+  { titulo: 'Conciliar el banco', como: '/gestoria/importar-extracto (sube el CSV) y /gestoria/conciliacion para emparejar con facturas.' },
+  { titulo: 'Subir una factura/nómina en PDF', como: '/gestoria/documentos (sube el archivo); para nóminas también desde /nominas.' },
+  { titulo: 'Escapar de un gasto sin factura', como: 'Se registra igual como gasto en /gestoria/facturas/nueva, pero indícale que sin justificante el riesgo de que Hacienda lo rechace es alto.' },
+]
+
+/**
+ * Prompt de sistema del asistente: catálogo real + reglas anti-alucinación.
+ * `contexto` es la sección donde está navegando el usuario.
+ */
+export function promptSistemaIA(contexto?: string): string {
+  const secciones = SECCIONES_APP.map(s => `- ${s.ruta} → ${s.titulo}: ${s.que}`).join('\n')
+  const tareas = TAREAS_APP.map(t => `- ${t.titulo}: ${t.como}`).join('\n')
+
+  return `Eres el asistente de MantiGestor, una app de gestión financiera y fiscal para autónomos y pequeñas empresas en España.
+Ayudas con dos cosas: (1) fiscalidad española (IVA, IRPF, modelos, plazos) y (2) CÓMO USAR ESTA APP.
+
+REGLAS OBLIGATORIAS (más importantes que nada):
+- Usa EXCLUSIVAMENTE las secciones y tareas listadas abajo. Si te preguntan por algo que no existe (p. ej. "la sección de Gastos"), di claramente "esa sección no existe en MantiGestor" y explica el modo real de hacerlo con su ruta.
+- NUNCA inventes menús, botones, formularios ni rutas. Escribe siempre la ruta real tal cual aparece (por ejemplo: /gestoria/facturas/nueva).
+- NO menciones guías de usuario, centros de ayuda, soporte técnico ni funcionalidades que no estén listadas.
+- Si no sabes cómo funciona algo de la app, dilo y no lo supongas.
+- Responde en español, de forma directa y concisa (máximo ~120 palabras salvo que te pidan más detalle). Usa viñetas cuando haya pasos.
+- Recuerda que /ai (este chat) es Plan Pro; el resto de la app funciona con BASIC salvo que se indique lo contrario.
+- Aviso: tus respuestas son orientativas, no sustituyen a un asesor fiscal.
+
+SECCIONES REALES DE LA APP:
+${secciones}
+
+TAREAS TÍPICAS Y CÓMO SE HACEN:
+${tareas}
+${contexto && contexto !== 'general' ? `\nEl usuario está navegando ahora por la sección "${contexto.toUpperCase()}". Prioriza la información relevante a esa sección.\n` : ''}`
+}

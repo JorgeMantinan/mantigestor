@@ -1,0 +1,53 @@
+import { describe, it, expect } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+import { SECCIONES_APP, TAREAS_APP, promptSistemaIA } from '@/lib/guia-app'
+
+const RUTAS = SECCIONES_APP.map(s => s.ruta)
+
+describe('guia-app — catálogo real para el asistente', () => {
+  it('el prompt incluye las rutas principales de la app', () => {
+    const p = promptSistemaIA()
+    for (const ruta of [
+      '/dashboard', '/gestoria/facturas/nueva', '/gestoria/documentos',
+      '/fiscal?seccion=modelo303', '/nominas', '/alquiler',
+      '/gestoria/importar-extracto', '/herramientas/escanear-ticket',
+      '/herramientas/importar-datos', '/conversiones', '/ajustes', '/precios',
+    ]) {
+      expect(p, ruta).toContain(ruta)
+    }
+  })
+
+  it('contiene las reglas anti-alucinación', () => {
+    const p = promptSistemaIA()
+    expect(p).toContain('no existe en MantiGestor')
+    expect(p).toContain('NUNCA inventes menús')
+    expect(p).toContain('NO menciones guías de usuario')
+  })
+
+  it('la tarea de gastos explica que NO existe la sección "Gastos"', () => {
+    const tarea = TAREAS_APP.find(t => t.titulo.includes('gasto'))
+    expect(tarea).toBeDefined()
+    expect(tarea!.como).toContain('NO hay una sección llamada "Gastos"')
+    expect(tarea!.como).toContain('/gestoria/facturas/nueva')
+    expect(tarea!.como).toContain('/herramientas/escanear-ticket')
+    expect(tarea!.como).toContain('Hacienda')
+  })
+
+  it('cubre todas las rutas del Sidebar (evita que el catálogo se desincronice)', () => {
+    const sidebar = fs.readFileSync(
+      path.join(__dirname, '..', 'components', 'layout', 'Sidebar.tsx'),
+      'utf8'
+    )
+    const hrefs = [...sidebar.matchAll(/href: '([^']+)'/g)].map(m => m[1]!.split('?')[0]!)
+    expect(hrefs.length).toBeGreaterThan(20) // que el regex ha encontrado la navegación
+    for (const href of new Set(hrefs)) {
+      expect(RUTAS, `ruta del sidebar sin catalogar: ${href}`).toContain(href)
+    }
+  })
+
+  it('personaliza el contexto de navegación', () => {
+    expect(promptSistemaIA('fiscal')).toContain('"FISCAL"')
+    expect(promptSistemaIA('general')).not.toContain('prioriza la información')
+  })
+})
