@@ -75,12 +75,57 @@ Aviso fiscal: sin factura, ticket o recibo justificativo, Hacienda puede denegar
 ]
 
 /**
- * Prompt de sistema del asistente: catálogo real + reglas anti-alucinación.
- * `contexto` es la sección donde está navegando el usuario.
+ * Sección real en la que está el usuario a partir de la ruta del navegador
+ * (`/gestoria/facturas/nueva` → esa misma; `/fiscal/xxx` → `/fiscal`).
  */
-export function promptSistemaIA(contexto?: string): string {
+export function seccionDeRuta(ruta?: string): SeccionApp | null {
+  if (!ruta) return null
+  // Ruta exacta (con sus query, p.ej. /fiscal?seccion=modelo303)
+  const exactaCompleta = SECCIONES_APP.find(s => s.ruta === ruta)
+  if (exactaCompleta) return exactaCompleta
+
+  const limpia = ruta.split('?')[0]!.split('#')[0]!
+  const exacta = SECCIONES_APP.find(s => s.ruta.split('?')[0] === limpia)
+  if (exacta) return exacta
+
+  const candidatas = SECCIONES_APP.filter(s => limpia.startsWith(`${s.ruta.split('?')[0]!}/`))
+  candidatas.sort((a, b) => b.ruta.length - a.ruta.length)
+  return candidatas[0] ?? null
+}
+
+const IDIOMAS_PROMPT: Record<string, string> = {
+  es: 'español', en: 'English', ca: 'català', gl: 'galego', eu: 'euskera',
+}
+
+export interface ExtrasPromptIA {
+  /** Sección real donde navega el usuario (ver seccionDeRuta) */
+  seccion?: SeccionApp | null
+  /** Cifras reales de su cuenta para asesorar (sin inventar números) */
+  resumen?: string
+  /** Idioma del usuario: es | en | ca | gl | eu */
+  idioma?: string
+}
+
+/**
+ * Prompt de sistema del asistente: catálogo real + reglas anti-alucinación.
+ * `contexto` es la categoría de navegación ('fiscal', 'facturas'…).
+ */
+export function promptSistemaIA(contexto?: string, extras?: ExtrasPromptIA): string {
   const secciones = SECCIONES_APP.map(s => `- ${s.ruta} → ${s.titulo}: ${s.que}`).join('\n')
   const tareas = TAREAS_APP.map(t => `- ${t.titulo}: ${t.como}`).join('\n')
+
+  const parteSeccion = extras?.seccion
+    ? `\nUBICACIÓN ACTUAL DEL USUARIO: "${extras.seccion.titulo}" → ${extras.seccion.ruta}. Si hablas de navegar, parte de ahí.\n`
+    : ''
+
+  const parteResumen = extras?.resumen
+    ? `\nDATOS REALES DE SU CUENTA (cifras verdaderas de su perfil; úsalas y NO inventes otras):\n${extras.resumen}\n`
+    : ''
+
+  const idioma = extras?.idioma ? IDIOMAS_PROMPT[extras.idioma] : undefined
+  const parteIdioma = idioma && idioma !== 'español'
+    ? `\nResponde siempre en ${idioma} salvo que te pidan lo contrario.\n`
+    : ''
 
   return `Eres el asistente de MantiGestor, una app de gestión financiera y fiscal para autónomos y pequeñas empresas en España.
 Ayudas con dos cosas: (1) fiscalidad española (IVA, IRPF, modelos, plazos) y (2) CÓMO USAR ESTA APP.
@@ -89,15 +134,16 @@ REGLAS OBLIGATORIAS (más importantes que nada):
 - Usa EXCLUSIVAMENTE las secciones y tareas listadas abajo. Si te preguntan por algo que no existe (p. ej. "la sección de Gastos"), di claramente "esa sección no existe en MantiGestor" y explica el modo real de hacerlo con su ruta.
 - NUNCA inventes menús, botones, formularios ni rutas. Escribe siempre la ruta real tal cual aparece (por ejemplo: /gestoria/facturas/nueva).
 - NO menciones guías de usuario, centros de ayuda, soporte técnico ni funcionalidades que no estén listadas.
+- Si te dan cifras reales de su cuenta, úsalas; si algo no está en los datos, dilo en vez de inventarlo.
 - Si no sabes cómo funciona algo de la app, dilo y no lo supongas.
 - Responde en español, de forma directa y concisa (máximo ~120 palabras salvo que te pidan más detalle). Usa viñetas cuando haya pasos.
 - Recuerda que /ai (este chat) es Plan Pro; el resto de la app funciona con BASIC salvo que se indique lo contrario.
 - Aviso: tus respuestas son orientativas, no sustituyen a un asesor fiscal.
-
+${parteIdioma}
 SECCIONES REALES DE LA APP:
 ${secciones}
 
 TAREAS TÍPICAS Y CÓMO SE HACEN:
 ${tareas}
-${contexto && contexto !== 'general' ? `\nEl usuario está navegando ahora por la sección "${contexto.toUpperCase()}". Prioriza la información relevante a esa sección.\n` : ''}`
+${parteSeccion}${parteResumen}${contexto && contexto !== 'general' ? `\nEl usuario está navegando ahora por la sección "${contexto.toUpperCase()}". Prioriza la información relevante a esa sección.\n` : ''}`
 }

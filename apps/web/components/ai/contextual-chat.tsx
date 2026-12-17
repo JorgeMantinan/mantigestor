@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2 } from 'lucide-react'
 import { usePathname } from 'next/navigation'
+import { useLanguage } from '@/contexts/language-context'
 import { cn } from '@/lib/utils'
 
 interface Mensaje {
@@ -48,6 +49,7 @@ function contextoLabel(ctx: ContextoPagina): string {
 
 export function ContextualChat() {
   const pathname = usePathname()
+  const { idioma } = useLanguage()
   const contexto = useMemo(() => detectarContexto(pathname), [pathname])
   const [abierto, setAbierto] = useState(false)
   const [minimizado, setMinimizado] = useState(false)
@@ -126,6 +128,9 @@ export function ContextualChat() {
           mensaje: texto,
           historial: mensajes.slice(-6),
           contexto: contexto,
+          // Para que el asistente sepa en qué pantalla estás y en tu idioma
+          ruta: pathname,
+          idioma,
         }),
       })
 
@@ -137,7 +142,7 @@ export function ContextualChat() {
       setMensajes(prev => [...prev, { role: 'assistant', content: 'Lo siento, hubo un error. Inténtalo de nuevo.' }])
     }
     setLoading(false)
-  }, [input, loading, mensajes, contexto, pagaPrimeroActivo])
+  }, [input, loading, mensajes, contexto, pagaPrimeroActivo, pathname, idioma])
 
   const handleClear = useCallback(() => {
     setMensajes([])

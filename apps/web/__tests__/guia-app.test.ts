@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { SECCIONES_APP, TAREAS_APP, promptSistemaIA } from '@/lib/guia-app'
+import { SECCIONES_APP, TAREAS_APP, promptSistemaIA, seccionDeRuta } from '@/lib/guia-app'
 
 const RUTAS = SECCIONES_APP.map(s => s.ruta)
 
@@ -49,5 +49,28 @@ describe('guia-app — catálogo real para el asistente', () => {
   it('personaliza el contexto de navegación', () => {
     expect(promptSistemaIA('fiscal')).toContain('"FISCAL"')
     expect(promptSistemaIA('general')).not.toContain('prioriza la información')
+  })
+
+  it('seccionDeRuta mapea la ruta del navegador a la sección real', () => {
+    expect(seccionDeRuta('/gestoria/facturas/nueva')?.ruta).toBe('/gestoria/facturas/nueva')
+    expect(seccionDeRuta('/fiscal?seccion=modelo303')?.ruta).toBe('/fiscal?seccion=modelo303')
+    expect(seccionDeRuta('/gestoria/facturas/12345')?.ruta).toBe('/gestoria/facturas')
+    expect(seccionDeRuta('/esto-no-existe')).toBeNull()
+    expect(seccionDeRuta(undefined)).toBeNull()
+  })
+
+  it('el prompt acepta ubicación, datos reales e idioma', () => {
+    const p = promptSistemaIA('general', {
+      seccion: seccionDeRuta('/nominas'),
+      resumen: '- Perfil: autonomo · facturas2026:3 ingresos por1.200 €',
+      idioma: 'ca',
+    })
+    expect(p).toContain('UBICACIÓN ACTUAL DEL USUARIO')
+    expect(p).toContain('/nominas')
+    expect(p).toContain('DATOS REALES DE SU CUENTA')
+    expect(p).toContain('1.200 €')
+    expect(p).toContain('català')
+    // el español (por defecto) no añade la instrucción de idioma
+    expect(promptSistemaIA(undefined, { idioma: 'es' })).not.toContain('Responde siempre en')
   })
 })
