@@ -226,7 +226,13 @@ export async function POST(req: NextRequest) {
       contenido: respuesta,
     })
 
-    return Response.json({ respuesta, contexto })
+    return Response.json({
+      respuesta,
+      contexto,
+      // Badge "quién ha respondido" y aviso si la respuesta se cortó por tokens
+      proveedor: generada?.proveedor ?? null,
+      truncado: generada?.truncado ?? false,
+    })
   } catch (error) {
     return serverError(error)
   }

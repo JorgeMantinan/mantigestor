@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { SECCIONES_APP, TAREAS_APP, promptSistemaIA, seccionDeRuta } from '@/lib/guia-app'
+import { SECCIONES_APP, TAREAS_APP, promptSistemaIA, seccionDeRuta, trozosConRutas, nombreProveedor } from '@/lib/guia-app'
 
 const RUTAS = SECCIONES_APP.map(s => s.ruta)
 
@@ -72,5 +72,25 @@ describe('guia-app — catálogo real para el asistente', () => {
     expect(p).toContain('català')
     // el español (por defecto) no añade la instrucción de idioma
     expect(promptSistemaIA(undefined, { idioma: 'es' })).not.toContain('Responde siempre en')
+  })
+
+  it('trozosConRutas enlaza rutas reales y no fechas ni URLs', () => {
+    const trozos = trozosConRutas('Ve a /gestoria/facturas/nueva o a /fiscal?seccion=modelo303 (vence el20/10/2026) y mira https://openrouter.ai/docs')
+    const rutas = trozos.flatMap(t => (t.ruta ? [t.ruta] : []))
+    expect(rutas).toContain('/gestoria/facturas/nueva')
+    expect(rutas).toContain('/fiscal?seccion=modelo303')
+    expect(rutas.some(r => r.includes('/10/2026'))).toBe(false)   // fecha
+    expect(rutas.some(r => r.includes('openrouter'))).toBe(false) // URL
+    // el texto original se reconstruye sin pérdidas
+    expect(trozos.map(t => t.texto).join('')).toBe('Ve a /gestoria/facturas/nueva o a /fiscal?seccion=modelo303 (vence el20/10/2026) y mira https://openrouter.ai/docs')
+    expect(trozosConRutas('sin rutas aquí')[0]?.texto).toBe('sin rutas aquí')
+  })
+
+  it('nombreProveedor traduce los slots a nombres amables', () => {
+    expect(nombreProveedor('paga')).toBe('OpenCode Go')
+    expect(nombreProveedor('cloudflare')).toBe('Cloudflare')
+    expect(nombreProveedor('gratis')).toBe('OpenRouter')
+    expect(nombreProveedor('local')).toBe('Ollama local')
+    expect(nombreProveedor(null)).toBeNull()
   })
 })

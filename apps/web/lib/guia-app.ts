@@ -97,6 +97,54 @@ const IDIOMAS_PROMPT: Record<string, string> = {
   es: 'español', en: 'English', ca: 'català', gl: 'galego', eu: 'euskera',
 }
 
+/** Raíces de ruta válidas para enlazar (derivadas del catálogo → sin desincronizarse) */
+export const RAICES_RUTAS: string[] = [...new Set(
+  SECCIONES_APP
+    .map(s => s.ruta.split('?')[0]!.split('/').filter(Boolean)[0] ?? '')
+    .filter(Boolean)
+)]
+
+/** Nombre amable del proveedor para el badge ("OpenCode Go", "Cloudflare"…) */
+export function nombreProveedor(slot?: string | null): string | null {
+  if (!slot) return null
+  const nombres: Record<string, string> = {
+    paga: 'OpenCode Go',
+    cloudflare: 'Cloudflare',
+    gratis: 'OpenRouter',
+    local: 'Ollama local',
+  }
+  return nombres[slot] ?? slot
+}
+
+export interface TrozoTexto {
+  texto: string
+  /** Ruta de la app si el trozo es una ruta (para enlazarla) */
+  ruta?: string
+}
+
+/**
+ * Parte un texto en trozos marcando las rutas reales de la app para poder
+ * enlazarlas en la UI. Ignora lo que no sea ruta válida (fechas, URLs…).
+ */
+export function trozosConRutas(texto: string): TrozoTexto[] {
+  const candidatas = texto.match(/\/[a-z][a-z0-9/_-]*(?:\?[a-z0-9=&%_-]+)?/gi) ?? []
+  if (candidatas.length === 0) return [{ texto }]
+
+  const trozos: TrozoTexto[] = []
+  let cursor = 0
+  for (const coincidencia of texto.matchAll(/\/[a-z][a-z0-9/_-]*(?:\?[a-z0-9=&%_-]+)?/gi)) {
+    const inicio = coincidencia.index ?? 0
+    const ruta = coincidencia[0]
+    const raiz = ruta.split('?')[0]!.split('/').filter(Boolean)[0] ?? ''
+    if (!RAICES_RUTAS.includes(raiz)) continue // fechas "10/2026", URLs, etc.
+    if (inicio > cursor) trozos.push({ texto: texto.slice(cursor, inicio) })
+    trozos.push({ texto: ruta, ruta })
+    cursor = inicio + ruta.length
+  }
+  if (cursor < texto.length) trozos.push({ texto: texto.slice(cursor) })
+  return trozos.length > 0 ? trozos : [{ texto }]
+}
+
 export interface ExtrasPromptIA {
   /** Sección real donde navega el usuario (ver seccionDeRuta) */
   seccion?: SeccionApp | null

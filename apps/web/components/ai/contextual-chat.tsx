@@ -8,11 +8,17 @@ import { Badge } from '@/components/ui/badge'
 import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2 } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
+import { TextoConRutas } from '@/components/ai/texto-con-rutas'
+import { nombreProveedor } from '@/lib/guia-app'
 import { cn } from '@/lib/utils'
 
 interface Mensaje {
   role: 'user' | 'assistant'
   content: string
+  /** Slot que respondió (badge "OpenCode Go", "Cloudflare"…) */
+  proveedor?: string | null
+  /** La respuesta se cortó por límite de tokens */
+  truncado?: boolean
 }
 
 type ContextoPagina = 'facturas' | 'fiscal' | 'nominas' | 'alquiler' | 'general'
@@ -136,8 +142,13 @@ export function ContextualChat() {
 
       if (!res.ok) throw new Error('Error de conexión')
 
-      const { respuesta } = await res.json()
-      setMensajes(prev => [...prev, { role: 'assistant', content: respuesta }])
+      const { respuesta, proveedor, truncado } = await res.json()
+      setMensajes(prev => [...prev, {
+        role: 'assistant',
+        content: respuesta,
+        proveedor: proveedor ?? null,
+        truncado: Boolean(truncado),
+      }])
     } catch {
       setMensajes(prev => [...prev, { role: 'assistant', content: 'Lo siento, hubo un error. Inténtalo de nuevo.' }])
     }
@@ -247,7 +258,19 @@ export function ContextualChat() {
                       : 'bg-muted'
                   )}
                 >
-                  {msg.content}
+                  {msg.role === 'assistant'
+                    ? <TextoConRutas texto={msg.content} />
+                    : msg.content}
+                  {msg.role === 'assistant' && msg.truncado && (
+                    <span className="mt-1 block text-[10px] text-amber-600 dark:text-amber-400">
+                      ⚠ Respuesta cortada por el límite de tokens: pregunta «continúa».
+                    </span>
+                  )}
+                  {msg.role === 'assistant' && nombreProveedor(msg.proveedor) && (
+                    <span className="mt-1 block text-[9px] uppercase tracking-wide text-muted-foreground/70">
+                      {nombreProveedor(msg.proveedor)}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}

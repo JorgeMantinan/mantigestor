@@ -242,6 +242,17 @@ function textoDeRespuesta(proveedor: ProveedorIA, json: Record<string, unknown>)
 }
 
 /**
+ * ¿La respuesta se cortó por límite de tokens? (para avisar en la UI)
+ * Anthropic → `stop_reason: max_tokens`; OpenAI-compat → `finish_reason: length`.
+ */
+export function estaTruncado(proveedor: ProveedorIA, json: Record<string, unknown>): boolean {
+  if (proveedor.formato === 'anthropic') return json.stop_reason === 'max_tokens'
+  const choices = json.choices
+  if (!Array.isArray(choices)) return false
+  return (choices[0] as { finish_reason?: string } | undefined)?.finish_reason === 'length'
+}
+
+/**
  * Lanza la petición por la cadena hasta que alguien responda.
  * Devuelve null si ningún proveedor está configurado o si todos fallan
  * (nunca lanza: el caller decide qué mostrar).
@@ -249,7 +260,7 @@ function textoDeRespuesta(proveedor: ProveedorIA, json: Record<string, unknown>)
 export async function pedirIA(
   p: PeticionIA,
   opciones?: { pagaPrimero?: boolean }
-): Promise<{ texto: string; proveedor: SlotIA } | null> {
+): Promise<{ texto: string; proveedor: SlotIA; truncado: boolean } | null> {
   const proveedores = cadenaIA(opciones)
   if (proveedores.length === 0) return null
 
@@ -279,7 +290,7 @@ export async function pedirIA(
         console.error(`IA[${proveedor.slot}]: respuesta vacía`)
         continue
       }
-      return { texto, proveedor: proveedor.slot }
+      return { texto, proveedor: proveedor.slot, truncado: estaTruncado(proveedor, json) }
     } catch (e) {
       // Sin red, timeout, Ollama apagado… → siguiente proveedor
       console.error(`IA[${proveedor.slot}]: fallo`, e instanceof Error ? e.name : typeof e)

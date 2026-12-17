@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { montarDatosTicket } from '@/lib/ticket-data'
 import { parsearRespuestaIA, esLecturaPocoFiable, hayIADisponible } from '@/lib/ocr'
-import { cadenaIA, pedirIA, pagaPrimeroPermitido, pagaPrimeroSolicitado } from '@/lib/ia'
+import { cadenaIA, pedirIA, pagaPrimeroPermitido, pagaPrimeroSolicitado, estaTruncado } from '@/lib/ia'
 
 const CLAVES_IA = [
   'ANTHROPIC_API_KEY', 'IA_CADENA', 'IA_TIMEOUT_MS', 'IA_PAGA_PRIMERO_CORREOS',
@@ -293,16 +293,28 @@ describe('cadenaIA / hayIADisponible — proveedor configurable', () => {
       return {
         ok: true,
         status: 200,
-        json: async () => ({ choices: [{ message: { content: '{"total":10.5}' } }] }),
+        json: async () => ({ choices: [{ message: { content: '{"total":10.5}' }, finish_reason: 'stop' }] }),
       } as Response
     }) as typeof fetch
 
     try {
       const r = await pedirIA({ mensajes: [{ rol: 'user', contenido: 'hola' }] })
-      expect(r).toEqual({ texto: '{"total":10.5}', proveedor: 'local' })
+      expect(r).toEqual({ texto: '{"total":10.5}', proveedor: 'local', truncado: false })
       expect(llamadas).toHaveLength(2)
     } finally {
       globalThis.fetch = original
     }
   })
+
+  it('detecta respuestas truncadas por límite de tokens', () => {
+    expect(estaTruncado({ ...proveedorPrueba(), formato: 'openai' }, { choices: [{ finish_reason: 'length' }] })).toBe(true)
+    expect(estaTruncado({ ...proveedorPrueba(), formato: 'openai' }, { choices: [{ finish_reason: 'stop' }] })).toBe(false)
+    expect(estaTruncado({ ...proveedorPrueba(), formato: 'anthropic' }, { stop_reason: 'max_tokens' })).toBe(true)
+    expect(estaTruncado({ ...proveedorPrueba(), formato: 'anthropic' }, { stop_reason: 'end_turn' })).toBe(false)
+    expect(estaTruncado({ ...proveedorPrueba(), formato: 'openai' }, {})).toBe(false)
+  })
 })
+
+function proveedorPrueba() {
+  return { slot: 'gratis', url: 'https://x', clave: 'k', modelo: 'm', formato: 'openai' as const, timeoutMs: 1000 }
+}

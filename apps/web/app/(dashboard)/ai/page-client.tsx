@@ -8,10 +8,16 @@ import { useLanguage } from '@/contexts/language-context'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Send, Sparkles, AlertCircle } from 'lucide-react'
+import { TextoConRutas } from '@/components/ai/texto-con-rutas'
+import { nombreProveedor } from '@/lib/guia-app'
 
 interface Mensaje {
   role: 'user' | 'assistant'
   content: string
+  /** Slot que respondió (badge "OpenCode Go", "Cloudflare"…) */
+  proveedor?: string | null
+  /** La respuesta se cortó por límite de tokens */
+  truncado?: boolean
 }
 
 export default function AiPage() {
@@ -60,8 +66,13 @@ export default function AiPage() {
 
       if (!res.ok) throw new Error(t('ai.errorConexion'))
 
-      const { respuesta } = await res.json()
-      setMensajes((prev) => [...prev, { role: 'assistant', content: respuesta }])
+      const { respuesta, proveedor, truncado } = await res.json()
+      setMensajes((prev) => [...prev, {
+        role: 'assistant',
+        content: respuesta,
+        proveedor: proveedor ?? null,
+        truncado: Boolean(truncado),
+      }])
     } catch {
       setMensajes((prev) => [
         ...prev,
@@ -125,7 +136,19 @@ export default function AiPage() {
                       : 'bg-muted'
                   }`}
                 >
-                  {msg.content}
+                  {msg.role === 'assistant'
+                    ? <TextoConRutas texto={msg.content} />
+                    : msg.content}
+                  {msg.role === 'assistant' && msg.truncado && (
+                    <span className="mt-1 block text-xs text-amber-600 dark:text-amber-400">
+                      ⚠ Respuesta cortada por el límite de tokens: pregunta «continúa».
+                    </span>
+                  )}
+                  {msg.role === 'assistant' && nombreProveedor(msg.proveedor) && (
+                    <span className="mt-1 block text-[10px] uppercase tracking-wide text-muted-foreground/70">
+                      {nombreProveedor(msg.proveedor)}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
