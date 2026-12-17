@@ -62,6 +62,9 @@ interface CacheEntry {
 const suscripcionCache = new Map<string, CacheEntry>()
 const SUSCRIPCION_TTL_MS = 60_000
 
+/** Caché del perfil propio (id) por usuario: sirve para comprobar el plan del titular */
+const perfilPropioCache = new Map<string, { id: string; expiraEn: number }>()
+
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function decodeJWTPayload(token: string): Record<string, unknown> | null {
@@ -182,25 +185,48 @@ export async function middleware(req: NextRequest) {
 
   // Gate de plan PRO (solo rutas con IA). La verificación real de sesión se
   // hace en app/(dashboard)/layout.tsx con auth.getUser(); aquí es solo UX.
+  // Regla: el plan del TITULAR cubre también a las personas que gestiona
+  // (al gestionar a otra persona, el perfil activo no tiene suscripción propia).
   if (userId && RUTAS_SOLO_PRO.some(r => ruta.startsWith(r))) {
     try {
       const perfilId = perfilActivoId ?? userId
       if (!UUID_REGEX.test(perfilId)) throw new Error('perfilId inválido')
-      const now = Date.now()
 
-      const cacheKey = `${userId}:${perfilId}`
-      const cached = suscripcionCache.get(cacheKey)
-      let tier: string | undefined
-      if (cached && cached.expiraEn > now) {
-        tier = cached.tier
-      } else {
-        const queryUrl = `${supabaseUrl}/rest/v1/suscripciones?perfilId=eq.${perfilId}&estado=in.(active,trialing)&order=currentPeriodStart.desc&limit=1`
+      const consultarTier = async (idPerfil: string, clave: string): Promise<string | undefined> => {
+        const ahora = Date.now()
+        const cacheado = suscripcionCache.get(clave)
+        if (cacheado && cacheado.expiraEn > ahora) return cacheado.tier
+        const queryUrl = `${supabaseUrl}/rest/v1/suscripciones?perfilId=eq.${idPerfil}&estado=in.(active,trialing)&order=currentPeriodStart.desc&limit=1`
         const qres = await fetch(queryUrl, {
           headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
         })
         const data: { tier?: string }[] = qres.ok ? await qres.json() : []
-        tier = data[0]?.tier
-        suscripcionCache.set(cacheKey, { tier, expiraEn: now + SUSCRIPCION_TTL_MS })
+        suscripcionCache.set(clave, { tier: data[0]?.tier, expiraEn: ahora + SUSCRIPCION_TTL_MS })
+        return data[0]?.tier
+      }
+
+      let tier = await consultarTier(perfilId, `${userId}:${perfilId}`)
+
+      if (tier !== 'PRO') {
+        // Sin PRO en el perfil activo → comprueba el perfil del TITULAR
+        const ahora = Date.now()
+        const cacheadoPropio = perfilPropioCache.get(userId)
+        let perfilPropioId: string | undefined
+        if (cacheadoPropio && cacheadoPropio.expiraEn > ahora) {
+          perfilPropioId = cacheadoPropio.id
+        } else {
+          const pres = await fetch(`${supabaseUrl}/rest/v1/perfiles?userId=eq.${userId}&select=id&limit=1`, {
+            headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
+          })
+          const filas: { id?: string }[] = pres.ok ? await pres.json() : []
+          perfilPropioId = filas[0]?.id
+          if (perfilPropioId) {
+            perfilPropioCache.set(userId, { id: perfilPropioId, expiraEn: ahora + SUSCRIPCION_TTL_MS })
+          }
+        }
+        if (perfilPropioId && perfilPropioId !== perfilId) {
+          tier = await consultarTier(perfilPropioId, `${userId}:propio`)
+        }
       }
 
       if (tier !== 'PRO') {

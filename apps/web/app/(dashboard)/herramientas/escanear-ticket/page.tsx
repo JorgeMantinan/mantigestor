@@ -50,6 +50,7 @@ export default function EscanearTicketPage() {
   const [fuente, setFuente] = useState<'ocr' | 'ia'>('ocr')
   const [pagaPrimeroDisponible, setPagaPrimeroDisponible] = useState(false)
   const [pagaPrimeroActivo, setPagaPrimeroActivo] = useState(false)
+  const [fotoGuardada, setFotoGuardada] = useState(false)
 
   useEffect(() => {
     try {
@@ -176,10 +177,11 @@ export default function EscanearTicketPage() {
 
       const baseImponible = Math.round(datos.baseImponible * 100)
       const total = Math.round(datos.total * 100)
+      const numeroTicket = `TICKET-${Date.now()}`
       const { error: insertError } = await supabase.from('facturas').insert({
         id: crypto.randomUUID(),
         perfilId: perfilActivoId ?? user.id,
-        numero: `TICKET-${Date.now()}`,
+        numero: numeroTicket,
         tipo: 'gasto',
         emisorReceptor: datos.proveedor || datos.concepto,
         nifContraparte: '',
@@ -196,6 +198,37 @@ export default function EscanearTicketPage() {
         descuentoPorcentaje: datos.descuentoPorcentaje,
       })
       if (insertError) throw new Error(insertError.message)
+
+      // Guardar también la FOTO en Documentos (bucket privado de Storage).
+      // Best-effort: si falla, la factura ya está guardada y se avisa abajo.
+      setFotoGuardada(false)
+      if (imagenCapturada) {
+        try {
+          const perfil = perfilActivoId ?? user.id
+          const nombreFichero = `${crypto.randomUUID()}.jpg`
+          const ruta = `${perfil}/${nombreFichero}`
+          const blob = await (await fetch(imagenCapturada)).blob()
+          const { error: uploadError } = await supabase.storage
+            .from('documentos')
+            .upload(ruta, blob, { contentType: 'image/jpeg' })
+          if (uploadError) throw new Error(uploadError.message)
+
+          const { data: urlData } = supabase.storage.from('documentos').getPublicUrl(ruta)
+          const { error: docError } = await supabase.from('documentos').insert({
+            id: crypto.randomUUID(),
+            perfilId: perfil,
+            tipo: 'factura',
+            nombre: `${numeroTicket}${datos.proveedor ? ` ${datos.proveedor.slice(0, 40)}` : ''}.jpg`,
+            tamanoBytes: blob.size,
+            url: urlData.publicUrl,
+          })
+          if (docError) throw new Error(docError.message)
+          setFotoGuardada(true)
+        } catch (e) {
+          // No bloqueamos el guardado de la factura por un fallo de la foto
+          console.error('No se pudo guardar la foto del ticket:', e instanceof Error ? e.message : e)
+        }
+      }
 
       setGuardado(true)
       setModo('result')
@@ -215,6 +248,7 @@ export default function EscanearTicketPage() {
     setFuente('ocr')
     setGuardado(false)
     setGuardando(false)
+    setFotoGuardada(false)
   }
 
   const actualizarCampo = (campo: keyof TicketData, valor: string | number) => {
@@ -551,6 +585,19 @@ export default function EscanearTicketPage() {
                 <p className="text-muted-foreground">
                   {datos.proveedor} · {formatEuro(datos.total)}
                 </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {fotoGuardada
+                    ? 'Foto del ticket guardada en Documentos.'
+                    : 'La factura no ha llevado foto adjunta.'}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-1 h-7 px-2 text-xs"
+                  onClick={() => router.push('/gestoria/documentos')}
+                >
+                  Ver en Documentos
+                </Button>
               </div>
               <div className="flex gap-2">
                 <Button onClick={reiniciar}>

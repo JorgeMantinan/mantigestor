@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
           process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
           { cookies: { get: (n: string) => request.cookies.get(n)?.value, set: () => {}, remove: () => {} } }
         )
-        if (await tienePlanPro(supabase, perfilId)) {
+        if (await tienePlanPro(supabase, perfilId, user.id)) {
           // "opencode #1": solo para los correos autorizados (env), y siempre
           // revalidado en servidor (la cabecera la pone el cliente).
           const pagaPrimero = pagaPrimeroSolicitado(request) && pagaPrimeroPermitido(user.email)

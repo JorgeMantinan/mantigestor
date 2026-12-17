@@ -5,6 +5,7 @@ import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { esUrlStorageSegura, extraerTextoPdfBuffer } from '@/lib/ocr'
 import { pedirIA, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado } from '@/lib/ia'
+import { tienePlanPro } from '@/lib/suscripcion-pro'
 import { firmarUrlAdmin, carpetaDeUrlStorage } from '@/lib/storage-server'
 
 interface ClasificacionResultado {
@@ -81,16 +82,8 @@ export async function POST(req: NextRequest) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       { cookies: { get: (n: string) => req.cookies.get(n)?.value, set: () => {}, remove: () => {} } }
     )
-    const { data: sub } = await supabase
-      .from('suscripciones')
-      .select('tier, estado')
-      .eq('perfilId', perfilId)
-      .in('estado', ['active', 'trialing'])
-      .order('currentPeriodStart', { ascending: false })
-      .limit(1)
-      .single()
-
-    if (!sub || sub.tier !== 'PRO') {
+    // El plan del titular cubre también a las personas que gestiona
+    if (!(await tienePlanPro(supabase, perfilId, user.id))) {
       return NextResponse.json(
         { error: 'La clasificación de documentos requiere Plan Pro', requierePro: true },
         { status: 403 }

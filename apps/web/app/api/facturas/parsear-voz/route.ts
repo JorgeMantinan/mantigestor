@@ -5,6 +5,7 @@ import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { parsearVozAFactura } from '@/lib/voz'
 import { hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado } from '@/lib/ia'
+import { tienePlanPro } from '@/lib/suscripcion-pro'
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,15 +43,8 @@ export async function POST(req: NextRequest) {
         },
       }
     )
-    const { data: sub } = await supabase
-      .from('suscripciones')
-      .select('tier, estado')
-      .eq('perfilId', perfilId)
-      .in('estado', ['active', 'trialing'])
-      .order('currentPeriodStart', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    if (!sub || sub.tier !== 'PRO') {
+    // El plan del titular cubre también a las personas que gestiona
+    if (!(await tienePlanPro(supabase, perfilId, user.id))) {
       return NextResponse.json(
         { error: 'La creación de facturas por voz requiere Plan Pro', requierePro: true },
         { status: 403 }

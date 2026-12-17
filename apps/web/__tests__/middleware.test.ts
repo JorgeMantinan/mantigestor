@@ -55,6 +55,60 @@ describe('middleware', () => {
     expect(res.headers.get('location')).toBeNull()
   })
 
+  it('gestionando a otra persona con PRO del titular, /ai NO redirige a /precios', async () => {
+    const titular = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+    const luna = '11111111-2222-3333-4444-555555555555'
+    const perfilPropio = '99999999-8888-7777-6666-555555555555'
+
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async (entrada: RequestInfo | URL) => {
+      const url = String(entrada)
+      if (url.includes('/rest/v1/perfiles?userId=')) return new Response(JSON.stringify([{ id: perfilPropio }]))
+      if (url.includes(`perfilId=eq.${luna}`)) return new Response('[]') // el perfil gestionado no tiene plan
+      if (url.includes(`perfilId=eq.${perfilPropio}`)) return new Response(JSON.stringify([{ tier: 'PRO' }]))
+      return new Response('[]')
+    }) as typeof fetch
+
+    try {
+      const payload = Buffer.from(JSON.stringify({ sub: titular })).toString('base64')
+      const res = await middleware(new NextRequest('http://localhost/ai', {
+        headers: {
+          cookie: `sb-test-auth-token.0=eyJhbGciOiJIUzI1NiJ9.${payload}.firma; perfilActivoId=${luna}`,
+        },
+      }))
+      // El plan del titular cubre a la persona que gestiona → entra al asistente
+      expect(res.headers.get('location')).toBeNull()
+      expect(res.headers.get('x-middleware-next')).toBe('1')
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
+
+  it('sin PRO en el perfil activo ni en el del titular, /ai sí redirige a /precios', async () => {
+    const titular = 'aaaaaaaa-bbbb-cccc-dddd-ffffffffffff'
+    const luna = '11111111-2222-3333-4444-666666666666'
+    const perfilPropio = '99999999-8888-7777-6666-777777777777'
+
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async (entrada: RequestInfo | URL) => {
+      const url = String(entrada)
+      if (url.includes('/rest/v1/perfiles?userId=')) return new Response(JSON.stringify([{ id: perfilPropio }]))
+      return new Response('[]') // nadie tiene suscripción
+    }) as typeof fetch
+
+    try {
+      const payload = Buffer.from(JSON.stringify({ sub: titular })).toString('base64')
+      const res = await middleware(new NextRequest('http://localhost/ai', {
+        headers: {
+          cookie: `sb-test-auth-token.0=eyJhbGciOiJIUzI1NiJ9.${payload}.firma; perfilActivoId=${luna}`,
+        },
+      }))
+      expect(res.headers.get('location')).toContain('/precios?requiere=pro')
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
+
   it('si faltan las env vars no entra en bucle de redirecciones', async () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY

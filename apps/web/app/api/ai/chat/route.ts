@@ -4,6 +4,7 @@ import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/l
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo, esSoloLectura } from '@/lib/resolve-perfil-activo'
 import { pedirIA, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado, type MensajeIA } from '@/lib/ia'
+import { tienePlanPro } from '@/lib/suscripcion-pro'
 import { z } from 'zod'
 
 export const maxDuration = 120
@@ -85,15 +86,8 @@ export async function POST(req: NextRequest) {
         respuesta: 'La IA no está configurada en este despliegue (faltan las variables IA_*). Mientras tanto, puedes consultarme sobre conceptos generales de fiscalidad.',
       })
     }
-    const { data: sub } = await supabase
-      .from('suscripciones')
-      .select('tier, estado')
-      .eq('perfilId', perfilId)
-      .in('estado', ['active', 'trialing'])
-      .order('currentPeriodStart', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    if (!sub || sub.tier !== 'PRO') {
+    // El plan del titular cubre también a las personas que gestiona
+    if (!(await tienePlanPro(supabase, perfilId, user.id))) {
       return NextResponse.json(
         { error: 'El asistente de IA requiere Plan Pro', requierePro: true },
         { status: 403 }
