@@ -7,9 +7,10 @@ import { useLanguage } from '@/contexts/language-context'
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Send, Sparkles, AlertCircle } from 'lucide-react'
+import { Send, Sparkles, AlertCircle, Paperclip, X } from 'lucide-react'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor } from '@/lib/guia-app'
+import { enviarChat } from '@/lib/ai-chat-client'
 
 interface Mensaje {
   role: 'user' | 'assistant'
@@ -18,7 +19,15 @@ interface Mensaje {
   proveedor?: string | null
   /** La respuesta se cortó por límite de tokens */
   truncado?: boolean
+  /** Se cortó la conexión a mitad de stream */
+  parcial?: boolean
+  /** Foto adjunta (data URL) para mostrarla en la burbuja del usuario */
+  imagen?: string
 }
+
+/** Mismos formatos y límite que el servidor (jpeg/png/webp/gif,5 MB) */
+const TIPOS_IMAGEN_CHAT = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const TAMANO_IMAGEN_CHAT = 5 * 1024 * 1024
 
 export default function AiPage() {
   const { t, idioma } = useLanguage()
@@ -26,6 +35,9 @@ export default function AiPage() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [auth, setAuth] = useState(false)
+  const [imagen, setImagen] = useState<string | null>(null)
+  const [errorImagen, setErrorImagen] = useState<string | null>(null)
+  const inputFileRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const getSupabase = useCallback(() => createClient(), [])
 
@@ -44,46 +56,84 @@ export default function AiPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [mensajes])
 
-  const handleSend = async () => {
-    if (!input.trim() || loading) return
-    const userMsg = input.trim()
+  /** Valida y lee una foto del usuario como data URL (mismo criterio que el servidor) */
+  const adjuntarImagen = (file?: File | null) => {
+    if (!file) return
+    if (!TIPOS_IMAGEN_CHAT.includes(file.type)) {
+      setErrorImagen(t('ai.errorImagen'))
+      return
+    }
+    if (file.size > TAMANO_IMAGEN_CHAT) {
+      setErrorImagen(t('ai.errorImagenTamano'))
+      return
+    }
+    setErrorImagen(null)
+    const lector = new FileReader()
+    lector.onload = () => setImagen(String(lector.result))
+    lector.onerror = () => setErrorImagen(t('ai.errorImagen'))
+    lector.readAsDataURL(file)
+  }
+
+  const handleSend = async (msg?: string) => {
+    const texto = (msg ?? input).trim()
+    if ((!texto && !imagen) || loading) return
+    const fotoAdjunta = imagen
+    const contenido = texto || t('ai.describeFoto')
     setInput('')
-    setMensajes((prev) => [...prev, { role: 'user', content: userMsg }])
+    setImagen(null)
+    setErrorImagen(null)
+    setMensajes((prev) => [...prev, {
+      role: 'user',
+      content: texto || t('ai.fotoAdjunta'),
+      ...(fotoAdjunta ? { imagen: fotoAdjunta } : {}),
+    }])
+    // Hueco de la respuesta que se irá rellenando token a token
+    setMensajes((prev) => [...prev, { role: 'assistant', content: '' }])
     setLoading(true)
 
-    try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mensaje: userMsg,
-          historial: mensajes.slice(-6),
-          // Situar la respuesta en esta pantalla y en el idioma del usuario
-          ruta: '/ai',
-          idioma,
-        }),
+    const actualizarUltimo = (cambio: (m: Mensaje) => Mensaje) => {
+      setMensajes((prev) => {
+        const copia = prev.slice()
+        const i = copia.length - 1
+        if (copia[i]?.role === 'assistant') copia[i] = cambio(copia[i]!)
+        return copia
       })
+    }
 
-      if (!res.ok) throw new Error(t('ai.errorConexion'))
+    try {
+      const r = await enviarChat({
+        mensaje: contenido,
+        // Solo rol+texto: sin fotos ni metadatos (el servidor solo pide eso)
+        historial: mensajes.slice(-6).map(m => ({ role: m.role, content: m.content })),
+        // Situar la respuesta en esta pantalla y en el idioma del usuario
+        ruta: '/ai',
+        idioma,
+        ...(fotoAdjunta ? { imagen: fotoAdjunta } : {}),
+      }, (token) => actualizarUltimo((m) => ({ ...m, content: m.content + token })))
 
-      const { respuesta, proveedor, truncado } = await res.json()
-      setMensajes((prev) => [...prev, {
+      actualizarUltimo(() => ({
         role: 'assistant',
-        content: respuesta,
-        proveedor: proveedor ?? null,
-        truncado: Boolean(truncado),
-      }])
+        content: r.respuesta,
+        proveedor: r.proveedor,
+        truncado: r.truncado,
+        parcial: r.parcial,
+      }))
     } catch {
-      setMensajes((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: t('ai.errorProcesando'),
-        },
-      ])
+      // Se retira el hueco vacío y se explica el error
+      setMensajes((prev) => {
+        const copia = prev.slice()
+        const ultimo = copia[copia.length - 1]
+        if (ultimo?.role === 'assistant' && !ultimo.content) copia.pop()
+        return [...copia, { role: 'assistant', content: t('ai.errorProcesando') }]
+      })
     }
     setLoading(false)
   }
+
+  // "Pensando..." solo hasta que llega el primer token
+  const ultimoMensaje = mensajes[mensajes.length - 1]
+  const esperandoRespuesta = loading
+    && (!ultimoMensaje || ultimoMensaje.role === 'user' || ultimoMensaje.content === '')
 
   return (
     <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-4xl flex-col space-y-4">
@@ -119,7 +169,7 @@ export default function AiPage() {
                       key={s}
                       variant="outline"
                       size="sm"
-                      onClick={() => { setInput(s); handleSend() }}
+                      onClick={() => { setInput(s); void handleSend(s) }}
                     >
                       {s}
                     </Button>
@@ -127,7 +177,9 @@ export default function AiPage() {
                 </div>
               </div>
             )}
-            {mensajes.map((msg, i) => (
+            {mensajes
+              .filter((msg) => msg.role === 'user' || msg.content.length > 0)
+              .map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
                   className={`max-w-[80%] rounded-lg px-4 py-2 text-sm ${
@@ -136,12 +188,25 @@ export default function AiPage() {
                       : 'bg-muted'
                   }`}
                 >
+                  {msg.imagen && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={msg.imagen}
+                      alt={t('ai.fotoAdjunta')}
+                      className="mb-2 max-h-40 w-auto rounded border border-background/30"
+                    />
+                  )}
                   {msg.role === 'assistant'
                     ? <TextoConRutas texto={msg.content} />
                     : msg.content}
                   {msg.role === 'assistant' && msg.truncado && (
                     <span className="mt-1 block text-xs text-amber-600 dark:text-amber-400">
                       ⚠ Respuesta cortada por el límite de tokens: pregunta «continúa».
+                    </span>
+                  )}
+                  {msg.role === 'assistant' && msg.parcial && (
+                    <span className="mt-1 block text-xs text-amber-600 dark:text-amber-400">
+                      ⚠ Se cortó la conexión a mitad de respuesta: inténtalo de nuevo.
                     </span>
                   )}
                   {msg.role === 'assistant' && nombreProveedor(msg.proveedor) && (
@@ -152,7 +217,7 @@ export default function AiPage() {
                 </div>
               </div>
             ))}
-            {loading && (
+            {esperandoRespuesta && (
               <div className="flex justify-start">
                 <div className="rounded-lg bg-muted px-4 py-2 text-sm text-muted-foreground">
                   <span className="animate-pulse">{t('ai.pensando')}</span>
@@ -163,15 +228,56 @@ export default function AiPage() {
           </div>
 
           <div className="border-t p-4">
+            {(imagen || errorImagen) && (
+              <div className="mb-2 flex items-center gap-2">
+                {imagen && (
+                  <span className="flex items-center gap-1.5 rounded border bg-muted px-2 py-1 text-xs">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imagen} alt={t('ai.fotoAdjunta')} className="h-7 w-7 rounded object-cover" />
+                    {t('ai.fotoAdjunta')}
+                    <button
+                      onClick={() => setImagen(null)}
+                      className="text-muted-foreground hover:text-foreground"
+                      aria-label={t('ai.quitarFoto')}
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </span>
+                )}
+                {errorImagen && (
+                  <span className="text-xs text-destructive">{errorImagen}</span>
+                )}
+              </div>
+            )}
             <div className="flex gap-2">
+              <input
+                ref={inputFileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => {
+                  adjuntarImagen(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => inputFileRef.current?.click()}
+                disabled={loading || !auth}
+                aria-label={t('ai.adjuntarFoto')}
+                title={t('ai.adjuntarFoto')}
+              >
+                <Paperclip className="h-4 w-4" aria-hidden="true" />
+              </Button>
               <Input
                 placeholder={t('ai.placeholder')}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                onKeyDown={(e) => e.key === 'Enter' && void handleSend()}
                 disabled={loading || !auth}
               />
-              <Button onClick={handleSend} disabled={loading || !input.trim() || !auth} aria-label={t('ai.enviarMensaje')}>
+              <Button onClick={() => void handleSend()} disabled={loading || (!input.trim() && !imagen) || !auth} aria-label={t('ai.enviarMensaje')}>
                 <Send className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>

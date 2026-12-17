@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo, esSoloLectura } from '@/lib/resolve-perfil-activo'
-import { pedirIA, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado, type MensajeIA } from '@/lib/ia'
+import { pedirIA, pedirIACorriendo, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado, validarImagenChat, type MensajeIA } from '@/lib/ia'
 import { tienePlanPro } from '@/lib/suscripcion-pro'
 import { promptSistemaIA, seccionDeRuta } from '@/lib/guia-app'
 import { getCalendarioFiscal, proximosPlazos } from '@mantigestor/utils'
@@ -23,6 +23,10 @@ const ChatMessageSchema = z.object({
   ruta: z.string().max(300).optional(),
   /** Idioma de la interfaz: es | en | ca | gl | eu */
   idioma: z.string().max(10).optional(),
+  /** Respuesta en directo (SSE) en vez de un JSON completo */
+  stream: z.boolean().optional(),
+  /** Foto adjunta (data URL base64, máx. 5 MB) para "escanea esto" desde el chat */
+  imagen: z.string().max(8_000_000).optional(),
 })
 
 /**
@@ -132,7 +136,13 @@ export async function POST(req: NextRequest) {
       return badRequest(parsed.error.flatten().fieldErrors)
     }
 
-    const { mensaje, contexto, ruta, idioma } = parsed.data
+    const { mensaje, contexto, ruta, idioma, stream, imagen } = parsed.data
+
+    // Foto adjunta: se valida aquí (mime +5 MB) y se pasa al proveedor de IA
+    const imagenIA = imagen ? validarImagenChat(imagen) : null
+    if (imagen && !imagenIA) {
+      return badRequest({ imagen: ['Imagen no válida (jpeg/png/webp/gif, máx. 5 MB)'] })
+    }
 
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -205,7 +215,13 @@ export async function POST(req: NextRequest) {
     // mensaje amable en vez de un500. "opencode #1" (cabecera + lista de correos
     // en env) pone la IA de pago la primera solo para las cuentas autorizadas.
     const pagaPrimero = pagaPrimeroSolicitado(req) && pagaPrimeroPermitido(user.email)
-    const generada = await pedirIA({
+    if (imagenIA) {
+      // El modelo ve la foto; este aviso le recuerda que debe mirarla
+      const u = mensajes[mensajes.length - 1]
+      if (u) u.contenido = `${u.contenido}\n\n(El usuario ha adjuntado una foto a este mensaje: descríbela o responde a lo que se ve en ella)`
+    }
+
+    const peticion = {
       sistema: promptSistemaIA(contexto, {
         seccion: seccionDeRuta(ruta),
         resumen: await resumenParaElAsistente(supabase, perfilId),
@@ -214,17 +230,80 @@ export async function POST(req: NextRequest) {
       mensajes,
       maxTokens: 2048,
       sesion: `mantigestor-chat-${perfilId}`,
-    }, { pagaPrimero })
+      ...(imagenIA ? { imagen: imagenIA } : {}),
+    }
 
-    const respuesta = generada?.texto
-      || 'Lo siento, hubo un error al conectar con la IA. Por favor, inténtalo de nuevo más tarde.'
+    const mensajeError = 'Lo siento, hubo un error al conectar con la IA. Por favor, inténtalo de nuevo más tarde.'
 
-    await supabase.from('chat_historial').insert({
-      id: crypto.randomUUID(),
-      perfilId,
-      rol: 'assistant',
-      contenido: respuesta,
-    })
+    // Guarda la respuesta completa en el historial (best-effort)
+    const guardarRespuesta = async (respuesta: string) => {
+      try {
+        await supabase.from('chat_historial').insert({
+          id: crypto.randomUUID(),
+          perfilId,
+          rol: 'assistant',
+          contenido: respuesta,
+        })
+      } catch (e) {
+        console.error('IA chat historial:', e instanceof Error ? e.message : typeof e)
+      }
+    }
+
+    // ---------- Streaming (SSE): la respuesta llega token a token ----------
+    if (stream) {
+      const encoder = new TextEncoder()
+      let respuesta = ''
+
+      const flujo = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const enviar = (datos: unknown) =>
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(datos)}\n\n`))
+          try {
+            const generada = await pedirIACorriendo(peticion, token => {
+              respuesta += token
+              enviar({ token })
+            }, { pagaPrimero })
+
+            if (!generada) respuesta = mensajeError
+            await guardarRespuesta(respuesta)
+            enviar({
+              fin: true,
+              respuesta,
+              proveedor: generada?.proveedor ?? null,
+              truncado: generada?.truncado ?? false,
+              parcial: generada?.parcial ?? false,
+            })
+          } catch (e) {
+            // Nunca se queda el stream colgado: se cierra con lo que haya
+            console.error('IA chat stream:', e instanceof Error ? e.message : typeof e)
+            if (!respuesta) respuesta = mensajeError
+            try { await guardarRespuesta(respuesta) } catch { /* best-effort */ }
+            try {
+              enviar({ fin: true, respuesta, proveedor: null, truncado: false, parcial: true })
+            } catch { /* el cliente ya se habrá ido */ }
+          } finally {
+            try { controller.close() } catch { /* ya cerrado */ }
+          }
+        },
+      })
+
+      return new Response(flujo, {
+        headers: {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+          // Nginx/Vercel no deben bufferizar el stream
+          'X-Accel-Buffering': 'no',
+        },
+      })
+    }
+
+    // ---------- Respuesta completa (JSON): retrocompatible ----------
+    const generada = await pedirIA(peticion, { pagaPrimero })
+
+    const respuesta = generada?.texto || mensajeError
+
+    await guardarRespuesta(respuesta)
 
     return Response.json({
       respuesta,

@@ -1148,6 +1148,14 @@ export const eu = {
     sugerencia1: '¿Cómo calculo el IVA de una factura?',
     sugerencia2: '¿Cuándo se presenta el Modelo 303?',
     sugerencia3: '¿Qué gastos puedo deducir como autónomo?',
+    sugerencia4: 'Zein epe fiskal ditut hilabete honetan?',
+    // Foto adjunta en el chat (jpeg/png/webp/gif, gehienez 5 MB)
+    adjuntarFoto: 'Erantsi argazkia (jpeg/png/webp/gif, gehienez 5 MB)',
+    quitarFoto: 'Kendu argazkia',
+    fotoAdjunta: 'Erantsitako argazkia',
+    describeFoto: 'Deskribatu argazki hau',
+    errorImagen: 'Ez da formatu onartua (jpeg/png/webp/gif).',
+    errorImagenTamano: 'Argazkiak 5 MB baino gehiago ditu.',
   },
 
   // Factura recurrente

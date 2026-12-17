@@ -1150,6 +1150,14 @@ export const en: DeepTraducciones = {
     sugerencia1: 'How do I calculate VAT on an invoice?',
     sugerencia2: 'When is Form 303 due?',
     sugerencia3: 'What expenses can I deduct as self-employed?',
+    sugerencia4: 'What tax deadlines do I have this month?',
+    // Photo attached in the chat (jpeg/png/webp/gif, max 5 MB)
+    adjuntarFoto: 'Attach photo (jpeg/png/webp/gif, max 5 MB)',
+    quitarFoto: 'Remove photo',
+    fotoAdjunta: 'Attached photo',
+    describeFoto: 'Describe this photo',
+    errorImagen: 'Unsupported format (jpeg/png/webp/gif).',
+    errorImagenTamano: 'The photo is over 5 MB.',
   },
 
   // Recurring invoice

@@ -178,7 +178,7 @@ function cabeceras(proveedor: ProveedorIA, sesion?: string): Record<string, stri
   return base
 }
 
-function cuerpo(proveedor: ProveedorIA, p: PeticionIA): unknown {
+function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false): unknown {
   const maxTokens = p.maxTokens ?? 1500
   const ultimoUser = p.mensajes[p.mensajes.length - 1]
 
@@ -192,6 +192,7 @@ function cuerpo(proveedor: ProveedorIA, p: PeticionIA): unknown {
     return {
       model: proveedor.modelo,
       max_tokens: maxTokens,
+      ...(stream ? { stream: true } : {}),
       ...(p.sistema ? { system: p.sistema } : {}),
       messages: p.mensajes.map((m, i) =>
         i === p.mensajes.length - 1 && m.rol === 'user'
@@ -219,6 +220,7 @@ function cuerpo(proveedor: ProveedorIA, p: PeticionIA): unknown {
   return {
     model: proveedor.modelo,
     max_tokens: maxTokens,
+    ...(stream ? { stream: true } : {}),
     ...(p.sistema ? { messages: [{ role: 'system', content: p.sistema }, ...mensajes] } : { messages: mensajes }),
   }
 }
@@ -293,6 +295,180 @@ export async function pedirIA(
       return { texto, proveedor: proveedor.slot, truncado: estaTruncado(proveedor, json) }
     } catch (e) {
       // Sin red, timeout, Ollama apagado… → siguiente proveedor
+      console.error(`IA[${proveedor.slot}]: fallo`, e instanceof Error ? e.name : typeof e)
+      continue
+    }
+  }
+
+  return null
+}
+
+// ============================================================
+// STREAMING (respuesta en directo, token a token)
+// ============================================================
+
+/** Mismos formatos y límite que /api/ocr-image (consistencia en toda la app) */
+const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const TAMANO_MAXIMO_IMAGEN_BYTES = 5 * 1024 * 1024
+
+/**
+ * Extrae mime y base64 de la foto adjunta al chat validándola:
+ * solo jpeg/png/webp/gif y máximo5 MB (mismos criterios que el OCR).
+ * Devuelve null si no es una data URL válida.
+ */
+export function validarImagenChat(dataUrl: string): { mime: string; base64: string } | null {
+  const coincide = dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([\s\S]+)$/)
+  if (!coincide) return null
+  const mime = coincide[1]!
+  const base64 = coincide[2]!.replace(/\s/g, '')
+  if (!(TIPOS_IMAGEN as string[]).includes(mime)) return null
+  if (base64.length > TAMANO_MAXIMO_IMAGEN_BYTES * (4 / 3)) return null
+  if (!/^[A-Za-z0-9+/=]+$/.test(base64)) return null
+  return { mime, base64 }
+}
+
+export interface ResultadoSSE {
+  /** La respuesta se cortó por límite de tokens (stop_reason/finish_reason) */
+  truncado: boolean
+  /** ¿Ha llegado algún token? (si no, el caller puede reintentar) */
+  conTokens: boolean
+}
+
+/**
+ * Lee un stream SSE de un proveedor e invoca `onToken` con cada trozo de texto.
+ * - OpenAI-compat: `data: {"choices":[{"delta":{"content":"…"},"finish_reason":"length"}]}` y `data: [DONE]`.
+ * - Anthropic: `data: {"type":"content_block_delta","delta":{"text":"…"}}` y `message_delta.stop_reason`.
+ * Nunca lanza por datos malformados: una línea rara se ignora.
+ */
+export async function leerSSE(
+  cuerpo: ReadableStream<Uint8Array>,
+  formato: FormatoIA,
+  onToken: (token: string) => void,
+): Promise<ResultadoSSE> {
+  const lector = cuerpo.getReader()
+  const decodificador = new TextDecoder()
+  let buffer = ''
+  let truncado = false
+  let conTokens = false
+
+  const procesarLinea = (linea: string) => {
+    const recorte = linea.trim()
+    if (!recorte.startsWith('data:')) return
+    const datos = recorte.slice(5).trim()
+    if (datos === '[DONE]') return
+    let json: Record<string, unknown>
+    try {
+      json = JSON.parse(datos) as Record<string, unknown>
+    } catch {
+      return // línea incompleta o rara: se ignora
+    }
+
+    if (formato === 'openai') {
+      const choices = json.choices
+      if (!Array.isArray(choices)) return
+      const opcion = choices[0] as {
+        delta?: { content?: unknown }
+        finish_reason?: string
+      } | undefined
+      if (typeof opcion?.delta?.content === 'string' && opcion.delta.content) {
+        onToken(opcion.delta.content)
+        conTokens = true
+      }
+      if (opcion?.finish_reason === 'length') truncado = true
+      return
+    }
+
+    // Anthropic
+    if (json.type === 'content_block_delta') {
+      const delta = json.delta as { text?: unknown } | undefined
+      if (typeof delta?.text === 'string' && delta.text) {
+        onToken(delta.text)
+        conTokens = true
+      }
+    } else if (json.type === 'message_delta') {
+      const stop = (json.delta as { stop_reason?: unknown } | undefined)?.stop_reason
+      if (stop === 'max_tokens') truncado = true
+    }
+  }
+
+  try {
+    for (;;) {
+      const { done, value } = await lector.read()
+      if (done) break
+      buffer += decodificador.decode(value, { stream: true })
+      const lineas = buffer.split('\n')
+      buffer = lineas.pop() ?? '' // la última puede estar incompleta
+      for (const linea of lineas) procesarLinea(linea)
+    }
+    buffer += decodificador.decode()
+    if (buffer) procesarLinea(buffer)
+  } finally {
+    lector.releaseLock()
+  }
+
+  return { truncado, conTokens }
+}
+
+export interface ResultadoStreaming {
+  proveedor: SlotIA
+  truncado: boolean
+  /** Se cortó la conexión a mitad (el texto emitido es parcial) */
+  parcial?: boolean
+}
+
+/**
+ * Como `pedirIA` pero emitiendo cada token por `onToken` en directo.
+ * Recorre la cadena igual: un proveedor vacío se salta; si falla antes de
+ * emitir nada, pasa al siguiente. Si falla a MITAD de un stream ya emitido,
+ * NO reintenta (evitaría texto duplicado) y marca `parcial`.
+ * Devuelve null si nadie responde (nunca lanza).
+ */
+export async function pedirIACorriendo(
+  p: PeticionIA,
+  onToken: (token: string) => void,
+  opciones?: { pagaPrimero?: boolean }
+): Promise<ResultadoStreaming | null> {
+  const proveedores = cadenaIA(opciones)
+  if (proveedores.length === 0) return null
+
+  const timeout = Number(process.env.IA_TIMEOUT_MS) > 0
+    ? Number(process.env.IA_TIMEOUT_MS)
+    : TIMEOUT_POR_DEFECTO_MS
+
+  for (const proveedor of proveedores) {
+    let emitidos = 0
+    try {
+      const respuesta = await fetch(endpoint(proveedor), {
+        method: 'POST',
+        headers: cabeceras(proveedor, p.sesion),
+        body: JSON.stringify(cuerpo(proveedor, p, true)),
+        signal: AbortSignal.timeout(proveedor.timeoutMs ?? timeout),
+      })
+
+      if (!respuesta.ok) {
+        console.error(`IA[${proveedor.slot}]: HTTP ${respuesta.status}`)
+        continue
+      }
+      if (!respuesta.body) {
+        console.error(`IA[${proveedor.slot}]: sin cuerpo`)
+        continue
+      }
+
+      const leido = await leerSSE(respuesta.body, proveedor.formato, token => {
+        emitidos++
+        onToken(token)
+      })
+
+      if (!leido.conTokens) {
+        console.error(`IA[${proveedor.slot}]: stream sin tokens`)
+        continue
+      }
+      return { proveedor: proveedor.slot, truncado: leido.truncado }
+    } catch (e) {
+      if (emitidos > 0) {
+        // Ya se ha mostrado parte de esta respuesta: no se cambia de proveedor
+        return { proveedor: proveedor.slot, truncado: false, parcial: true }
+      }
       console.error(`IA[${proveedor.slot}]: fallo`, e instanceof Error ? e.name : typeof e)
       continue
     }

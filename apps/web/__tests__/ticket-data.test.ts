@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { montarDatosTicket } from '@/lib/ticket-data'
 import { parsearRespuestaIA, esLecturaPocoFiable, hayIADisponible } from '@/lib/ocr'
-import { cadenaIA, pedirIA, pagaPrimeroPermitido, pagaPrimeroSolicitado, estaTruncado } from '@/lib/ia'
+import { cadenaIA, pedirIA, pedirIACorriendo, leerSSE, pagaPrimeroPermitido, pagaPrimeroSolicitado, estaTruncado, validarImagenChat } from '@/lib/ia'
 
 const CLAVES_IA = [
   'ANTHROPIC_API_KEY', 'IA_CADENA', 'IA_TIMEOUT_MS', 'IA_PAGA_PRIMERO_CORREOS',
@@ -318,3 +318,159 @@ describe('cadenaIA / hayIADisponible — proveedor configurable', () => {
 function proveedorPrueba() {
   return { slot: 'gratis', url: 'https://x', clave: 'k', modelo: 'm', formato: 'openai' as const, timeoutMs: 1000 }
 }
+
+// ============================================================
+// STREAMING (respuesta en directo) y FOTO ADJUNTA
+// ============================================================
+
+describe('leerSSE — parseo de streams de ambos formatos', () => {
+  function streamDe(chunks: string[]): ReadableStream<Uint8Array> {
+    const enc = new TextEncoder()
+    return new ReadableStream({
+      start(controller) {
+        for (const c of chunks) controller.enqueue(enc.encode(c))
+        controller.close()
+      },
+    })
+  }
+
+  it('OpenAI: emite los deltas y detecta finish_reason=length', async () => {
+    const tokens: string[] = []
+    // Troceado a mitad de línea para ejercitar el buffer
+    const r = await leerSSE(streamDe([
+      'data: {"choices":[{"del',
+      'ta":{"content":"Hola"}}]}\n\ndata: {"choices":[{"delta":{"content":',
+      '" mundo"}}]}\n\n',
+      'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n',
+    ]), 'openai', t => tokens.push(t))
+
+    expect(tokens.join('')).toBe('Hola mundo')
+    expect(r).toEqual({ truncado: true, conTokens: true })
+  })
+
+  it('OpenAI: sin finish_reason=length no está truncado', async () => {
+    const tokens: string[] = []
+    const r = await leerSSE(streamDe([
+      'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n',
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
+      'data: [DONE]\n\n',
+    ]), 'openai', t => tokens.push(t))
+
+    expect(tokens).toEqual(['ok'])
+    expect(r).toEqual({ truncado: false, conTokens: true })
+  })
+
+  it('Anthropic: lee content_block_delta y message_delta.stop_reason', async () => {
+    const tokens: string[] = []
+    const r = await leerSSE(streamDe([
+      'event: message_start\n',
+      'data: {"type":"message_start","message":{}}\n\n',
+      'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"IVA "}}\n',
+      'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"del trimestre"}}\n',
+      'data: {"type":"message_delta","delta":{"stop_reason":"max_tokens"}}\n\n',
+    ]), 'anthropic', t => tokens.push(t))
+
+    expect(tokens.join('')).toBe('IVA del trimestre')
+    expect(r.truncado).toBe(true)
+    expect(r.conTokens).toBe(true)
+  })
+
+  it('ignora líneas raras, eventos ping y respuestas sin tokens', async () => {
+    const tokens: string[] = []
+    const r = await leerSSE(streamDe([
+      ': comentario del servidor\n',
+      'event: ping\n',
+      'data: {esto no es json\n\n',
+      'data: {"type":"ping"}\n\n',
+    ]), 'anthropic', t => tokens.push(t))
+
+    expect(tokens).toEqual([])
+    expect(r).toEqual({ truncado: false, conTokens: false })
+  })
+})
+
+describe('pedirIACorriendo — cadena con streaming', () => {
+  it('salta al siguiente proveedor si el primero falla antes de emitir', async () => {
+    fijarEntorno({
+      IA_CADENA: 'gratis,local',
+      IA_GRATIS_URL: 'https://api.groq.com/openai/v1',
+      IA_GRATIS_KEY: 'gsk_test',
+      IA_GRATIS_MODELO: 'qwen/qwen3.8-27b',
+      IA_LOCAL_URL: 'http://localhost:11434/v1',
+      IA_LOCAL_MODELO: 'qwen2.5vl:7b',
+    })
+
+    const original = globalThis.fetch
+    globalThis.fetch = (async (url: unknown) => {
+      if (String(url).includes('groq')) {
+        return { ok: false, status: 429, json: async () => ({}) } as Response
+      }
+      const cuerpo = 'data: {"choices":[{"delta":{"content":"hola"}}]}\n\n'
+        + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'
+        + 'data: [DONE]\n\n'
+      return new Response(cuerpo, {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' },
+      })
+    }) as typeof fetch
+
+    try {
+      const tokens: string[] = []
+      const r = await pedirIACorriendo(
+        { mensajes: [{ rol: 'user', contenido: 'hola' }] },
+        t => tokens.push(t),
+      )
+      expect(r).toEqual({ proveedor: 'local', truncado: false })
+      expect(tokens.join('')).toBe('hola')
+    } finally {
+      globalThis.fetch = original
+    }
+  })
+
+  it('devuelve null si nadie responde (nunca lanza)', async () => {
+    fijarEntorno({
+      IA_CADENA: 'gratis',
+      IA_GRATIS_URL: 'https://x.test/v1',
+      IA_GRATIS_KEY: 'k',
+      IA_GRATIS_MODELO: 'm',
+    })
+
+    const original = globalThis.fetch
+    globalThis.fetch = (async () => {
+      throw new Error('sin red')
+    }) as typeof fetch
+
+    try {
+      const tokens: string[] = []
+      const r = await pedirIACorriendo(
+        { mensajes: [{ rol: 'user', contenido: 'hola' }] },
+        t => tokens.push(t),
+      )
+      expect(r).toBeNull()
+      expect(tokens).toEqual([])
+    } finally {
+      globalThis.fetch = original
+    }
+  })
+})
+
+describe('validarImagenChat del chat — jpeg/png/webp/gif y5 MB', () => {
+  it('acepta data URLs válidas', () => {
+    expect(validarImagenChat('data:image/png;base64,aGVsbG8='))
+      .toEqual({ mime: 'image/png', base64: 'aGVsbG8=' })
+    expect(validarImagenChat('data:image/jpeg;base64,/9j/4AAQ')).toEqual({ mime: 'image/jpeg', base64: '/9j/4AAQ' })
+  })
+
+  it('rechaza formatos distintos de los admitidos', () => {
+    expect(validarImagenChat('data:image/bmp;base64,aGVsbG8=')).toBeNull()
+    expect(validarImagenChat('data:image/svg+xml;base64,aGVsbG8=')).toBeNull()
+    expect(validarImagenChat('https://ejemplo.com/foto.png')).toBeNull()
+    expect(validarImagenChat('hola')).toBeNull()
+  })
+
+  it('rechaza imágenes por encima de5 MB y base64 corrupto', () => {
+    const gigante = `data:image/png;base64,${'A'.repeat(5 * 1024 * 1024 * (4 / 3) + 10)}`
+    expect(validarImagenChat(gigante)).toBeNull()
+    expect(validarImagenChat('data:image/png;base64,esto no es base64!!')).toBeNull()
+  })
+})

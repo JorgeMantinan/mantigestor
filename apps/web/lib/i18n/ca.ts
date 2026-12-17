@@ -1148,6 +1148,14 @@ export const ca = {
     sugerencia1: '¿Cómo calculo el IVA de una factura?',
     sugerencia2: '¿Cuándo se presenta el Modelo 303?',
     sugerencia3: '¿Qué gastos puedo deducir como autónomo?',
+    sugerencia4: 'Quins terminis fiscals tinc aquest mes?',
+    // Foto adjunta en el chat (jpeg/png/webp/gif, màx. 5 MB)
+    adjuntarFoto: 'Adjuntar foto (jpeg/png/webp/gif, màx. 5 MB)',
+    quitarFoto: 'Treure foto',
+    fotoAdjunta: 'Foto adjunta',
+    describeFoto: 'Descriu aquesta foto',
+    errorImagen: 'Format no admès (jpeg/png/webp/gif).',
+    errorImagenTamano: 'La foto supera els 5 MB.',
   },
 
   // Factura recurrente
