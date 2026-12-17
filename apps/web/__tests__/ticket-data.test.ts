@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { montarDatosTicket } from '@/lib/ticket-data'
 import { parsearRespuestaIA, esLecturaPocoFiable, hayIADisponible } from '@/lib/ocr'
 import { cadenaIA, pedirIA, pedirIACorriendo, leerSSE, pagaPrimeroPermitido, pagaPrimeroSolicitado, estaTruncado, validarImagenChat } from '@/lib/ia'
+import { HERRAMIENTAS, esEscritura, validarArgumentos, descripcionAccion } from '@/lib/ia-herramientas'
 
 const CLAVES_IA = [
   'ANTHROPIC_API_KEY', 'IA_CADENA', 'IA_TIMEOUT_MS', 'IA_PAGA_PRIMERO_CORREOS',
@@ -472,5 +473,130 @@ describe('validarImagenChat del chat — jpeg/png/webp/gif y5 MB', () => {
     const gigante = `data:image/png;base64,${'A'.repeat(5 * 1024 * 1024 * (4 / 3) + 10)}`
     expect(validarImagenChat(gigante)).toBeNull()
     expect(validarImagenChat('data:image/png;base64,esto no es base64!!')).toBeNull()
+  })
+})
+
+// ============================================================
+// HERRAMIENTAS (function calling): consulta de datos + acciones
+// ============================================================
+
+describe('herramientas del asistente', () => {
+  it('solo las de escritura exigen confirmación', () => {
+    expect(esEscritura('crear_recordatorio')).toBe(true)
+    expect(esEscritura('marcar_factura_pagada')).toBe(true)
+    expect(esEscritura('consultar_facturas')).toBe(false)
+    expect(esEscritura('consultar_nominas')).toBe(false)
+    expect(esEscritura('consultar_movimientos_banco')).toBe(false)
+    expect(esEscritura('consultar_cuenta')).toBe(false)
+    expect(esEscritura('no-existe')).toBe(false)
+    // Catálogo:6 herramientas con JSON Schema tipado
+    expect(HERRAMIENTAS).toHaveLength(6)
+    for (const h of HERRAMIENTAS) expect(h.parametros.type).toBe('object')
+  })
+
+  it('valida y normaliza argumentos de consulta', () => {
+    expect(validarArgumentos('consultar_facturas', { tipo: 'gasto', anio: 2026, limite: 999 }))
+      .toEqual({ ok: true, args: { tipo: 'gasto', anio: 2026, limite: 50 } })
+    expect(validarArgumentos('consultar_facturas', { tipo: 'pirata' }).ok).toBe(false)
+    expect(validarArgumentos('consultar_facturas', { desde: 'ayer' }).ok).toBe(false)
+    expect(validarArgumentos('consultar_facturas', { anio: 1800 }).ok).toBe(false)
+    expect(validarArgumentos('consultar_movimientos_banco', { categoria: 'otra' }).ok).toBe(false)
+    expect(validarArgumentos('consultar_cuenta', {})).toEqual({ ok: true, args: {} })
+    expect(validarArgumentos('herramienta-fantasma', {}).ok).toBe(false)
+  })
+
+  it('valida las acciones de escritura (las que cambian datos)', () => {
+    expect(validarArgumentos('crear_recordatorio', { fecha: '2026-07-15', titulo: 'Pagar IVA' }))
+      .toEqual({ ok: true, args: { fecha: '2026-07-15', titulo: 'Pagar IVA' } })
+    expect(validarArgumentos('crear_recordatorio', { titulo: 'Sin fecha' }).ok).toBe(false)
+    expect(validarArgumentos('crear_recordatorio', { fecha: '2026-07-15' }).ok).toBe(false)
+    expect(validarArgumentos('marcar_factura_pagada', { numero: '2026/15', buscar: 'ACME' }))
+      .toEqual({ ok: true, args: { numero: '2026/15', buscar: 'ACME' } })
+    expect(validarArgumentos('marcar_factura_pagada', {}).ok).toBe(false)
+  })
+
+  describe('descripcionAccion — lo que ve el usuario en el diálogo', () => {
+    it('en español', () => {
+      expect(descripcionAccion('crear_recordatorio', { fecha: '2026-07-15', titulo: 'Pagar IVA' }))
+        .toBe('Crear el recordatorio «Pagar IVA» para el 15/07/2026')
+      expect(descripcionAccion('marcar_factura_pagada', { numero: '2026/15', buscar: 'ACME' }))
+        .toBe('Marcar la factura 2026/15 (ACME) como pagada')
+      expect(descripcionAccion('marcar_factura_pagada', { numero: '2026/15' }))
+        .toBe('Marcar la factura 2026/15 como pagada')
+    })
+    it('en el idioma de la interfaz', () => {
+      expect(descripcionAccion('marcar_factura_pagada', { numero: '2026/15' }, 'en'))
+        .toBe('Mark invoice 2026/15 as paid')
+      expect(descripcionAccion('crear_recordatorio', { fecha: '2026-07-15', titulo: 'IVA' }, 'ca'))
+        .toBe('Crear el recordatori «IVA» per al 15/07/2026')
+      expect(descripcionAccion('crear_recordatorio', { fecha: '2026-07-15', titulo: 'IVA' }, 'eu'))
+        .toBe('Sortu «IVA» oharra 15/07/2026 egunean')
+    })
+  })
+
+  it('leerSSE acumula las tool_calls troceadas por el proveedor', async () => {
+    const enc = new TextEncoder()
+    const linea = (obj: unknown) => `data: ${JSON.stringify(obj)}\n\n`
+    const flujo = new ReadableStream<Uint8Array>({
+      start(controller) {
+        // OpenAI envía el id y el nombre en el primer trozo y los argumentos partidos
+        controller.enqueue(enc.encode(linea({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_1', function: { name: 'consultar_facturas', arguments: '' } }] } }] })))
+        controller.enqueue(enc.encode(linea({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: '{"anio":' } }] } }] })))
+        controller.enqueue(enc.encode(linea({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: '2026}' } }] } }] })))
+        controller.enqueue(enc.encode('data: [DONE]\n\n'))
+        controller.close()
+      },
+    })
+
+    const tokens: string[] = []
+    const r = await leerSSE(flujo, 'openai', t => tokens.push(t))
+
+    expect(tokens).toEqual([])
+    expect(r.conTokens).toBe(false)
+    expect(r.toolCalls).toEqual([
+      { id: 'call_1', nombre: 'consultar_facturas', argumentos: '{"anio":2026}' },
+    ])
+    expect(JSON.parse(r.toolCalls![0]!.argumentos)).toEqual({ anio: 2026 })
+  })
+
+  it('si el proveedor rechaza las herramientas, se le repite sin ellas', async () => {
+    fijarEntorno({
+      IA_CADENA: 'gratis',
+      IA_GRATIS_URL: 'https://x.test/v1',
+      IA_GRATIS_KEY: 'k',
+      IA_GRATIS_MODELO: 'm',
+    })
+
+    const cuerpos: string[] = []
+    const original = globalThis.fetch
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      const cuerpo = String(init?.body ?? '')
+      cuerpos.push(cuerpo)
+      if (cuerpo.includes('"tools"')) {
+        // Muchos proveedores gratis rechazan el parámetro tools
+        return { ok: false, status: 400, json: async () => ({}) } as Response
+      }
+      return new Response(
+        'data: {"choices":[{"delta":{"content":"sin tools"}}]}\n\n'
+        + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'
+        + 'data: [DONE]\n\n',
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+      )
+    }) as typeof fetch
+
+    try {
+      const tokens: string[] = []
+      const r = await pedirIACorriendo(
+        { mensajes: [{ rol: 'user', contenido: 'hola' }], herramientas: HERRAMIENTAS },
+        t => tokens.push(t),
+      )
+      expect(cuerpos).toHaveLength(2)
+      expect(cuerpos[0]).toContain('"tools"')
+      expect(cuerpos[1]).not.toContain('"tools"')
+      expect(r).toEqual({ proveedor: 'gratis', truncado: false })
+      expect(tokens.join('')).toBe('sin tools')
+    } finally {
+      globalThis.fetch = original
+    }
   })
 })

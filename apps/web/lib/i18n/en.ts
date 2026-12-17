@@ -1191,6 +1191,11 @@ export const en: DeepTraducciones = {
     chipAlquiler2: 'How do I declare the rent?',
     chipGeneral1: 'What can I deduct?',
     chipGeneral2: 'Monthly summary',
+    // Action confirmation (#13): mark invoice paid, create reminder…
+    pideAccion: 'The assistant wants to:',
+    ejecutar: 'Run it',
+    cancelar: 'Cancel',
+    accionCancelada: 'I have cancelled the action; do not run it or ask again.',
   },
 
   // Recurring invoice

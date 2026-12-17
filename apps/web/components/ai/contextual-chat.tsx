@@ -10,7 +10,7 @@ import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor, detectarContexto, CLAVE_CONTEXTO, chipsParaRuta } from '@/lib/guia-app'
-import { enviarChat } from '@/lib/ai-chat-client'
+import { enviarChat, type AccionPendiente } from '@/lib/ai-chat-client'
 import { cn } from '@/lib/utils'
 
 interface Mensaje {
@@ -24,6 +24,8 @@ interface Mensaje {
   parcial?: boolean
   /** Foto adjunta (data URL) para mostrarla en el burbuja del usuario */
   imagen?: string
+  /** Acción de escritura pendiente de "Ejecutar" (marcar pagada, recordatorio…) */
+  accion?: AccionPendiente
 }
 
 /** Mismos formatos y límite que el servidor (jpeg/png/webp/gif,5 MB) */
@@ -126,10 +128,11 @@ export function ContextualChat() {
     lector.readAsDataURL(file)
   }, [t])
 
-  const handleSend = useCallback(async (msg?: string) => {
+  const handleSend = useCallback(async (msg?: string, confirmar?: AccionPendiente) => {
     const texto = (msg ?? input).trim()
-    if ((!texto && !imagen) || loading) return
-    const fotoAdjunta = imagen
+    if (loading) return
+    if (!confirmar && !texto && !imagen) return
+    const fotoAdjunta = confirmar ? null : imagen
     const contenido = texto || t('ai.describeFoto')
     setInput('')
     setImagen(null)
@@ -163,6 +166,10 @@ export function ContextualChat() {
         idioma,
         ...(fotoAdjunta ? { imagen: fotoAdjunta } : {}),
         pagaPrimero: pagaPrimeroActivo,
+        // Acción confirmada por el usuario → el servidor la ejecuta
+        ...(confirmar
+          ? { confirmarAccion: { herramienta: confirmar.herramienta, argumentos: confirmar.argumentos } }
+          : {}),
       }, token => actualizarUltimo(m => ({ ...m, content: m.content + token })))
 
       actualizarUltimo(() => ({
@@ -171,6 +178,8 @@ export function ContextualChat() {
         proveedor: r.proveedor,
         truncado: r.truncado,
         parcial: r.parcial,
+        // El asistente pide ejecutar una acción → botones de confirmación
+        ...(r.requiereConfirmacion && r.accion ? { accion: r.accion } : {}),
       }))
     } catch {
       // Se retira el hueco vacío y se explica el error
@@ -183,6 +192,23 @@ export function ContextualChat() {
     }
     setLoading(false)
   }, [input, loading, mensajes, contexto, pagaPrimeroActivo, pathname, idioma, imagen, t])
+
+  /** Quita los botones de confirmación de un mensaje (al decidir el usuario) */
+  const quitarAccion = useCallback((msg: Mensaje) => {
+    setMensajes(prev => prev.map(m => (m === msg ? { ...m, accion: undefined } : m)))
+  }, [])
+
+  /** "Ejecutar": reenvía la petición con la acción confirmada */
+  const ejecutarAccion = useCallback((msg: Mensaje, accion: AccionPendiente) => {
+    quitarAccion(msg)
+    void handleSend(`✅ ${accion.descripcion}`, accion)
+  }, [handleSend, quitarAccion])
+
+  /** "Cancelar": se lo dice al asistente para que no vuelva a pedirla */
+  const cancelarAccion = useCallback((msg: Mensaje) => {
+    quitarAccion(msg)
+    void handleSend(t('chat.accionCancelada'))
+  }, [handleSend, quitarAccion, t])
 
   const handleClear = useCallback(() => {
     setMensajes([])
@@ -289,7 +315,7 @@ export function ContextualChat() {
               </div>
             )}
             {mensajes
-              .filter((msg) => msg.role === 'user' || msg.content.length > 0)
+              .filter((msg) => msg.role === 'user' || msg.content.length > 0 || Boolean(msg.accion))
               .map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
@@ -325,6 +351,31 @@ export function ContextualChat() {
                     <span className="mt-1 block text-[9px] uppercase tracking-wide text-muted-foreground/70">
                       {nombreProveedor(msg.proveedor)}
                     </span>
+                  )}
+                  {msg.role === 'assistant' && msg.accion && (
+                    <div className="mt-1.5 rounded border border-border bg-background/70 p-1.5">
+                      <p className="text-[10px] font-medium">{t('chat.pideAccion')}</p>
+                      <p className="text-[10px] text-muted-foreground">{msg.accion.descripcion}</p>
+                      <div className="mt-1.5 flex gap-1">
+                        <Button
+                          size="sm"
+                          className="h-6 px-2 text-[10px]"
+                          onClick={() => ejecutarAccion(msg, msg.accion!)}
+                          disabled={loading}
+                        >
+                          {t('chat.ejecutar')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-6 px-2 text-[10px]"
+                          onClick={() => cancelarAccion(msg)}
+                          disabled={loading}
+                        >
+                          {t('chat.cancelar')}
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>

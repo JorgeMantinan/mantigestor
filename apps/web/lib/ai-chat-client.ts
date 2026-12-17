@@ -9,6 +9,15 @@
 // se emite el texto entero de una vez y el caller no nota la diferencia.
 // ============================================================
 
+export interface AccionPendiente {
+  /** Herramienta de escritura solicitada por el modelo */
+  herramienta: string
+  /** Argumentos ya validados en servidor */
+  argumentos: Record<string, unknown>
+  /** Texto legible para el diálogo de confirmación */
+  descripcion: string
+}
+
 export interface RespuestaChat {
   respuesta: string
   /** Slot que respondió (badge): 'paga' | 'cloudflare' | 'gratis' | 'local' */
@@ -17,6 +26,9 @@ export interface RespuestaChat {
   truncado: boolean
   /** Se cortó la conexión a mitad de stream */
   parcial?: boolean
+  /** El asistente pide ejecutar una acción: hay que confirmarla en la UI */
+  requiereConfirmacion?: boolean
+  accion?: AccionPendiente
 }
 
 export interface PeticionChat {
@@ -29,6 +41,8 @@ export interface PeticionChat {
   imagen?: string
   /** Usar la IA de pago la primera ("opencode #1", requiere permiso en servidor) */
   pagaPrimero?: boolean
+  /** El usuario ha confirmado una acción pendiente → el servidor la ejecuta */
+  confirmarAccion?: { herramienta: string; argumentos: Record<string, unknown> }
 }
 
 /**
@@ -94,6 +108,8 @@ export async function enviarChat(
         proveedor: typeof json.proveedor === 'string' ? json.proveedor : null,
         truncado: json.truncado === true,
         parcial: json.parcial === true,
+        requiereConfirmacion: json.requiereConfirmacion === true,
+        ...(json.accion && typeof json.accion === 'object' ? { accion: json.accion as AccionPendiente } : {}),
       }
     }
   }

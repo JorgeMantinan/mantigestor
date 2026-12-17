@@ -3,7 +3,8 @@ import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo, esSoloLectura } from '@/lib/resolve-perfil-activo'
-import { pedirIA, pedirIACorriendo, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado, validarImagenChat, type MensajeIA } from '@/lib/ia'
+import { pedirIA, pedirIACorriendo, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado, validarImagenChat, type MensajeIA, type LlamadaHerramienta, type ResultadoStreaming } from '@/lib/ia'
+import { HERRAMIENTAS, esEscritura, validarArgumentos, ejecutarHerramienta, descripcionAccion } from '@/lib/ia-herramientas'
 import { tienePlanPro } from '@/lib/suscripcion-pro'
 import { promptSistemaIA, seccionDeRuta } from '@/lib/guia-app'
 import { getCalendarioFiscal, proximosPlazos } from '@mantigestor/utils'
@@ -27,7 +28,24 @@ const ChatMessageSchema = z.object({
   stream: z.boolean().optional(),
   /** Foto adjunta (data URL base64, máx. 5 MB) para "escanea esto" desde el chat */
   imagen: z.string().max(8_000_000).optional(),
+  /**
+   * El usuario ha confirmado una acción pendiente ("Ejecutar" en la UI):
+   * el servidor la ejecuta y responde. Solo llega desde nuestros chats.
+   */
+  confirmarAccion: z.object({
+    herramienta: z.string().min(1).max(60),
+    argumentos: z.record(z.unknown()).optional(),
+  }).optional(),
 })
+
+/** Argumentos crudos de una llamada a herramienta → objeto (JSON tolerante) */
+function argsDeLlamada(llamada: LlamadaHerramienta): Record<string, unknown> {
+  try {
+    const json: unknown = JSON.parse(llamada.argumentos || '{}')
+    if (json && typeof json === 'object' && !Array.isArray(json)) return json as Record<string, unknown>
+  } catch { /* JSON roto → objeto vacío (lo dirá la validación) */ }
+  return {}
+}
 
 /**
  * Cifras reales del perfil (facturas del año, vencimientos, IVA del trimestre,
@@ -136,7 +154,7 @@ export async function POST(req: NextRequest) {
       return badRequest(parsed.error.flatten().fieldErrors)
     }
 
-    const { mensaje, contexto, ruta, idioma, stream, imagen } = parsed.data
+    const { mensaje, contexto, ruta, idioma, stream, imagen, confirmarAccion } = parsed.data
 
     // Foto adjunta: se valida aquí (mime +5 MB) y se pasa al proveedor de IA
     const imagenIA = imagen ? validarImagenChat(imagen) : null
@@ -221,16 +239,21 @@ export async function POST(req: NextRequest) {
       if (u) u.contenido = `${u.contenido}\n\n(El usuario ha adjuntado una foto a este mensaje: descríbela o responde a lo que se ve en ella)`
     }
 
+    // Las herramientas (consulta de datos y acciones) solo en streaming:
+    // la FAQ y otros llamadores siguen en JSON puro sin tocar la BD.
+    const conHerramientas = Boolean(stream)
     const peticion = {
       sistema: promptSistemaIA(contexto, {
         seccion: seccionDeRuta(ruta),
         resumen: await resumenParaElAsistente(supabase, perfilId),
         idioma,
+        herramientas: conHerramientas,
       }),
       mensajes,
       maxTokens: 2048,
       sesion: `mantigestor-chat-${perfilId}`,
       ...(imagenIA ? { imagen: imagenIA } : {}),
+      ...(conHerramientas ? { herramientas: HERRAMIENTAS } : {}),
     }
 
     const mensajeError = 'Lo siento, hubo un error al conectar con la IA. Por favor, inténtalo de nuevo más tarde.'
@@ -249,6 +272,33 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    /**
+     * Ronda FINAL (sin herramientas): el modelo ve los resultados de las
+     * consultas y responde en directo. Sin tools → no puede pedir otra.
+     */
+    const rondaFinal = (lista: MensajeIA[], porToken: (t: string) => void) =>
+      pedirIACorriendo({ ...peticion, mensajes: lista, herramientas: undefined }, porToken, { pagaPrimero })
+
+    /** Ejecuta una acción YA confirmada y devuelve los mensajes para la respuesta */
+    const ejecutarConfirmada = async (accion: NonNullable<typeof confirmarAccion>): Promise<MensajeIA[]> => {
+      const nombre = accion.herramienta
+      const validado = validarArgumentos(nombre, accion.argumentos ?? {})
+      if (!validado.ok) throw new Error(validado.error)
+      // Solo herramientas de escritura: una lectura no necesita confirmación
+      if (!esEscritura(nombre)) throw new Error('Acción no permitida')
+      const resultado = await ejecutarHerramienta(supabase, perfilId, nombre, validado.args)
+      const llamada: LlamadaHerramienta = {
+        id: `call_${crypto.randomUUID()}`,
+        nombre,
+        argumentos: JSON.stringify(validado.args),
+      }
+      return [
+        ...peticion.mensajes,
+        { rol: 'assistant', contenido: '', toolCalls: [llamada] },
+        { rol: 'tool', contenido: resultado, toolCallId: llamada.id },
+      ]
+    }
+
     // ---------- Streaming (SSE): la respuesta llega token a token ----------
     if (stream) {
       const encoder = new TextEncoder()
@@ -258,21 +308,84 @@ export async function POST(req: NextRequest) {
         async start(controller) {
           const enviar = (datos: unknown) =>
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(datos)}\n\n`))
+          const porToken = (t: string) => {
+            respuesta += t
+            enviar({ token: t })
+          }
           try {
-            const generada = await pedirIACorriendo(peticion, token => {
-              respuesta += token
-              enviar({ token })
-            }, { pagaPrimero })
+            let generada: ResultadoStreaming | null = null
+            let accion: { herramienta: string; argumentos: Record<string, unknown>; descripcion: string } | null = null
 
-            if (!generada) respuesta = mensajeError
-            await guardarRespuesta(respuesta)
-            enviar({
-              fin: true,
-              respuesta,
-              proveedor: generada?.proveedor ?? null,
-              truncado: generada?.truncado ?? false,
-              parcial: generada?.parcial ?? false,
-            })
+            if (confirmarAccion) {
+              // El usuario ha pulsado "Ejecutar": se ejecuta y se responde
+              generada = await rondaFinal(await ejecutarConfirmada(confirmarAccion), porToken)
+            } else {
+              // Ronda A: con herramientas (el proveedor puede no soportarlas)
+              const rondaA = await pedirIACorriendo(peticion, porToken, { pagaPrimero })
+              generada = rondaA
+
+              // ids estables aunque el proveedor no los envíe
+              const llamadas = (rondaA?.toolCalls ?? []).map((l, i) => ({
+                ...l,
+                id: l.id || `call_${i}`,
+              }))
+              const mensajeAsistente: MensajeIA = { rol: 'assistant', contenido: respuesta, toolCalls: llamadas }
+              const escrituras = llamadas.filter(l => esEscritura(l.nombre))
+              const lecturas = llamadas.filter(l => !esEscritura(l.nombre))
+
+              if (escrituras.length > 0) {
+                // #13: NUNCA se ejecuta sola → se pide confirmación en la UI
+                const primera = escrituras[0]!
+                const validado = validarArgumentos(primera.nombre, argsDeLlamada(primera))
+                if (validado.ok) {
+                  accion = {
+                    herramienta: primera.nombre,
+                    argumentos: validado.args,
+                    descripcion: descripcionAccion(primera.nombre, validado.args, idioma ?? 'es'),
+                  }
+                } else {
+                  // Argumentos inválidos: se lo devolvemos al modelo para que explique
+                  generada = await rondaFinal([
+                    ...peticion.mensajes,
+                    mensajeAsistente,
+                    { rol: 'tool', contenido: JSON.stringify({ ok: false, error: validado.error }), toolCallId: primera.id },
+                  ], porToken)
+                }
+              } else if (lecturas.length > 0) {
+                // #16: se consultan sus datos REALES y se le responden con ellos
+                const mensajesB: MensajeIA[] = [...peticion.mensajes, mensajeAsistente]
+                for (const llamada of lecturas) {
+                  const validado = validarArgumentos(llamada.nombre, argsDeLlamada(llamada))
+                  const salida = validado.ok
+                    ? await ejecutarHerramienta(supabase, perfilId, llamada.nombre, validado.args)
+                    : JSON.stringify({ ok: false, error: validado.error })
+                  mensajesB.push({ rol: 'tool', contenido: salida, toolCallId: llamada.id })
+                }
+                generada = await rondaFinal(mensajesB, porToken)
+              }
+            }
+
+            if (accion) {
+              // Pendiente de "Ejecutar": todavía no hay nada que guardar
+              enviar({
+                fin: true,
+                respuesta,
+                proveedor: generada?.proveedor ?? null,
+                truncado: false,
+                requiereConfirmacion: true,
+                accion,
+              })
+            } else {
+              if (!generada && !respuesta) respuesta = mensajeError
+              await guardarRespuesta(respuesta)
+              enviar({
+                fin: true,
+                respuesta,
+                proveedor: generada?.proveedor ?? null,
+                truncado: generada?.truncado ?? false,
+                parcial: generada?.parcial ?? false,
+              })
+            }
           } catch (e) {
             // Nunca se queda el stream colgado: se cierra con lo que haya
             console.error('IA chat stream:', e instanceof Error ? e.message : typeof e)
@@ -299,7 +412,16 @@ export async function POST(req: NextRequest) {
     }
 
     // ---------- Respuesta completa (JSON): retrocompatible ----------
-    const generada = await pedirIA(peticion, { pagaPrimero })
+    // Si hay una acción confirmada, se ejecuta antes de responder
+    let listaFinal = peticion.mensajes
+    if (confirmarAccion) {
+      try {
+        listaFinal = await ejecutarConfirmada(confirmarAccion)
+      } catch (e) {
+        return badRequest({ confirmarAccion: [e instanceof Error ? e.message : 'Acción no válida'] })
+      }
+    }
+    const generada = await pedirIA({ ...peticion, mensajes: listaFinal, herramientas: undefined }, { pagaPrimero })
 
     const respuesta = generada?.texto || mensajeError
 

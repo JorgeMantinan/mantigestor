@@ -1189,6 +1189,11 @@ export const eu = {
     chipAlquiler2: 'Nola adierazi alokairua?',
     chipGeneral1: 'Zer deduzitu dezaket?',
     chipGeneral2: 'Hilabeteko laburpena',
+    // Ekintzen baieztapena (#13): faktura ordaindu gisa markatu, oharra sortu…
+    pideAccion: 'Laguntzaileak hau nahi du:',
+    ejecutar: 'Exekutatu',
+    cancelar: 'Utzi',
+    accionCancelada: 'Ekintza bertan behera utzi dut; ez exekutatu eta ez eskatu berriro.',
   },
 
   // Factura recurrente

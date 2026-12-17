@@ -24,6 +24,9 @@ export type FormatoIA = 'anthropic' | 'openai'
 /** Nombre de slot: cualquier identificador (paga, cloudflare, gratis, local…) */
 export type SlotIA = string
 
+import type { HerramientaDef } from './ia-herramientas'
+export type { HerramientaDef }
+
 export interface ProveedorIA {
   slot: SlotIA
   /** URL raíz del proveedor (sin el sufijo del endpoint) */
@@ -36,8 +39,21 @@ export interface ProveedorIA {
 }
 
 export interface MensajeIA {
-  rol: 'user' | 'assistant'
+  /** 'tool' solo en la ronda de respuesta a una llamada a herramienta */
+  rol: 'user' | 'assistant' | 'tool'
   contenido: string
+  /** Llamadas a herramientas emitidas por este mensaje (formato OpenAI) */
+  toolCalls?: LlamadaHerramienta[]
+  /** id de la herramienta a la que responde este mensaje (rol 'tool') */
+  toolCallId?: string
+}
+
+/** Llamada a una herramienta pedida por el modelo (function calling) */
+export interface LlamadaHerramienta {
+  id: string
+  nombre: string
+  /** Argumentos en crudo (JSON como string); validar antes de usarlos */
+  argumentos: string
 }
 
 export interface PeticionIA {
@@ -48,6 +64,11 @@ export interface PeticionIA {
   maxTokens?: number
   /** ID de sesión estable (OpenCode lo pide para enrutar y cachear) */
   sesion?: string
+  /**
+   * Herramientas disponibles (function calling). Solo viajan a los proveedores
+   * en formato OpenAI; el formato Anthropic las ignora y responde sin ellas.
+   */
+  herramientas?: HerramientaDef[]
 }
 
 const TIMEOUT_POR_DEFECTO_MS = 45_000
@@ -180,30 +201,52 @@ function cabeceras(proveedor: ProveedorIA, sesion?: string): Record<string, stri
 
 function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false): unknown {
   const maxTokens = p.maxTokens ?? 1500
-  const ultimoUser = p.mensajes[p.mensajes.length - 1]
+  const ultimoUser = [...p.mensajes].reverse().find(m => m.rol === 'user')
 
   if (proveedor.formato === 'anthropic') {
     const content: unknown[] = []
-    if (p.imagen && ultimoUser?.rol === 'user') {
+    if (p.imagen && ultimoUser) {
       content.push({ type: 'image', source: { type: 'base64', media_type: p.imagen.mime, data: p.imagen.base64 } })
     }
     content.push({ type: 'text', text: ultimoUser?.contenido ?? '' })
+
+    // Anthropic no soporta 'tool' en este flujo: solo se piden herramientas
+    // en formato OpenAI (donde sí están todas las rutas actuales).
+    const mensajes = p.mensajes
+      .filter(m => m.rol !== 'tool')
+      .map((m, i, arr) =>
+        i === arr.length - 1 && m.rol === 'user'
+          ? { role: 'user', content }
+          : { role: m.rol, content: m.contenido }
+      )
 
     return {
       model: proveedor.modelo,
       max_tokens: maxTokens,
       ...(stream ? { stream: true } : {}),
       ...(p.sistema ? { system: p.sistema } : {}),
-      messages: p.mensajes.map((m, i) =>
-        i === p.mensajes.length - 1 && m.rol === 'user'
-          ? { role: 'user', content }
-          : { role: m.rol, content: m.contenido }
-      ),
+      messages: mensajes,
     }
   }
 
   // Compatible con OpenAI
   const mensajes = p.mensajes.map((m, i) => {
+    // Respuesta a una llamada de herramienta
+    if (m.rol === 'tool') {
+      return { role: 'tool', tool_call_id: m.toolCallId ?? '', content: m.contenido }
+    }
+    // El asistente pidiendo herramientas (function calling)
+    if (m.rol === 'assistant' && m.toolCalls?.length) {
+      return {
+        role: 'assistant',
+        content: m.contenido || null,
+        tool_calls: m.toolCalls.map(tc => ({
+          id: tc.id,
+          type: 'function',
+          function: { name: tc.nombre, arguments: tc.argumentos },
+        })),
+      }
+    }
     if (i !== p.mensajes.length - 1 || m.rol !== 'user') {
       return { role: m.rol, content: m.contenido }
     }
@@ -221,6 +264,14 @@ function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false): unknown 
     model: proveedor.modelo,
     max_tokens: maxTokens,
     ...(stream ? { stream: true } : {}),
+    ...(p.herramientas?.length
+      ? {
+          tools: p.herramientas.map(h => ({
+            type: 'function',
+            function: { name: h.nombre, description: h.descripcion, parameters: h.parametros },
+          })),
+        }
+      : {}),
     ...(p.sistema ? { messages: [{ role: 'system', content: p.sistema }, ...mensajes] } : { messages: mensajes }),
   }
 }
@@ -332,6 +383,8 @@ export interface ResultadoSSE {
   truncado: boolean
   /** ¿Ha llegado algún token? (si no, el caller puede reintentar) */
   conTokens: boolean
+  /** Herramientas pedidas por el modelo durante el stream (function calling) */
+  toolCalls?: LlamadaHerramienta[]
 }
 
 /**
@@ -350,6 +403,8 @@ export async function leerSSE(
   let buffer = ''
   let truncado = false
   let conTokens = false
+  /** Acumulador por índice: OpenAI envía los trozos de tool_calls por `index` */
+  const llamadas: LlamadaHerramienta[] = []
 
   const procesarLinea = (linea: string) => {
     const recorte = linea.trim()
@@ -367,12 +422,27 @@ export async function leerSSE(
       const choices = json.choices
       if (!Array.isArray(choices)) return
       const opcion = choices[0] as {
-        delta?: { content?: unknown }
+        delta?: { content?: unknown; tool_calls?: unknown }
         finish_reason?: string
       } | undefined
       if (typeof opcion?.delta?.content === 'string' && opcion.delta.content) {
         onToken(opcion.delta.content)
         conTokens = true
+      }
+      const trozos = opcion?.delta?.tool_calls
+      if (Array.isArray(trozos)) {
+        for (const trozo of trozos) {
+          const t = trozo as {
+            index?: number
+            id?: string
+            function?: { name?: string; arguments?: string }
+          }
+          const i = typeof t.index === 'number' ? t.index : llamadas.length
+          const acumulada = llamadas[i] ?? (llamadas[i] = { id: '', nombre: '', argumentos: '' })
+          if (typeof t.id === 'string' && t.id) acumulada.id = t.id
+          if (typeof t.function?.name === 'string' && t.function.name) acumulada.nombre = t.function.name
+          if (typeof t.function?.arguments === 'string') acumulada.argumentos += t.function.arguments
+        }
       }
       if (opcion?.finish_reason === 'length') truncado = true
       return
@@ -406,7 +476,11 @@ export async function leerSSE(
     lector.releaseLock()
   }
 
-  return { truncado, conTokens }
+  return {
+    truncado,
+    conTokens,
+    ...(llamadas.filter(l => l.nombre).length > 0 ? { toolCalls: llamadas.filter(l => l.nombre) } : {}),
+  }
 }
 
 export interface ResultadoStreaming {
@@ -414,13 +488,24 @@ export interface ResultadoStreaming {
   truncado: boolean
   /** Se cortó la conexión a mitad (el texto emitido es parcial) */
   parcial?: boolean
+  /** Herramientas pedidas por el modelo (function calling) */
+  toolCalls?: LlamadaHerramienta[]
 }
+
+type Intento =
+  | { estado: 'hecho'; res: ResultadoStreaming }
+  | { estado: 'sin-tokens' }
+  | { estado: 'fallo' }
 
 /**
  * Como `pedirIA` pero emitiendo cada token por `onToken` en directo.
  * Recorre la cadena igual: un proveedor vacío se salta; si falla antes de
  * emitir nada, pasa al siguiente. Si falla a MITAD de un stream ya emitido,
  * NO reintenta (evitaría texto duplicado) y marca `parcial`.
+ *
+ * Si se piden `herramientas` y el proveedor las rechaza (HTTP 400) o falla
+ * antes de emitir, se repite ESE MISMO proveedor sin herramientas: un
+ * proveedor sin function calling sigue sirviendo para responder.
  * Devuelve null si nadie responde (nunca lanza).
  */
 export async function pedirIACorriendo(
@@ -436,42 +521,60 @@ export async function pedirIACorriendo(
     : TIMEOUT_POR_DEFECTO_MS
 
   for (const proveedor of proveedores) {
-    let emitidos = 0
-    try {
-      const respuesta = await fetch(endpoint(proveedor), {
-        method: 'POST',
-        headers: cabeceras(proveedor, p.sesion),
-        body: JSON.stringify(cuerpo(proveedor, p, true)),
-        signal: AbortSignal.timeout(proveedor.timeoutMs ?? timeout),
-      })
+    const intentar = async (conHerramientas: boolean): Promise<Intento> => {
+      let emitidos = 0
+      const peticion: PeticionIA = conHerramientas ? p : { ...p, herramientas: undefined }
+      try {
+        const respuesta = await fetch(endpoint(proveedor), {
+          method: 'POST',
+          headers: cabeceras(proveedor, p.sesion),
+          body: JSON.stringify(cuerpo(proveedor, peticion, true)),
+          signal: AbortSignal.timeout(proveedor.timeoutMs ?? timeout),
+        })
 
-      if (!respuesta.ok) {
-        console.error(`IA[${proveedor.slot}]: HTTP ${respuesta.status}`)
-        continue
-      }
-      if (!respuesta.body) {
-        console.error(`IA[${proveedor.slot}]: sin cuerpo`)
-        continue
-      }
+        if (!respuesta.ok) {
+          console.error(`IA[${proveedor.slot}]: HTTP ${respuesta.status}`)
+          return { estado: 'fallo' }
+        }
+        if (!respuesta.body) {
+          console.error(`IA[${proveedor.slot}]: sin cuerpo`)
+          return { estado: 'fallo' }
+        }
 
-      const leido = await leerSSE(respuesta.body, proveedor.formato, token => {
-        emitidos++
-        onToken(token)
-      })
+        const leido = await leerSSE(respuesta.body, proveedor.formato, token => {
+          emitidos++
+          onToken(token)
+        })
 
-      if (!leido.conTokens) {
-        console.error(`IA[${proveedor.slot}]: stream sin tokens`)
-        continue
+        // Un modelo puede responder SOLO con tool_calls (sin texto): cuenta
+        if (!leido.conTokens && !leido.toolCalls?.length) {
+          console.error(`IA[${proveedor.slot}]: stream sin tokens`)
+          return { estado: 'sin-tokens' }
+        }
+        return {
+          estado: 'hecho',
+          res: {
+            proveedor: proveedor.slot,
+            truncado: leido.truncado,
+            ...(leido.toolCalls ? { toolCalls: leido.toolCalls } : {}),
+          },
+        }
+      } catch (e) {
+        if (emitidos > 0) {
+          // Ya se ha mostrado parte de esta respuesta: no se cambia de proveedor
+          return { estado: 'hecho', res: { proveedor: proveedor.slot, truncado: false, parcial: true } }
+        }
+        console.error(`IA[${proveedor.slot}]: fallo`, e instanceof Error ? e.name : typeof e)
+        return { estado: 'fallo' }
       }
-      return { proveedor: proveedor.slot, truncado: leido.truncado }
-    } catch (e) {
-      if (emitidos > 0) {
-        // Ya se ha mostrado parte de esta respuesta: no se cambia de proveedor
-        return { proveedor: proveedor.slot, truncado: false, parcial: true }
-      }
-      console.error(`IA[${proveedor.slot}]: fallo`, e instanceof Error ? e.name : typeof e)
-      continue
     }
+
+    let intento = await intentar(Boolean(p.herramientas?.length))
+    if (intento.estado !== 'hecho' && p.herramientas?.length) {
+      // El proveedor puede no soportar tools: se le vuelve a preguntar sin ellas
+      intento = await intentar(false)
+    }
+    if (intento.estado === 'hecho') return intento.res
   }
 
   return null

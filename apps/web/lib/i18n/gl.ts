@@ -1189,6 +1189,11 @@ export const gl = {
     chipAlquiler2: 'Como declaro o aluguer?',
     chipGeneral1: 'Que podo deducir?',
     chipGeneral2: 'Resumo do mes',
+    // Confirmación de accións (#13): marcar factura, crear recordatorio…
+    pideAccion: 'O asistente quere:',
+    ejecutar: 'Executar',
+    cancelar: 'Cancelar',
+    accionCancelada: 'Cancelou a acción; non a executen nin volvas a pedila.',
   },
 
   // Factura recurrente

@@ -1189,6 +1189,11 @@ export const es = {
     chipAlquiler2: '¿Cómo declaro el alquiler?',
     chipGeneral1: '¿Qué puedo deducir?',
     chipGeneral2: 'Resumen del mes',
+    // Confirmación de acciones (#13): marcar factura, crear recordatorio…
+    pideAccion: 'El asistente quiere:',
+    ejecutar: 'Ejecutar',
+    cancelar: 'Cancelar',
+    accionCancelada: 'He cancelado la acción; no la ejecutes ni vuelvas a pedirla.',
   },
 
   // Factura recurrente

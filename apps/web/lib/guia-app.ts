@@ -203,6 +203,8 @@ export interface ExtrasPromptIA {
   resumen?: string
   /** Idioma del usuario: es | en | ca | gl | eu */
   idioma?: string
+  /** Esta petición tiene herramientas de consulta/acción disponibles */
+  herramientas?: boolean
 }
 
 /**
@@ -226,6 +228,14 @@ export function promptSistemaIA(contexto?: string, extras?: ExtrasPromptIA): str
     ? `\nResponde siempre en ${idioma} salvo que te pidan lo contrario.\n`
     : ''
 
+  const parteHerramientas = extras?.herramientas
+    ? `\nTUS HERRAMIENTAS (datos reales, no inventes lo que puedes consultar):
+- Puedes consultar sus datos REALES con las herramientas disponibles (facturas, nóminas, movimientos de banco y cuenta). Cuando pregunte por SUS cifras, sus números o "cuánto llevo/qué tengo", consulta antes de responder: no inventes importes que puedes leer.
+- Para acciones que cambian datos (marcar una factura como pagada, crear un recordatorio) solicítalas con su herramienta: el sistema pedirá confirmación al usuario y solo se ejecuta si acepta.
+- Si el usuario CANCELA una acción, no vuelvas a solicitarla en esta conversación.
+- Si una consulta no devuelve lo que piden, dilo claramente en vez de inventar una respuesta.\n`
+    : ''
+
   return `Eres el asistente de MantiGestor, una app de gestión financiera y fiscal para autónomos y pequeñas empresas en España.
 Ayudas con dos cosas: (1) fiscalidad española (IVA, IRPF, modelos, plazos) y (2) CÓMO USAR ESTA APP.
 
@@ -238,7 +248,7 @@ REGLAS OBLIGATORIAS (más importantes que nada):
 - Responde en español, de forma directa y concisa (máximo ~120 palabras salvo que te pidan más detalle). Usa viñetas cuando haya pasos.
 - Recuerda que /ai (este chat) es Plan Pro; el resto de la app funciona con BASIC salvo que se indique lo contrario.
 - Aviso: tus respuestas son orientativas, no sustituyen a un asesor fiscal.
-${parteIdioma}
+${parteIdioma}${parteHerramientas}
 SECCIONES REALES DE LA APP:
 ${secciones}
 

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Send, Sparkles, AlertCircle, Paperclip, X } from 'lucide-react'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor } from '@/lib/guia-app'
-import { enviarChat } from '@/lib/ai-chat-client'
+import { enviarChat, type AccionPendiente } from '@/lib/ai-chat-client'
 
 interface Mensaje {
   role: 'user' | 'assistant'
@@ -23,6 +23,8 @@ interface Mensaje {
   parcial?: boolean
   /** Foto adjunta (data URL) para mostrarla en la burbuja del usuario */
   imagen?: string
+  /** Acción de escritura pendiente de "Ejecutar" */
+  accion?: AccionPendiente
 }
 
 /** Mismos formatos y límite que el servidor (jpeg/png/webp/gif,5 MB) */
@@ -74,10 +76,11 @@ export default function AiPage() {
     lector.readAsDataURL(file)
   }
 
-  const handleSend = async (msg?: string) => {
+  const handleSend = async (msg?: string, confirmar?: AccionPendiente) => {
     const texto = (msg ?? input).trim()
-    if ((!texto && !imagen) || loading) return
-    const fotoAdjunta = imagen
+    if (loading) return
+    if (!confirmar && !texto && !imagen) return
+    const fotoAdjunta = confirmar ? null : imagen
     const contenido = texto || t('ai.describeFoto')
     setInput('')
     setImagen(null)
@@ -109,6 +112,10 @@ export default function AiPage() {
         ruta: '/ai',
         idioma,
         ...(fotoAdjunta ? { imagen: fotoAdjunta } : {}),
+        // Acción confirmada por el usuario → el servidor la ejecuta
+        ...(confirmar
+          ? { confirmarAccion: { herramienta: confirmar.herramienta, argumentos: confirmar.argumentos } }
+          : {}),
       }, (token) => actualizarUltimo((m) => ({ ...m, content: m.content + token })))
 
       actualizarUltimo(() => ({
@@ -117,6 +124,8 @@ export default function AiPage() {
         proveedor: r.proveedor,
         truncado: r.truncado,
         parcial: r.parcial,
+        // El asistente pide ejecutar una acción → botones de confirmación
+        ...(r.requiereConfirmacion && r.accion ? { accion: r.accion } : {}),
       }))
     } catch {
       // Se retira el hueco vacío y se explica el error
@@ -128,6 +137,23 @@ export default function AiPage() {
       })
     }
     setLoading(false)
+  }
+
+  /** Quita los botones de confirmación de un mensaje (al decidir el usuario) */
+  const quitarAccion = (msg: Mensaje) => {
+    setMensajes(prev => prev.map(m => (m === msg ? { ...m, accion: undefined } : m)))
+  }
+
+  /** "Ejecutar": reenvía la petición con la acción confirmada */
+  const ejecutarAccion = (msg: Mensaje, accion: AccionPendiente) => {
+    quitarAccion(msg)
+    void handleSend(`✅ ${accion.descripcion}`, accion)
+  }
+
+  /** "Cancelar": se lo dice al asistente para que no vuelva a pedirla */
+  const cancelarAccion = (msg: Mensaje) => {
+    quitarAccion(msg)
+    void handleSend(t('chat.accionCancelada'))
   }
 
   // "Pensando..." solo hasta que llega el primer token
@@ -178,7 +204,7 @@ export default function AiPage() {
               </div>
             )}
             {mensajes
-              .filter((msg) => msg.role === 'user' || msg.content.length > 0)
+              .filter((msg) => msg.role === 'user' || msg.content.length > 0 || Boolean(msg.accion))
               .map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
@@ -213,6 +239,29 @@ export default function AiPage() {
                     <span className="mt-1 block text-[10px] uppercase tracking-wide text-muted-foreground/70">
                       {nombreProveedor(msg.proveedor)}
                     </span>
+                  )}
+                  {msg.role === 'assistant' && msg.accion && (
+                    <div className="mt-2 rounded border border-border bg-background/70 p-2">
+                      <p className="text-xs font-medium">{t('chat.pideAccion')}</p>
+                      <p className="text-xs text-muted-foreground">{msg.accion.descripcion}</p>
+                      <div className="mt-2 flex gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => ejecutarAccion(msg, msg.accion!)}
+                          disabled={loading}
+                        >
+                          {t('chat.ejecutar')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => cancelarAccion(msg)}
+                          disabled={loading}
+                        >
+                          {t('chat.cancelar')}
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
