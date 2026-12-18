@@ -1,12 +1,16 @@
 # MantiGestor
 
+> 🇬🇧 [English](README.en.md) · 🇪🇸 Español
+
+[![Vercel](https://img.shields.io/badge/Vercel-mantigestor-000000?logo=vercel&logoColor=white)](https://mantigestor.vercel.app)
+
 Webapp de gestión para autónomos españoles: facturas, modelos fiscales, nóminas, alquileres y documentos en una sola aplicación, con OCR de facturas por IA y cálculo automático de declaraciones. SaaS con planes BASIC (gratuito) y PRO de pago. Desplegada en producción y accesible con registro.
 
 ## Características
 
 | Área | Qué hace |
 |---|---|
-| Facturas con IA | OCR (Tesseract.js) + Claude para extraer y validar datos desde foto o PDF; facturas emitidas y recibidas |
+| Facturas con IA | OCR (Tesseract.js) + IA (cadena de proveedores, ver `lib/ia.ts`) para extraer y validar datos desde foto o PDF; facturas emitidas y recibidas |
 | Fiscalidad | Más de 40 modelos y calculadoras (303, 130, 111, 100, 347, 349, 190, 200, plusvalía municipal, etc.) con cálculo automático, guías y export PDF |
 | Recordatorios | Avisos de vencimientos fiscales y de facturas (in-app y email vía Resend), cron diario |
 | Nóminas y retenciones | Cálculo de retenciones de IRPF (plan BASIC, sin IA) |
@@ -24,7 +28,7 @@ Webapp de gestión para autónomos españoles: facturas, modelos fiscales, nómi
 | Backend | Next.js Route Handlers + Server Actions, validación con Zod |
 | Datos | PostgreSQL (Supabase) + Prisma 5 |
 | Auth | Supabase Auth (email y Google OAuth) |
-| IA | Anthropic Claude API (OCR de facturas, clasificación, chat) |
+| IA | Cadena de proveedores configurable (`IA_CADENA`, cliente único `lib/ia.ts`): slots `paga` (OpenCode Go), `gratis` (OpenRouter) y `local` (Ollama) con fallback automático; Anthropic solo retrocompatible |
 | Pagos | Stripe (+ PayPal como proveedor de suscripción) |
 | Email / Push | Resend, Web Push (VAPID) |
 | Rate limiting | In-memory (Upstash Redis opcional) |
@@ -51,14 +55,14 @@ mantigestor/
 - Node.js >= 20
 - pnpm 11
 - Proyecto Supabase (base de datos PostgreSQL)
-- Clave de API de Anthropic (Claude)
+- Credenciales de IA según `.env.example`: cadena `IA_CADENA` con los slots `paga` (OpenCode Go), `gratis` (OpenRouter) y `local` (Ollama); `ANTHROPIC_API_KEY` vale como retrocompatibilidad
 - Cuentas de Stripe y/o PayPal (opcionales; sin ellas la app muestra "Próximamente")
 
 ## Puesta en marcha
 
 ```bash
 pnpm install
-cp .env.example .env.local    # rellena Supabase, Anthropic, Stripe, etc.
+cp .env.example .env.local    # rellena Supabase, IA, Stripe, etc.
 pnpm db:push                  # sincroniza el esquema Prisma con Supabase
 pnpm dev                      # turbo dev → http://localhost:3000
 ```
@@ -101,18 +105,40 @@ Definidas en `.env.example` (copiar a `.env.local` en la raíz):
 |---|---|
 | Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 | Base de datos | `DATABASE_URL`, `DIRECT_URL` |
-| IA (Claude) | `ANTHROPIC_API_KEY` |
+| IA (cadena de proveedores) | `IA_CADENA` (orden de intento, p. ej. `paga,gratis,local`), `IA_PAGA_URL`/`IA_PAGA_KEY`/`IA_PAGA_MODELO` (OpenCode Go), `IA_GRATIS_URL`/`IA_GRATIS_KEY`/`IA_GRATIS_MODELO` (OpenRouter), `IA_LOCAL_URL`/`IA_LOCAL_MODELO` (Ollama), opcionales `IA_TIMEOUT_MS`, `IA_<SLOT>_TIMEOUT_MS`, `IA_PAGA_PRIMERO_CORREOS` y `IA_<SLOT>_FORMATO` |
+| IA (retrocompatibilidad) | `ANTHROPIC_API_KEY` (sin la cadena: se usa como slot `paga` en formato Anthropic) |
 | Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRO_PRICE_ID` |
+| Email (Resend) | `RESEND_API_KEY`, `EMAIL_FROM` ✱ |
+| Crons (Vercel) | `CRON_SECRET` ✱ |
 | Web Push (VAPID) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | App | `NEXT_PUBLIC_APP_URL` |
 | Upstash (opcional) | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
 
-Además, el código usa (no están en `.env.example`): `RESEND_API_KEY` y `EMAIL_FROM` (emails transaccionales; si falta `RESEND_API_KEY` los envíos se omiten sin romper el flujo) y `CRON_SECRET` (autenticación de los crons de Vercel).
+✱ No están en `.env.example` pero el código las usa: `RESEND_API_KEY` y `EMAIL_FROM` (emails transaccionales; si falta `RESEND_API_KEY` los envíos se omiten sin romper el flujo) y `CRON_SECRET` (autenticación de los 9 crons de Vercel, ver la sección siguiente).
+
+## Crons (Vercel)
+
+9 crons programados en `apps/web/vercel.json` (dentro del Root Directory; todos autenticados con `CRON_SECRET` via `verificarCron`):
+
+| Ruta | Horario (UTC) | Qué hace |
+|---|---|---|
+| `/api/cron/recordatorios-plazos` | `0 7 * * *` | Email de vencimientos fiscales de hoy/mañana |
+| `/api/cron/recordatorios-facturas` | `0 8 * * *` | Email por cada factura emitida que vence en los próximos 7 días |
+| `/api/cron/generar-facturas-recurrentes` | `0 6 * * *` | Genera facturas automáticas desde plantillas recurrentes |
+| `/api/cron/auto-backup` | `0 3 * * *` | Backup diario en CSV al bucket privado `backups` + notificación in-app |
+| `/api/cron/push-notifications` | `0 9 * * *` | Web Push de vencimientos del calendario fiscal a los suscritos |
+| `/api/cron/recordatorios-cobro` | `0 10 * * *` | Aviso de facturas vencidas sin cobrar (un email por cliente) |
+| `/api/cron/alertas-inteligentes` | `0 9 * * 1` | Email semanal de alertas de negocio (pendientes y vencidas, salto de IVA, ratio gastos/ingresos, inactividad) |
+| `/api/cron/generar-modelos-trimestrales` | `0 6 1 1,4,7,10 *` | Recalcula los modelos 303/111/130 del trimestre cerrado y notifica |
+| `/api/cron/backup-semanal` | `0 2 * * 0` | Backup semanal completo (JSON al bucket + adjunto por email) |
+
+Lock distribuido en BD (`cron_locks`, `lib/cron-lock.ts`) para que dos lambdas no ejecuten el mismo cron a la vez.
 
 ## Despliegue
 
 - Repositorio: `github.com/JorgeMantinan/mantigestor`
 - Vercel en producción, auto-deploy en cada push a `master`
+- **Sin CI previa**: el repo no tiene GitHub Actions (no hay badge de CI); el deploy es automático en cada push a `master` vía Vercel, sin pipeline intermedio
 - Root Directory en Vercel: `apps/web` (configurado en el Dashboard)
 - Build Command: `cd ../.. && npx turbo build --filter=web`; Output: `.next`; Install: `cd ../.. && pnpm install`
 - `vercel.json` (crons) vive en `apps/web/`, no en la raíz
