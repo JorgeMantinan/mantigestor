@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { resolvePerfilActivo, esSoloLectura } from '@/lib/resolve-perfil-activo'
+import { leerCuentasPropias } from '@/lib/cuentas-bancarias'
+import { clasificarMovimiento } from '@mantigestor/utils'
 
 const MovimientoSchema = z.object({
   fecha: z.string(),
@@ -108,18 +110,25 @@ export async function POST(req: NextRequest) {
 
     const supabase = supabaseDeReq(req)
 
-    const movimientos = parsed.data.movimientos.map((m) => ({
-      id: crypto.randomUUID(),
-      perfilId,
-      fecha: new Date(m.fecha).toISOString(),
-      concepto: m.concepto,
-      importe: Math.round(m.importe * 100),
-      saldo: Math.round(m.saldo * 100),
-      referencia: m.referencia ?? null,
-      categoria: m.categoria ?? null,
-      conciliado: false,
-      createdAt: new Date().toISOString(),
-    }))
+    // Transferencias entre cuentas propias: no deben contar como ingreso/gasto
+    const cuentas = await leerCuentasPropias(supabase, perfilId)
+
+    const movimientos = parsed.data.movimientos.map((m) => {
+      const automatica = clasificarMovimiento(m.importe, m.concepto, cuentas)
+      return {
+        id: crypto.randomUUID(),
+        perfilId,
+        fecha: new Date(m.fecha).toISOString(),
+        concepto: m.concepto,
+        importe: Math.round(m.importe * 100),
+        saldo: Math.round(m.saldo * 100),
+        referencia: m.referencia ?? null,
+        // Manda la detección automática; si no, el que traiga el cliente
+        categoria: automatica === 'transferencia' ? 'transferencia' : (m.categoria ?? automatica),
+        conciliado: false,
+        createdAt: new Date().toISOString(),
+      }
+    })
 
     const { data, error } = await supabase
       .from('movimientos_banco')

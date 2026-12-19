@@ -46,6 +46,18 @@ describe('totalesBanco', () => {
     expect(t.neto).toBe(0)
     expect(t.cantidad).toBe(0)
   })
+
+  it('excluye las transferencias entre cuentas propias (no son ingreso ni gasto)', () => {
+    const trasvase: MovimientoBancoDashboard[] = [
+      { fecha: '2022-05-01T00:00:00+00:00', importe: -100000, conciliado: false, categoria: 'transferencia' }, // saco1.000 € de una cuenta
+      { fecha: '2022-05-01T00:00:00+00:00', importe: 100000, conciliado: false, categoria: 'transferencia' },  // entran a la otra
+    ]
+    const t = totalesBanco([...abonos, ...cargos, ...trasvase])
+    expect(t.abonos).toBe(40500)   // el abono de1.000 € no cuenta
+    expect(t.cargos).toBe(33545)   // ni el cargo
+    expect(t.cantidad).toBe(4)
+    expect(t.neto).toBe(6955)
+  })
 })
 
 describe('movimientosComoConceptos', () => {
@@ -70,6 +82,16 @@ describe('movimientosComoConceptos', () => {
       conciliado: true,
     }
     expect(movimientosComoConceptos([...abonos, conciliado])).toHaveLength(2)
+  })
+
+  it('no incluye transferencias entre cuentas propias', () => {
+    const trasvase: MovimientoBancoDashboard = {
+      fecha: '2022-05-01T00:00:00+00:00',
+      importe: -100000,
+      conciliado: false,
+      categoria: 'transferencia',
+    }
+    expect(movimientosComoConceptos([...abonos, ...cargos, trasvase])).toHaveLength(4)
   })
 })
 

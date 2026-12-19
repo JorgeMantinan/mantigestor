@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Upload, FileText, TrendingUp, TrendingDown, AlertCircle, Save } from 'lucide-react'
+import { Upload, FileText, TrendingUp, TrendingDown, AlertCircle, Save, ArrowLeftRight } from 'lucide-react'
 import { toast } from 'sonner'
 import type { FormatoExtracto } from '@mantigestor/utils'
 import { useLanguage } from '@/contexts/language-context'
@@ -22,7 +22,8 @@ interface Movimiento {
   fecha: string
   concepto: string
   importe: number
-  tipo: 'ingreso' | 'gasto'
+  /** 'transferencia' = entre cuentas propias del usuario: no suma */
+  tipo: 'ingreso' | 'gasto' | 'transferencia'
   saldo: number
   referencia: string | null
 }
@@ -32,6 +33,10 @@ interface ResultadoImportacion {
   total: number
   ingresos: number
   gastos: number
+  /** Movimientos detectados como transferencias entre cuentas propias */
+  transferencias?: number
+  /** Cuentas propias declaradas en Ajustes → Cuentas bancarias */
+  cuentasPropias?: number
 }
 
 export function ImportarExtractoPageClient() {
@@ -224,7 +229,7 @@ export function ImportarExtractoPageClient() {
             ) : (
               <div className="space-y-4">
                 {/* KPIs */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-lg border p-3 text-center">
                     <p className="text-2xl font-bold">{resultado.total}</p>
                     <p className="text-xs text-muted-foreground">{t('importarExtracto.movimientos')}</p>
@@ -237,7 +242,17 @@ export function ImportarExtractoPageClient() {
                     <p className="text-2xl font-bold text-red-700 dark:text-red-300">{resultado.gastos}</p>
                     <p className="text-xs text-red-600 dark:text-red-400">{t('importarExtracto.gastos')}</p>
                   </div>
+                  <div className="rounded-lg border p-3 text-center">
+                    <p className="text-2xl font-bold text-muted-foreground">{resultado.transferencias ?? 0}</p>
+                    <p className="text-xs text-muted-foreground">{t('importarExtracto.transferencias')}</p>
+                  </div>
                 </div>
+
+                {(resultado.transferencias ?? 0) > 0 && (
+                  <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                    {t('importarExtracto.entreCuentas')}
+                  </p>
+                )}
 
                 {/* Tabla de movimientos */}
                 <div className="max-h-96 space-y-1 overflow-y-auto">
@@ -247,7 +262,9 @@ export function ImportarExtractoPageClient() {
                       className="flex items-center justify-between rounded-lg border p-2"
                     >
                       <div className="flex items-center gap-3">
-                        {m.tipo === 'ingreso' ? (
+                        {m.tipo === 'transferencia' ? (
+                          <ArrowLeftRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        ) : m.tipo === 'ingreso' ? (
                           <TrendingUp className="h-4 w-4 text-green-600" aria-hidden="true" />
                         ) : (
                           <TrendingDown className="h-4 w-4 text-red-600" aria-hidden="true" />
@@ -260,7 +277,9 @@ export function ImportarExtractoPageClient() {
                       <span className={`text-sm font-medium ${
                         m.tipo === 'ingreso'
                           ? 'text-green-700 dark:text-green-300'
-                          : 'text-red-700 dark:text-red-300'
+                          : m.tipo === 'gasto'
+                            ? 'text-red-700 dark:text-red-300'
+                            : 'text-muted-foreground'
                       }`}>
                         {m.tipo === 'ingreso' ? '+' : ''}{formatEuros(m.importe)}
                       </span>
@@ -270,7 +289,7 @@ export function ImportarExtractoPageClient() {
 
                 <Button onClick={() => void handleSave()} disabled={saving} className="w-full" variant="outline">
                   <Save className="mr-2 h-4 w-4" />
-                  {saving ? 'Guardando...' : 'Guardar en base de datos'}
+                  {saving ? t('importarExtracto.guardando') : t('importarExtracto.guardar')}
                 </Button>
               </div>
             )}

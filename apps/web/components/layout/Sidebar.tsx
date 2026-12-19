@@ -99,6 +99,7 @@ function buildMenuItems(
 
   const configuracion: MenuItem[] = [
     { label: t('nav.ajustes'), href: '/ajustes', icon: Settings },
+    { label: t('nav.cuentas'), href: '/ajustes/cuentas', icon: Landmark },
     { label: t('nav.notificaciones'), href: '/ajustes/notificaciones', icon: Bell },
     { label: t('nav.backup'), href: '/gestoria/backup', icon: Download },
     { label: t('nav.registro'), href: '/gestoria/audit-log', icon: History },

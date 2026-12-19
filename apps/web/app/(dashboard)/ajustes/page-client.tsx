@@ -5,7 +5,7 @@ import { useTheme } from 'next-themes'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { Users, Upload, Trash2, Share2, Copy, Check, PenTool } from 'lucide-react'
+import { Users, Upload, Trash2, Share2, Copy, Check, PenTool, Landmark } from 'lucide-react'
 import { FirmaCanvas } from '@/components/firma-canvas'
 import { guardarFirma, eliminarFirma, obtenerFirma, type FirmaDigital } from '@/lib/firma-digital'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
@@ -72,6 +72,21 @@ export default function AjustesPage() {
               </Button>
             </Link>
           </div>
+        </CardHeader>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>{t('ajustes.cuentasTitulo')}</CardTitle>
+            <CardDescription>{t('ajustes.cuentasDescripcion')}</CardDescription>
+          </div>
+          <Link href="/ajustes/cuentas">
+            <Button variant="outline" size="sm" className="gap-2">
+              <Landmark className="h-4 w-4" />
+              {t('ajustes.verCuentas')}
+            </Button>
+          </Link>
         </CardHeader>
       </Card>
     </div>

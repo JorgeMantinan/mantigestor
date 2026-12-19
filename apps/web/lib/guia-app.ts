@@ -45,6 +45,7 @@ export const SECCIONES_APP: SeccionApp[] = [
   { ruta: '/ai', titulo: 'Asistente IA (Plan Pro)', que: 'Este chat para consultas fiscales y de uso de la app' },
   { ruta: '/ajustes', titulo: 'Ajustes', que: 'Perfil, idioma y preferencias' },
   { ruta: '/ajustes/notificaciones', titulo: 'Notificaciones', que: 'Canales y avisos' },
+  { ruta: '/ajustes/cuentas', titulo: 'Cuentas bancarias propias', que: 'Tus IBAN para que las transferencias entre tus cuentas no cuenten como ingreso ni gasto; incluye reclasificar movimientos ya importados' },
   { ruta: '/ajustes/personas', titulo: 'Personas', que: 'Gestionar otras personas (cónyuge, madre…) y sus roles' },
   { ruta: '/gestoria/backup', titulo: 'Backup', que: 'Descargar copia de seguridad de tus datos' },
   { ruta: '/gestoria/audit-log', titulo: 'Registro de actividad', que: 'Historial de cambios' },
@@ -71,6 +72,7 @@ Aviso fiscal: sin factura, ticket o recibo justificativo, Hacienda puede denegar
   { titulo: 'Renta anual', como: '/fiscal?seccion=modelo100 o /gestoria/renta.' },
   { titulo: 'Conciliar el banco', como: '/gestoria/importar-extracto (sube el CSV) y /gestoria/conciliacion para emparejar con facturas.' },
   { titulo: 'Subir una factura/nómina en PDF', como: '/gestoria/documentos (sube el archivo); para nóminas también desde /nominas.' },
+  { titulo: 'Que las transferencias entre mis cuentas no cuenten como gasto', como: 'Declara tus IBAN en /ajustes/cuentas y pulsa «Reclasificar movimientos guardados»: los trasvases entre tus cuentas pasan a "transferencia" y no suman en el dashboard.' },
   { titulo: 'Escapar de un gasto sin factura', como: 'Se registra igual como gasto en /gestoria/facturas/nueva, pero indícale que sin justificante el riesgo de que Hacienda lo rechace es alto.' },
 ]
 

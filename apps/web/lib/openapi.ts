@@ -409,6 +409,57 @@ export const swaggerSpec = {
         responses: { 200: { description: 'Guardado' }, 400: { $ref: '#/components/responses/Invalido' }, 401: { $ref: '#/components/responses/SinSesion' } },
       },
     },
+    '/api/fiscal/cuentas-bancarias': {
+      get: {
+        tags: ['Fiscal'], summary: 'Obtener mis cuentas bancarias propias',
+        description: 'IBAN del usuario para no contar como ingreso/gasto las transferencias entre ellos.',
+        parameters: [{ $ref: '#/components/parameters/perfilActivo' }],
+        responses: { 200: { description: 'Lista de cuentas' }, 401: { $ref: '#/components/responses/SinSesion' } },
+      },
+      put: {
+        tags: ['Fiscal'], summary: 'Guardar mis cuentas bancarias propias',
+        description: 'Máximo20 cuentas. Rate limit:10/min.',
+        parameters: [{ $ref: '#/components/parameters/perfilActivo' }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['cuentas'],
+                properties: {
+                  cuentas: {
+                    type: 'array',
+                    maxItems: 20,
+                    items: {
+                      type: 'object',
+                      required: ['iban'],
+                      properties: {
+                        iban: { type: 'string', example: 'ES9121000418450200051332' },
+                        nombre: { type: 'string', example: 'Cuenta corriente' },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'Guardado' }, 400: { $ref: '#/components/responses/Invalido' }, 401: { $ref: '#/components/responses/SinSesion' } },
+      },
+    },
+    '/api/fiscal/cuentas-bancarias/reclasificar': {
+      post: {
+        tags: ['Fiscal'], summary: 'Reclasificar movimientos guardados con las cuentas propias',
+        description: 'Marca como transferencia los movimientos entre las cuentas propias del perfil y revierte los que ya no encajan. Idempotente. Rate limit:5/min.',
+        parameters: [{ $ref: '#/components/parameters/perfilActivo' }],
+        responses: {
+          200: { description: 'Devuelve reclasificadas y revertidas' },
+          400: { description: 'El perfil no tiene cuentas guardadas' },
+          401: { $ref: '#/components/responses/SinSesion' },
+        },
+      },
+    },
     '/api/fiscal/datos': {
       get: {
         tags: ['Fiscal'],

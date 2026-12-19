@@ -21,6 +21,7 @@ model Perfil {
   logoBase64      String? // logo de empresa en base64 data URL para facturas (max 500KB)
   firmaBase64     String? // firma digital en base64 JSON: {imagen, nombre, fecha, cargo}
   empresas          String? // JSON array de empresas: [{id,nombre,nif,direccion,activa}]
+  cuentasBancarias  String? // JSON array de cuentas propias: [{iban,nombre}] → las transferencias entre ellas no cuentan como ingreso/gasto
   idiomaFactura     String?  @default("es") // 'es' | 'en' — idioma de las facturas PDF
   monedaPorDefecto  String?  @default("EUR") // moneda por defecto del perfil
   // Datos personales para Declaración de la Renta (Modelo 100)

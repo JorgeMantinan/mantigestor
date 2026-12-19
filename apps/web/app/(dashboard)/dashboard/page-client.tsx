@@ -213,7 +213,7 @@ export default function DashboardPage() {
             .limit(5000),
           supabase.from('nominas').select('*').eq('perfilId', perfilId).eq('anyo', selectedYear).order('mes', { ascending: false }).limit(1000),
           supabase.from('propiedades_alquiler').select('*, gastos_alquiler(*)').eq('perfilId', perfilId).limit(500),
-          supabase.from('movimientos_banco').select('fecha, importe, conciliado').eq('perfilId', perfilId)
+          supabase.from('movimientos_banco').select('fecha, importe, conciliado, categoria').eq('perfilId', perfilId)
             .gte('fecha', `${selectedYear}-01-01`).lt('fecha', `${selectedYear + 1}-01-01`)
             .limit(5000),
         ])
@@ -280,7 +280,7 @@ export default function DashboardPage() {
               .limit(5000),
             supabase.from('nominas').select('*').eq('perfilId', perfilId).eq('anyo', selectedYear).order('mes', { ascending: false }).limit(1000),
             supabase.from('propiedades_alquiler').select('*, gastos_alquiler(*)').eq('perfilId', perfilId).limit(500),
-            supabase.from('movimientos_banco').select('fecha, importe, conciliado').eq('perfilId', perfilId)
+            supabase.from('movimientos_banco').select('fecha, importe, conciliado, categoria').eq('perfilId', perfilId)
               .gte('fecha', `${selectedYear}-01-01`).lt('fecha', `${selectedYear + 1}-01-01`)
               .limit(5000),
           ])

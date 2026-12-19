@@ -1,11 +1,36 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, badRequest, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
-import { parsearExtracto, fechaISOLocal, type FormatoExtracto } from '@mantigestor/utils'
+import { parsearExtracto, fechaISOLocal, clasificarMovimiento, type FormatoExtracto } from '@mantigestor/utils'
+import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
+import { leerCuentasPropias } from '@/lib/cuentas-bancarias'
 
 const FORMATOS_VALIDOS: FormatoExtracto[] = [
   'csv_santander', 'csv_bbva', 'csv_caixabank', 'csv_sabadell', 'csv_bankia', 'csv_abanca', 'generico'
 ]
+
+/** Cuentas propias del perfil (si no hay sesión o falla, clasifica igual que antes) */
+async function cuentasDelPerfil(req: NextRequest) {
+  try {
+    const { perfilId } = await resolvePerfilActivo(req)
+    if (!perfilId) return []
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          get: (name: string) => req.cookies.get(name)?.value,
+          set: () => {},
+          remove: () => {},
+        },
+      }
+    )
+    return await leerCuentasPropias(supabase, perfilId)
+  } catch {
+    return []
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,12 +65,14 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Clasificar cada movimiento como ingreso o gasto
+    // Clasificar cada movimiento como ingreso o gasto (o transferencia
+    // entre cuentas propias del usuario, que no suma en ningún lado)
+    const cuentas = await cuentasDelPerfil(req)
     const clasificados = movimientos.map(m => ({
       fecha: fechaISOLocal(m.fecha),
       concepto: m.concepto.trim() || 'Movimiento sin concepto',
       importe: m.importe,
-      tipo: m.importe >= 0 ? 'ingreso' as const : 'gasto' as const,
+      tipo: clasificarMovimiento(m.importe, m.concepto, cuentas),
       saldo: m.saldo,
       referencia: m.referencia,
     }))
@@ -55,6 +82,8 @@ export async function POST(req: NextRequest) {
       total: clasificados.length,
       ingresos: clasificados.filter(m => m.tipo === 'ingreso').length,
       gastos: clasificados.filter(m => m.tipo === 'gasto').length,
+      transferencias: clasificados.filter(m => m.tipo === 'transferencia').length,
+      cuentasPropias: cuentas.length,
     })
   } catch (error) {
     return serverError(error)

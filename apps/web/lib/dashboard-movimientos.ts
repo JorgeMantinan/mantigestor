@@ -11,6 +11,8 @@ export interface MovimientoBancoDashboard {
   /** céntimos, negativo = cargo (gasto) */
   importe: number
   conciliado: boolean
+  /** 'transferencia' = dinero movido entre cuentas propias: no suma */
+  categoria?: string | null
 }
 
 /** Forma mínima que consumen los gráficos ChartIngresosGastos / ChartCashflow */
@@ -56,13 +58,17 @@ export function anioDeFecha(iso: string): number {
 
 /**
  * Suma abonos y cargos de los movimientos **no conciliados** (en céntimos).
- * Los conciliados se excluyen: su factura ya está contabilizada aparte.
+ * Se excluyen:
+ * - los conciliados: su factura ya está contabilizada aparte.
+ * - las transferencias entre cuentas propias: es el mismo dinero moviéndose,
+ *   no un ingreso ni un gasto (ver lib/cuentas-bancarias.ts).
  */
 export function totalesBanco(movimientos: MovimientoBancoDashboard[]): TotalesBanco {
   const totales = { ...TOTALES_BANCO_VACIOS }
 
   for (const m of movimientos) {
     if (m.conciliado) continue
+    if (m.categoria === 'transferencia') continue
     if (m.importe >= 0) {
       totales.abonos += m.importe
       totales.cantidadAbonos += 1
@@ -79,11 +85,12 @@ export function totalesBanco(movimientos: MovimientoBancoDashboard[]): TotalesBa
 
 /**
  * Convierte movimientos de banco en "conceptos" de gráfico (ingresos/gastos
- * por fecha de emisión), excluyendo los conciliados para no duplicar cifras.
+ * por fecha de emisión), excluyendo los conciliados (para no duplicar cifras)
+ * y las transferencias entre cuentas propias (no son ingreso ni gasto).
  */
 export function movimientosComoConceptos(movimientos: MovimientoBancoDashboard[]): ConceptoGrafico[] {
   return movimientos
-    .filter(m => !m.conciliado)
+    .filter(m => !m.conciliado && m.categoria !== 'transferencia')
     .map(m => ({
       tipo: m.importe >= 0 ? ('ingreso' as const) : ('gasto' as const),
       total: Math.abs(m.importe),

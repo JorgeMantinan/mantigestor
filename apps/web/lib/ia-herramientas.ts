@@ -337,7 +337,7 @@ export async function ejecutarHerramienta(
       }
 
       case 'consultar_movimientos_banco': {
-        let q = supabase.from('movimientosBanco').select('id, fecha, concepto, importe, categoria, conciliado').eq('perfilId', perfilId)
+        let q = supabase.from('movimientos_banco').select('id, fecha, concepto, importe, categoria, conciliado').eq('perfilId', perfilId)
         if (typeof args.desde === 'string') q = q.gte('fecha', args.desde)
         if (typeof args.hasta === 'string') q = q.lte('fecha', args.hasta)
         if (typeof args.categoria === 'string') q = q.eq('categoria', args.categoria)
