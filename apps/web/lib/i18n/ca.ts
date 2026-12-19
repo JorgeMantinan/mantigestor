@@ -1217,6 +1217,8 @@ export const ca = {
     dictar: 'Dictar missatge',
     dejarDeDictar: 'Deixar de dictar',
     errorDictado: 'No s\'ha pogut dictar: permet el micròfon o prova amb Chrome o Edge.',
+    temaClaro: 'Canviar a tema clar',
+    temaOscuro: 'Canviar a tema fosc',
   },
 
   // Comptes bancàries pròpies (les transferències entre elles no compten)
@@ -1277,6 +1279,9 @@ export const ca = {
     metricas7dDetalle: 'Crides dels darrers7 dies (històric persistent: sobreviu a desplegaments)',
     sinMetricas7d: 'Sense mètriques en els darrers7 dies.',
     instancia: 'Instància actual',
+    probar: 'Provar cadena',
+    probando: 'Provant...',
+    pruebaResultado: 'Correctes {ok} de {total} · mitjana {media} ms · mín {min} · màx {max}',
     sinMetricas: 'Encara no hi ha mètriques en aquesta instància.',
     slot: 'Slot',
     llamadas: 'Crides',

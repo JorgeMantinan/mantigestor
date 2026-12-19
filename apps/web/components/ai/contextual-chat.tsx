@@ -5,7 +5,8 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2, Paperclip, ThumbsUp, ThumbsDown, Check, Download, Mic } from 'lucide-react'
+import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2, Paperclip, ThumbsUp, ThumbsDown, Check, Download, Mic, Sun, Moon } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
@@ -62,6 +63,7 @@ const CLAVE_PAGA_PRIMERO = 'mantigestor_opencode_primero'
 export function ContextualChat() {
   const pathname = usePathname()
   const { t, idioma } = useLanguage()
+  const { setTheme, resolvedTheme } = useTheme()
   const contexto = useMemo(() => detectarContexto(pathname), [pathname])
   const [abierto, setAbierto] = useState(false)
   const [minimizado, setMinimizado] = useState(false)
@@ -353,6 +355,19 @@ export function ContextualChat() {
           </Badge>
         </div>
         <div className="flex items-center gap-1">
+          {/* Tema claro/oscuro del chat (#p): alterna el tema global */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+            aria-label={resolvedTheme === 'dark' ? t('chat.temaClaro') : t('chat.temaOscuro')}
+            title={resolvedTheme === 'dark' ? t('chat.temaClaro') : t('chat.temaOscuro')}
+          >
+            {resolvedTheme === 'dark'
+              ? <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+              : <Moon className="h-3.5 w-3.5" aria-hidden="true" />}
+          </Button>
           {pagaPrimeroDisponible && (
             <Button
               variant={pagaPrimeroActivo ? 'default' : 'ghost'}

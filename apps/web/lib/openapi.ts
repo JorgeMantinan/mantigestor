@@ -812,8 +812,17 @@ export const swaggerSpec = {
     // ── IA ────────────────────────────────────────────────────────────────
     '/api/ia/estado': {
       get: {
-        tags: ['IA'], summary: '¿Puede este usuario usar el botón "opencode #1"?', description: 'Rate limit: 30/min. Devuelve solo un booleano: los correos autorizados viven en env (IA_PAGA_PRIMERO_CORREOS) y no se exponen.',
-        responses: { 200: { description: '{ pagaPrimeroDisponible: boolean }' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+        tags: ['IA'], summary: 'Estado de la IA (booleano + datos solo admin)', description: 'Rate limit:30/min. Devuelve pagaPrimeroDisponible + admin para cualquier usuario; SOLO admin (ADMIN_CORREOS) recibe además uso, feedback, metricas, metricasHistorico (?dias=7|30|90), cadena y valoraciones.',
+        parameters: [{ name: 'dias', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 90 }, description: 'Rango del histórico de métricas (solo admin)' }],
+        responses: { 200: { description: '{ pagaPrimeroDisponible, admin, …solo admin }' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+    },
+    '/api/ia/probar': {
+      post: {
+        tags: ['IA'], summary: 'Test de latencia de la cadena (solo admin)',
+        description: 'Dispara1-5 llamadas reales de10 tokens contra la cadena y devuelve tiempos por intento y resumen (media/mín/máx). Rate limit:2/min.',
+        requestBody: { required: false, content: { 'application/json': { schema: { type: 'object', properties: { pruebas: { type: 'integer', minimum: 1, maximum: 5 } } } } } },
+        responses: { 200: { description: '{ resultados[], resumen }' }, 401: { $ref: '#/components/responses/SinSesion' }, 403: { description: 'Solo administradores' }, 429: { description: 'Máx2/min' } },
       },
     },
     // ── Notificaciones / push ─────────────────────────────────────────────
@@ -941,6 +950,7 @@ export const swaggerSpec = {
     '/api/cron/purgar-chat': { get: { tags: ['Crons'], summary: 'Purga el historial de chat antiguo (04:00, RGPD)', description: 'Borra las conversaciones anteriores a CHAT_HISTORIAL_DIAS (por defecto90 días) y las memorias más antiguas que ese corte.', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Mensajes y memorias borrados' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/resumen-semanal': { get: { tags: ['Crons'], summary: 'Resumen semanal por email (lunes06:30)', description: 'Facturas de los últimos7 días, próximos vencimientos y plazos fiscales. Respeta preferencias de notificación, omite emails de prueba y no envía perfiles sin nada que contar.', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Enviados / omitidos' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/iva-umbral': { get: { tags: ['Crons'], summary: 'Aviso de umbral de IVA (07:45)', description: 'Calcula el IVA neto del trimestre de cada perfil y avisa (notificación in-app + email opcional) una sola vez por trimestre cuando supera IVA_AVISO_EUR (por defecto500 €).', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Avisos / emails enviados' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
+    '/api/cron/ia-aprendizaje': { get: { tags: ['Crons'], summary: 'El asistente analiza sus 👍/👎 (lunes05:30)', description: 'Analiza las valoraciones de los últimos30 días (mínimo3) y guarda un informe de mejora en ia_aprendizajes; el chat lo inyecta en su prompt. Conserva las últimas10.', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Informe guardado o motivo por el que no procede' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/backup-semanal': { get: { tags: ['Crons'], summary: 'Backup semanal con email (dom02:00)', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Backups + emails' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/generar-facturas-recurrentes': { get: { tags: ['Crons'], summary: 'Generar facturas de las plantillas recurrentes', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Facturas generadas' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/generar-modelos-trimestrales': { get: { tags: ['Crons'], summary: 'Regenerar modelos del trimestre cerrado', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Modelos regenerados' }, 401: { description: 'CRON_SECRET incorrecto' } } } },

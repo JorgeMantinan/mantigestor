@@ -1219,6 +1219,8 @@ export const en: DeepTraducciones = {
     dictar: 'Dictate a message',
     dejarDeDictar: 'Stop dictating',
     errorDictado: 'Dictation failed: allow microphone access or try Chrome/Edge.',
+    temaClaro: 'Switch to light theme',
+    temaOscuro: 'Switch to dark theme',
   },
 
   // Own bank accounts (transfers between them are not income/expenses)
@@ -1279,6 +1281,9 @@ export const en: DeepTraducciones = {
     metricas7dDetalle: 'Calls over the last7 days (persisted history: survives deploys)',
     sinMetricas7d: 'No metrics in the last7 days.',
     instancia: 'Current instance',
+    probar: 'Test chain',
+    probando: 'Testing...',
+    pruebaResultado: '{ok} of {total} ok · avg {media} ms · min {min} · max {max}',
     sinMetricas: 'No metrics on this instance yet.',
     slot: 'Slot',
     llamadas: 'Calls',

@@ -1217,6 +1217,8 @@ export const gl = {
     dictar: 'Dictar mensaxe',
     dejarDeDictar: 'Deixar de dictar',
     errorDictado: 'Non se puido dictar: permite o micrófono ou proba con Chrome ou Edge.',
+    temaClaro: 'Cambiar a tema claro',
+    temaOscuro: 'Cambiar a tema escuro',
   },
 
   // Contas bancarias propias (as transferencias entre elas non contan)
@@ -1277,6 +1279,9 @@ export const gl = {
     metricas7dDetalle: 'Chamadas dos últimos7 días (histórico persistido: sobrevive a despregues)',
     sinMetricas7d: 'Sen métricas nos últimos7 días.',
     instancia: 'Instancia actual',
+    probar: 'Probar cadea',
+    probando: 'Probando...',
+    pruebaResultado: 'Correctas {ok} de {total} · media {media} ms · mín {min} · máx {max}',
     sinMetricas: 'Aínda non hai métricas nesta instancia.',
     slot: 'Slot',
     llamadas: 'Chamadas',

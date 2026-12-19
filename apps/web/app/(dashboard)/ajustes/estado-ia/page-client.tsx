@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Activity, ShieldAlert, RefreshCw, ThumbsUp, ThumbsDown, ArrowLeft, Download } from 'lucide-react'
+import { Activity, ShieldAlert, RefreshCw, ThumbsUp, ThumbsDown, ArrowLeft, Download, Zap } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
 import { descargarCsv } from '@/lib/descargar-csv'
 import { cn } from '@/lib/utils'
@@ -71,6 +71,8 @@ export function EstadoIAPageClient() {
   const [dias, setDias] = useState(7)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [probando, setProbando] = useState(false)
+  const [prueba, setPrueba] = useState<{ resultados: { ok: boolean; ms: number; proveedor: string | null; error?: string }[]; resumen: { pruebas: number; exitosas: number; fallos: number; msMin: number; msMax: number; msMedio: number } } | null>(null)
 
   const cargar = useCallback(async (rango: number) => {
     setCargando(true)
@@ -85,6 +87,29 @@ export function EstadoIAPageClient() {
       setCargando(false)
     }
   }, [t])
+
+  /** Test de latencia real de la cadena (#r):1-5 llamadas de10 tokens */
+  const probarCadena = async () => {
+    setProbando(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/ia/probar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pruebas: 3 }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) {
+        setError(data?.error ? String(data.error) : t('estadoIA.errorCargar'))
+        return
+      }
+      setPrueba(data as { resultados: NonNullable<typeof prueba>['resultados']; resumen: NonNullable<typeof prueba>['resumen'] })
+    } catch {
+      setError(t('estadoIA.errorCargar'))
+    } finally {
+      setProbando(false)
+    }
+  }
 
   useEffect(() => { void cargar(dias) }, [cargar, dias])
 
@@ -171,8 +196,36 @@ export function EstadoIAPageClient() {
             <RefreshCw className={cn('h-4 w-4', cargando && 'animate-spin')} aria-hidden="true" />
             {t('estadoIA.refrescar')}
           </Button>
+          <Button variant="outline" onClick={() => void probarCadena()} disabled={probando} className="gap-2">
+            <Zap className={cn('h-4 w-4', probando && 'animate-pulse')} aria-hidden="true" />
+            {probando ? t('estadoIA.probando') : t('estadoIA.probar')}
+          </Button>
         </div>
       </div>
+
+      {/* Resultado del test de latencia (#r) */}
+      {prueba && (
+        <Card>
+          <CardContent className="pt-6 text-sm">
+            <p className="font-medium">
+              {t('estadoIA.pruebaResultado')
+                .replace('{ok}', String(prueba.resumen.exitosas))
+                .replace('{total}', String(prueba.resumen.pruebas))
+                .replace('{media}', String(prueba.resumen.msMedio))
+                .replace('{min}', String(prueba.resumen.msMin))
+                .replace('{max}', String(prueba.resumen.msMax))}
+            </p>
+            <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
+              {prueba.resultados.map((r, i) => (
+                <li key={i}>
+                  {i + 1}. {r.ok ? t('estadoIA.ok') : t('estadoIA.fallo')} · {r.ms} ms
+                  {r.proveedor ? ` · ${r.proveedor}` : r.error ? ` · ${r.error}` : ''}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 

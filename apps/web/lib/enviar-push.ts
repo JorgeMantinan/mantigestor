@@ -80,7 +80,8 @@ export async function notificarVencimientosProximos(
         (new Date(f.fechaVencimiento).getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24)
       ),
     }))
-    .filter(f => f.diffDias >= 0 && f.diffDias <= 7)
+    // -30: incluye también las VENCIDAS (antes solo las futuras)
+    .filter(f => f.diffDias >= -30 && f.diffDias <= 7)
 
   if (vencimientos.length === 0) {
     return { pushEnviados: 0, pushFallidos: 0 }
@@ -119,12 +120,16 @@ export async function notificarVencimientosProximos(
           currency: 'EUR',
         }).format(f.total / 100)
         const cuando =
-          f.diffDias === 0
-            ? 'hoy'
-            : f.diffDias === 1
-              ? 'mañana'
-              : `en ${f.diffDias} días`
-        const titulo = `Factura ${f.numero} vence ${cuando}`
+          f.diffDias < 0
+            ? `está VENCIDA desde hace${Math.abs(f.diffDias)} días`
+            : f.diffDias === 0
+              ? 'vence hoy'
+              : f.diffDias === 1
+                ? 'vence mañana'
+                : `vence en ${f.diffDias} días`
+        const titulo = f.diffDias < 0
+          ? `Factura ${f.numero} ${cuando}`
+          : `Factura ${f.numero} ${cuando}`
         const cuerpo = `${f.emisorReceptor} — ${totalFmt}`
 
         for (const sub of suscripciones) {

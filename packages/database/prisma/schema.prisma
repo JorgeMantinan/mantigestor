@@ -986,6 +986,17 @@ model ChatHistorial {
   @@map("chat_historial")
 }
 
+// Análisis semanal de las valoraciones 👍/👎 del asistente (#o: el asistente
+// aprende de sus fallos). Sin relación con perfiles: es conocimiento interno.
+model IaAprendizaje {
+  id        String   @id @default(cuid())
+  contenido String
+  creadoEn  DateTime @default(now())
+
+  @@index([creadoEn])
+  @@map("ia_aprendizajes")
+}
+
 // Métricas de la cadena de IA (#a: histórico persistente, solo admin).
 // Sin relación con perfiles: es diagnóstico de plataforma, no de usuario.
 model IaMetrica {

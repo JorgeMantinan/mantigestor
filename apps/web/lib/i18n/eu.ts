@@ -1217,6 +1217,8 @@ export const eu = {
     dictar: 'Mezua dikatu',
     dejarDeDictar: 'Dikatzea gelditu',
     errorDictado: 'Ezin izan da dikatu: baimena eman mikrofonoa edo saiatu Chrome edo Edge.',
+    temaClaro: 'Argira aldatu',
+    temaOscuro: 'Ilunera aldatu',
   },
 
   // Zure banku-kontu propioak (arteko transferentziak ez dira sarrera/gasto)
@@ -1277,6 +1279,9 @@ export const eu = {
     metricas7dDetalle: 'Azken7 egunetako deiak (historia iraunkorra: hedapenetatik bizirik)',
     sinMetricas7d: 'Ez dago metrikarik azken7 egunetan.',
     instancia: 'Uneko instantzia',
+    probar: 'Katea probatu',
+    probando: 'Probatzen...',
+    pruebaResultado: 'Zuzenak {ok}/{total} · batezbesteko {media} ms · min {min} · max {max}',
     sinMetricas: 'Oraindik ez dago metrikarik instantzia honetan.',
     slot: 'Slot-a',
     llamadas: 'Deiak',

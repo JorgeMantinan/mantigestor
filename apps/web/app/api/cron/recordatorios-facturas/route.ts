@@ -24,11 +24,31 @@ interface _Perfil {
 interface FacturaVencimiento {
   id: string
   perfilId: string
+  /** 'ingreso' (te deben) o 'gasto' (debes) */
+  tipo: string
   numero: string
   emisorReceptor: string
   total: number
   fechaVencimiento: string
   diffDias: number
+}
+
+/**
+ * Texto compartido entre la notificación in-app y el email.
+ * Cubre las3 situaciones: vencida (diffDias<0), hoy y futuro.
+ */
+function etiquetaVencimiento(f: FacturaVencimiento): string {
+  const importe = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(f.total / 100)
+  const fecha = new Date(f.fechaVencimiento).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
+  const cuando = f.diffDias < 0
+    ? `VENCIDA hace${Math.abs(f.diffDias)} días`
+    : f.diffDias === 0
+      ? 'vence HOY'
+      : f.diffDias === 1
+        ? 'vence MAÑANA'
+        : `vence en${f.diffDias} días`
+  const concepto = f.tipo === 'gasto' ? 'Gasto' : 'Factura'
+  return `${concepto} ${f.numero} — ${f.emisorReceptor} — ${importe} — ${cuando} (${fecha})`
 }
 
 export async function GET(req: NextRequest) {
@@ -38,13 +58,12 @@ export async function GET(req: NextRequest) {
 
   const supabase = createAdminClient()
   const hoy = new Date()
-  const en7Dias = new Date(hoy)
-  en7Dias.setDate(en7Dias.getDate() + 7)
 
   const { data: facturas } = await supabase
     .from('facturas')
-    .select('id, perfilId, numero, emisorReceptor, total, fechaVencimiento')
-    .eq('tipo', 'ingreso')
+    .select('id, perfilId, tipo, numero, emisorReceptor, total, fechaVencimiento')
+    // También los GASTOS (lo que debes pagar): antes solo se avisaba de cobros
+    .in('tipo', ['ingreso', 'gasto'])
     .eq('estado', 'pendiente')
     .not('fechaVencimiento', 'is', null)
 
@@ -57,7 +76,8 @@ export async function GET(req: NextRequest) {
       ...f,
       diffDias: Math.ceil((new Date(f.fechaVencimiento).getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24)),
     }))
-    .filter(f => f.diffDias >= 0 && f.diffDias <= 7)
+    // -30: también las VENCIDAS (hasta30 días de retraso), antes se ignoraban
+    .filter(f => f.diffDias >= -30 && f.diffDias <= 7)
     .sort((a, b) => a.diffDias - b.diffDias)
 
   if (pendientes.length === 0) {
@@ -74,6 +94,8 @@ export async function GET(req: NextRequest) {
 
   let notified = 0
   let emails = 0
+  /** Facturas avisadas en esta ejecución → las que también reciben push */
+  const notificadasAhora: FacturaVencimiento[] = []
 
   // Concurrencia acotada (antes:3 round-trips secuenciales por perfil)
   await mapConcurrente(Array.from(porPerfil), 5, async ([perfilId, facturasPerfil]) => {
@@ -86,24 +108,35 @@ export async function GET(req: NextRequest) {
 
       if (!perfil?.email) return
 
-      // Verificar si ya se notificó alguna de estas facturas hoy
+      // Dedup por FACTURA y ESTADO. La versión anterior guardaba solo el uuid
+      // (el usuario veía un identificador en el dropdown): ahora el contenido
+      // es texto legible y la clave de "ya avisada" es el número de factura
+      // (+ si ya se avisó como vencida, para volver a avisar al entrar en mora).
       const { data: yaNotificadas } = await supabase
         .from('notificaciones')
         .select('contenido')
         .eq('perfilId', perfilId)
         .eq('tipo', 'factura_vencimiento')
 
-      const yaSet = new Set((yaNotificadas ?? []).map(n => n.contenido))
-      const nuevas = facturasPerfil.filter(f => !yaSet.has(f.id))
+      const contenidos = (yaNotificadas ?? []).map(n => String(n.contenido))
+      const yaAvisada = (f: FacturaVencimiento) => contenidos.some(c => {
+        if (c === f.id) return true // legacy: se guardaba solo el uuid
+        if (!c.includes(`${f.numero} —`)) return false
+        // ¿ya se avisó en el mismo estado (vencida o por vencer)?
+        return f.diffDias < 0 ? c.includes('VENCIDA') : !c.includes('VENCIDA')
+      })
+
+      const nuevas = facturasPerfil.filter(f => !yaAvisada(f))
+      for (const f of nuevas) notificadasAhora.push(f)
 
       if (nuevas.length === 0) return
 
-      // Crear notificaciones in-app
+      // Crear notificaciones in-app (texto legible, no uuid)
       const notifInserts = nuevas.map(f => ({
         id: crypto.randomUUID(),
         perfilId,
         tipo: 'factura_vencimiento',
-        contenido: f.id,
+        contenido: etiquetaVencimiento(f),
       }))
       await supabase.from('notificaciones').insert(notifInserts)
       notified += notifInserts.length
@@ -121,17 +154,21 @@ export async function GET(req: NextRequest) {
     }
   })
 
-  // Enviar push notifications a todos los perfiles con suscripciones activas
-  const pushResult = await notificarVencimientosProximos(pendientes, supabase)
+  // Push: lo avisado ahora + lo que vence HOY o MAÑANA (para que el aviso
+  // salte aunque la factura ya se hubiese notificado hace días). Antes se
+  // spameaba a diario durante toda la ventana de7 días.
+  const idsNuevas = new Set(notificadasAhora.map(f => f.id))
+  const paraPush = [
+    ...notificadasAhora,
+    ...pendientes.filter(f => f.diffDias <= 1 && !idsNuevas.has(f.id)),
+  ]
+  const pushResult = await notificarVencimientosProximos(paraPush, supabase)
 
   return NextResponse.json({ notified, emails, pushEnviados: pushResult.pushEnviados, pushFallidos: pushResult.pushFallidos })
 }
 
 function formatearFactura(f: FacturaVencimiento): string {
-  const fecha = new Date(f.fechaVencimiento).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
-  const total = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(f.total / 100)
-  const cuando = f.diffDias === 0 ? 'HOY' : f.diffDias === 1 ? 'MAÑANA' : `en ${f.diffDias} días`
-  return `<li><strong>${escapeHtml(String(f.numero))}</strong> — ${escapeHtml(String(f.emisorReceptor))} (${total}) vence ${cuando} (${fecha})</li>`
+  return `<li>${escapeHtml(etiquetaVencimiento(f))}</li>`
 }
 
 async function enviarEmailFacturas(

@@ -221,6 +221,28 @@ async function prepararMemoria(
   return { memoria, pendiente }
 }
 
+/**
+ * Última conclusión del análisis semanal de valoraciones (#o), si es reciente
+ * (≤60 días). Solo lectura: la tabla tiene policy de SELECT para sesión.
+ * Cualquier fallo → cadena vacía (el prompt sigue funcionando igual).
+ */
+async function ultimoAprendizaje(supabase: SupabaseClient): Promise<string> {
+  try {
+    const { data, error } = await supabase
+      .from('ia_aprendizajes')
+      .select('contenido, creadoEn')
+      .order('creadoEn', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (error || !data?.contenido) return ''
+    const dias = (Date.now() - Date.parse(String(data.creadoEn))) / 86_400_000
+    if (!Number.isFinite(dias) || dias > 60) return ''
+    return String(data.contenido).slice(0, 3000)
+  } catch {
+    return ''
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { success } = await rateLimitByIp(req, { maxRequests: 10, windowMs: 60 * 1000 })
@@ -354,11 +376,12 @@ export async function POST(req: NextRequest) {
     const conHerramientas = Boolean(stream)
 
     // Resumen de cifras + situaciones abiertas para proponer (#k), en paralelo
-    const [resumenDatos, oportunidades] = await Promise.all([
+    const [resumenDatos, oportunidades, aprendizaje] = await Promise.all([
       resumenParaElAsistente(supabase, perfilId),
       conHerramientas
         ? detectarOportunidades(supabase, perfilId).then(redactarOportunidades)
         : Promise.resolve(''),
+      conHerramientas ? ultimoAprendizaje(supabase) : Promise.resolve(''),
     ])
 
     const peticion = {
@@ -372,6 +395,8 @@ export async function POST(req: NextRequest) {
         normativa: resumenNormativa(),
         // #K: movimientos sin conciliar, facturas vencidas, cobros de la semana
         oportunidades,
+        // #O: conclusiones del análisis semanal de sus 👍/👎
+        aprendizaje,
       }),
       mensajes,
       maxTokens: 2048,

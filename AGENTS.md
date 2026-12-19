@@ -83,7 +83,7 @@
 
 ### API Routes
 - `try/catch` alrededor de TODO el handler, nunca exceptions sin capturar
-- Rate limiting en46/63 rutas (30/min default, 10/min AI chat, 20/min feedback IA y vencimientos, 5/min Stripe y borrar chat e historial, 3/min demo); sin rate limit: 12 crons (`CRON_SECRET`) y `stripe/webhook` (firma)
+- Rate limiting en49/65 rutas (30/min default, 10/min AI chat, 2/min probar cadena, 20/min feedback IA y vencimientos, 5/min Stripe y borrar chat e historial, 3/min demo); sin rate limit: 13 crons (`CRON_SECRET`), `stripe/webhook` (firma) y las2 rutas `facturas/[id]`
 - Auth check (`getAuthenticatedUser`) antes de procesar cualquier dato
 - **NUNCA** confiar en `perfilId` del body — usar `user.id` de la sesión
 - Validar input con Zod antes de tocar la BD
@@ -147,6 +147,8 @@
 - **Propuestas proactivas**: `lib/ia-oportunidades.ts` detecta movimientos sin conciliar, facturas vencidas y facturas por vencer esta semana → `redactarOportunidades()` se inyecta en el prompt (`extras.oportunidades`) con orden de **proponer** la acción (nunca ejecutarla sin confirmación).
 - **Reanudar el chat**: `GET /api/ai/historial` (últimos50 mensajes en orden cronológico) + botón **"Cargar historial"** en `/ai` (aparece solo con la lista vacía; añade por delante lo que no esté en pantalla).
 - **Dictado por voz** (los2 chats): `useSpeechRecognition({ lang })` con `IDIOMAS_VOZ` (es/en/ca/gl/eu); botón de micro que se convierte en punto rojo pulsante mientras escucha; solo se pinta si `soportado` (no hay en Firefox).
+- **Test de latencia de la cadena**: `POST /api/ia/probar` (SOLO admin,2/min) dispara1-5 llamadas reales de10 tokens y devuelve tiempos por intento + resumen (media/mín/máx); el botón **"Probar cadena"** del panel los pinta. Sirve para decidir si cambiar `IA_CADENA` con datos.
+- **Tema del chat**: la cabecera del widget tiene botón claro/oscuro (alterna el tema global con `next-themes`); el chat ya seguía el tema gracias a las variables CSS.
 - **Aviso proactivo de vencimientos en el chat**: al abrir el widget consulta `GET /api/facturas/vencimientos` (las5 próximas pendientes) y pinta una tarjeta con las3 más próximas + total, con enlace a `/gestoria/facturas` y botón de cerrar.
 - **Admin de la web**: env `ADMIN_CORREOS` (correos separados por coma; `jorgemantinanmontero@gmail.com,minimojorgito@gmail.com` en Vercel). Solo él recibe en `GET /api/ia/estado?dias=7|30|90` los campos `uso`, `feedback`, `metricas`, `dias`, `metricasHistorico` (por slot + por día, para la tabla y la gráfica CSS del panel), `cadena` y `valoraciones` (además de `admin:true`), y solo para él aparece la card de **Ajustes → Estado de la IA** (`/ajustes/estado-ia`, con selector de rango y **Descargar CSV**). **A un usuario normal la API solo le devuelve `pagaPrimeroDisponible` + `admin:false`**: no ve su consumo de IA ni métricas de plataforma. `lib/admin.ts` (`esAdmin`, `emparejarValoraciones`).
 - **Métricas y feedback**: `lib/ia-metricas.ts` (anillo de100 en globalThis + línea `[ia] slot=… ok/fallo …ms` para grep en Vercel Logs; **histórico persistente en la tabla `ia_metricas`** —RLS de service_role, migración `20261219_ia_metricas_rls`— volcado con `flushMetricasIA()` al final de cada chat y agregado con `agruparMetricas()`/`agruparPorDia()`/`historicoMetricas(dias)` para el panel admin); 👍/👎 en `chat_historial.feedback` con `POST /api/ai/feedback` (el 👎 se loguea como `[ia-feedback] …`).
@@ -168,7 +170,7 @@
 ## Comandos útiles
 ```bash
 pnpm dev              # Arrancar todo en dev
-pnpm --filter=web build   # Build producción web (79 páginas +63 rutas API, 0 errores)
+pnpm --filter=web build   # Build producción web (79 páginas +65 rutas API, 0 errores)
 pnpm --filter=web test   # Tests vitest web (202)
 pnpm --filter=utils test # Tests vitest utils (fiscal,408)
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- prisma db execute --file prisma/migrations/20260825_multi_persona.sql  # Migración multi-persona
@@ -187,17 +189,19 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - Todas las credenciales en `.env.local` raíz ✅
 
 ## Crons y email (Vercel / Resend)
-- **`vercel.json` DEBE vivir en `apps/web/`** (dentro del Root Directory): si está en la raíz del repo Vercel NO lo lee y **ningún cron se registra** (así estuvo hasta 2026-10-07:9 crons muertos desde septiembre → verificar tras cambios: `vercel crons list` debe mostrar los12 y `vercel logs <url> --since 12h`)
+- **`vercel.json` DEBE vivir en `apps/web/`** (dentro del Root Directory): si está en la raíz del repo Vercel NO lo lee y **ningún cron se registra** (así estuvo hasta 2026-10-07:9 crons muertos desde septiembre → verificar tras cambios: `vercel crons list` debe mostrar los13 y `vercel logs <url> --since 12h`)
 - **Probar crons SIEMPRE con `vercel crons run /api/cron/<ruta> --scope manti`** (dispara como Vercel, con su cabecera real). Un `curl` con el valor de `vercel env pull` da 401 SIEMPRE: el `CRON_SECRET` que ve el runtime (48 chars) no coincide con el del almacén (11 chars) — Vercel inyecta el suyo en la invocación. `verificarCron` además normaliza comillas de ambos lados
 - **Resend sin dominio verificado**: solo puede enviar desde `onboarding@resend.dev` y **solo al email de la cuenta Resend** (`jorgemantinanmontero@gmail.com`). Cualquier email a otros destinatarios → 403 hasta verificar un dominio en resend.com/domains (añadir después `EMAIL_FROM` en Vercel). Los crons usan `EMAIL_FROM || onboarding@resend.dev`
 - Backups por usuario (JSON: facturas/documentos/suscripciones/notificaciones): `auto-backup` (diario 03:00 → CSV al bucket privado `backups` + notificación) y `backup-semanal` (dom 02:00 → JSON al bucket + **adjunto por email**; omite destinatarios `.test`/`.local`)
 - **Retención del chat (RGPD)**: `purgar-chat` (diario 04:00) borra las conversaciones anteriores a `CHAT_HISTORIAL_DIAS` (por defecto90) y las memorias (`perfiles.chatResumen`) más antiguas que ese corte. El usuario puede borrar SU historial con `DELETE /api/ai/chat` (botón "Limpiar historial" del chat, en2 clics)
 - **Resumen semanal** (lunes 06:30): facturas de los últimos7 días + próximos vencimientos +3 plazos fiscales, por usuario. Respeta `preferencias_notificaciones` (`lib/email-enviable.ts` → `puedeEnviarResumen`), omite dominios de prueba (`esEmailEnviable`) y **no envía nada a quien no tenga qué contar**
 - **Aviso de umbral de IVA** (diario 07:45): `netoIVATrimestre()` (misma fórmula que el asistente) y, si supera `IVA_AVISO_EUR` (por defecto500 €), notificación in-app **una sola vez por trimestre** + email opcional. Para qué: el IVA recaudado es de Hacienda, hay que apartarlo antes del modelo
+- **Recordatorios de facturas** (diario 08:00): cubren **ingresos Y gastos** y también las **vencidas** (hasta30 días); el contenido de la notificación es **texto legible** (antes guardaba el uuid y el dropdown lo mostraba tal cual) y la dedup es por `número —` + estado, así se vuelve a avisar cuando una factura entra en mora. El **push** solo sale para lo avisado hoy o lo que vence hoy/mañana (antes spameaba a diario)
+- **Aprendizaje del asistente** (lunes 05:30): `ia-aprendizaje` pide al modelo que analice los👍/👎 de30 días (mínimo3) y guarda su informe en `ia_aprendizajes` (tabla con SELECT para sesión, INSERT solo service_role; se conservan las últimas10); el chat lo inyecta en el prompt (`extras.aprendizaje`) si tiene ≤60 días → **el asistente mejora solo cada semana**
 - **A quién se le envía correo** (`lib/email-enviable.ts`): `esEmailEnviable` rechaza cualquier dominio con etiqueta reservada (`test`, `local`, `invalid`, `example`, `localhost`) → quedan fuera **las cuentas demo (`demo@mantigestor.local`) y de E2E (`…@test.mantigestor.dev`)**; `EMAILS_DE_PRUEBA` (env, coma-separated) es la lista blanca para recibir de todas formas en una bandeja real y probar plantillas
 
 ## Estado del proyecto
-- **79 páginas +63 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
+- **79 páginas +65 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
 - Stripe integrado (checkout, portal, webhook) — opcional, si faltan env vars muestra "Próximamente"
 - OCR de facturas con Anthropic Claude API — botón "Escanear factura con IA" auto-rellena formulario
 - Subida de archivos con dropzone + validación + progreso
@@ -205,7 +209,7 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - Loading/Error states en todas las rutas
 - Tasas de cambio en tiempo real (Frankfurter API + fallback hardcoded)
 - SEO metadata en layouts y root page
-- Rate limiting en46/63 API routes (in-memory, Upstash opcional;12 crons con `CRON_SECRET` y1 webhook con firma)
+- Rate limiting en49/65 API routes (in-memory, Upstash opcional;13 crons con `CRON_SECRET`,1 webhook con firma y2 rutas `facturas/[id]` sin rate limit)
 - Middleware con graceful fallback si faltan NEXT_PUBLIC_SUPABASE_URL/KEY
 - **Deploy en Vercel funcional** (Root Directory: apps/web)
 - **Todos los inserts corregidos**: id explícito con `crypto.randomUUID()` en todas las tablas Prisma-managed
