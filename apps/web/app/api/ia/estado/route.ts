@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { pagaPrimeroPermitido, cadenaIA } from '@/lib/ia'
-import { resumenMetricasIA } from '@/lib/ia-metricas'
+import { resumenMetricasIA, metricasDeBD } from '@/lib/ia-metricas'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { usoMensualIA, inicioDelMes, limiteMensualIA } from '@/lib/ia-presupuesto'
 import { esAdmin, ultimasValoraciones } from '@/lib/admin'
@@ -30,50 +30,57 @@ export async function GET(req: NextRequest) {
     if (!user) return unauthorized()
 
     const admin = esAdmin(user.email)
+
+    // Uso y valoraciones solo se calculan para el administrador: a los
+    // usuarios normales no les interesa su consumo de IA ni las métricas
+    // de la plataforma (el corte por presupuesto lo comunica el propio chat).
     let uso: ReturnType<typeof usoMensualIA> | null = null
     let feedback: { util: number; noUtil: number } | null = null
 
-    try {
-      const { perfilId } = await resolvePerfilActivo(req)
-      if (perfilId) {
-        const supabase = createServerClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-          {
-            cookies: {
-              get: (name: string) => req.cookies.get(name)?.value,
-              set: () => {},
-              remove: () => {},
-            },
+    if (admin) {
+      try {
+        const { perfilId } = await resolvePerfilActivo(req)
+        if (perfilId) {
+          const supabase = createServerClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+            {
+              cookies: {
+                get: (name: string) => req.cookies.get(name)?.value,
+                set: () => {},
+                remove: () => {},
+              },
+            }
+          )
+
+          if (limiteMensualIA() > 0) {
+            const { count } = await supabase
+              .from('chat_historial')
+              .select('id', { count: 'exact', head: true })
+              .eq('perfilId', perfilId)
+              .eq('rol', 'user')
+              .gte('creadoEn', inicioDelMes())
+            uso = usoMensualIA(count ?? 0)
           }
-        )
 
-        if (limiteMensualIA() > 0) {
-          const { count } = await supabase
-            .from('chat_historial')
-            .select('id', { count: 'exact', head: true })
-            .eq('perfilId', perfilId)
-            .eq('rol', 'user')
-            .gte('creadoEn', inicioDelMes())
-          uso = usoMensualIA(count ?? 0)
+          const [util, noUtil] = await Promise.all([
+            supabase.from('chat_historial')
+              .select('id', { count: 'exact', head: true })
+              .eq('perfilId', perfilId).eq('rol', 'assistant').eq('feedback', 'util'),
+            supabase.from('chat_historial')
+              .select('id', { count: 'exact', head: true })
+              .eq('perfilId', perfilId).eq('rol', 'assistant').eq('feedback', 'no_util'),
+          ])
+          feedback = { util: util.count ?? 0, noUtil: noUtil.count ?? 0 }
         }
-
-        const [util, noUtil] = await Promise.all([
-          supabase.from('chat_historial')
-            .select('id', { count: 'exact', head: true })
-            .eq('perfilId', perfilId).eq('rol', 'assistant').eq('feedback', 'util'),
-          supabase.from('chat_historial')
-            .select('id', { count: 'exact', head: true })
-            .eq('perfilId', perfilId).eq('rol', 'assistant').eq('feedback', 'no_util'),
-        ])
-        feedback = { util: util.count ?? 0, noUtil: noUtil.count ?? 0 }
+      } catch {
+        // Sin perfil resuelto se devuelve el resto igual (degradación graceful)
       }
-    } catch {
-      // Sin perfil resuelto se devuelve el resto igual (degradación graceful)
     }
 
     // ── Solo administrador ────────────────────────────────────────────────
     let metricas: ReturnType<typeof resumenMetricasIA> | undefined
+    let metricas7d: ReturnType<typeof resumenMetricasIA> | undefined
     let cadena: { slot: string; modelo: string; modeloChat?: string; formato: string; timeoutMs: number }[] | undefined
     let valoraciones: Awaited<ReturnType<typeof ultimasValoraciones>> | undefined
 
@@ -88,21 +95,23 @@ export async function GET(req: NextRequest) {
         timeoutMs: p.timeoutMs ?? 0,
       }))
       try {
-        valoraciones = await ultimasValoraciones(createAdminClient())
+        const clienteAdmin = createAdminClient()
+        valoraciones = await ultimasValoraciones(clienteAdmin)
+        // Histórico persistido (ia_metricas): sobrevive a despliegues
+        metricas7d = await metricasDeBD(clienteAdmin, 7)
       } catch {
-        valoraciones = [] // sin SERVICE_ROLE_KEY no se ven las de otros perfiles
+        valoraciones = [] // sin SERVICE_ROLE_KEY no hay histórico
+        metricas7d = []
       }
     }
 
     return NextResponse.json({
       pagaPrimeroDisponible: pagaPrimeroPermitido(user.email),
       admin,
-      // #20: consumo del mes (null si no hay límite configurado)
-      uso,
-      // #18: valoraciones de sus respuestas
-      feedback,
-      // De aquí en adelante, SOLO admin:
-      ...(admin ? { metricas, cadena, valoraciones } : {}),
+      // De aquí en adelante, SOLO admin (uso, valoraciones, métricas, cadena
+      // y valoraciones de todos los perfiles): a un usuario normal no le
+      // interesan sus cifras de consumo ni las métricas de la plataforma.
+      ...(admin ? { uso, feedback, metricas, metricas7d, cadena, valoraciones } : {}),
     })
   } catch (error) {
     return serverError(error)

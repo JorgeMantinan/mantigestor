@@ -520,14 +520,16 @@ describe('herramientas del asistente', () => {
     expect(esEscritura('crear_factura')).toBe(true)
     expect(esEscritura('conciliar_movimiento')).toBe(true)
     expect(esEscritura('enviar_factura_email')).toBe(true)
+    expect(esEscritura('generar_modelo')).toBe(true)
+    expect(esEscritura('crear_pago_recurrente')).toBe(true)
     expect(esEscritura('consultar_facturas')).toBe(false)
     expect(esEscritura('consultar_nominas')).toBe(false)
     expect(esEscritura('consultar_movimientos_banco')).toBe(false)
     expect(esEscritura('consultar_cuenta')).toBe(false)
     expect(esEscritura('no-existe')).toBe(false)
-    // Catálogo:9 herramientas con JSON Schema tipado (4 de lectura,5 de escritura)
-    expect(HERRAMIENTAS).toHaveLength(9)
-    expect(HERRAMIENTAS.filter(h => h.escritura)).toHaveLength(5)
+    // Catálogo:11 herramientas con JSON Schema tipado (4 de lectura,7 de escritura)
+    expect(HERRAMIENTAS).toHaveLength(11)
+    expect(HERRAMIENTAS.filter(h => h.escritura)).toHaveLength(7)
     for (const h of HERRAMIENTAS) expect(h.parametros.type).toBe('object')
   })
 
@@ -586,6 +588,32 @@ describe('herramientas del asistente', () => {
       .toEqual({ ok: true, args: { facturaId: 'f1', email: 'cliente@acme.es' } })
     expect(validarArgumentos('enviar_factura_email', { facturaId: 'f1', email: 'no-es-email' }).ok).toBe(false)
     expect(validarArgumentos('enviar_factura_email', { email: 'cliente@acme.es' }).ok).toBe(false)
+  })
+
+  it('valida generar_modelo y crear_pago_recurrente', () => {
+    expect(validarArgumentos('generar_modelo', { anyo: 2026, trimestre: 2 }))
+      .toEqual({ ok: true, args: { anyo: 2026, trimestre: 2 } })
+    expect(validarArgumentos('generar_modelo', { anyo: 1999, trimestre: 2 }).ok).toBe(false)
+    expect(validarArgumentos('generar_modelo', { anyo: 2026, trimestre: 5 }).ok).toBe(false)
+    expect(validarArgumentos('generar_modelo', { trimestre: 2 }).ok).toBe(false)
+
+    const pago = { tipo: 'gasto', emisorReceptor: 'Iberdrola', baseImponible: 45.5, iva: 21, diaGeneracion: 5 }
+    expect(validarArgumentos('crear_pago_recurrente', pago)).toEqual({ ok: true, args: pago })
+    expect(validarArgumentos('crear_pago_recurrente', { ...pago, iva: 15 }).ok).toBe(false)
+    expect(validarArgumentos('crear_pago_recurrente', { ...pago, diaGeneracion: 31 }).ok).toBe(false)
+    expect(validarArgumentos('crear_pago_recurrente', { ...pago, tipo: 'otra' }).ok).toBe(false)
+    expect(validarArgumentos('crear_pago_recurrente', { ...pago, baseImponible: -1 }).ok).toBe(false)
+  })
+
+  it('describe generar_modelo y el pago recurrente en el idioma de la interfaz', () => {
+    expect(descripcionAccion('generar_modelo', { anyo: 2026, trimestre: 2 }))
+      .toBe('Generar los modelos fiscales del T2 de 2026')
+    expect(descripcionAccion('generar_modelo', { anyo: 2026, trimestre: 4 }, 'en'))
+      .toBe('Generate the tax forms for Q4 2026')
+    const d = descripcionAccion('crear_pago_recurrente', { tipo: 'gasto', emisorReceptor: 'Iberdrola', baseImponible: 45.5, diaGeneracion: 5 })
+    expect(d).toMatch(/^Programar pago recurrente \(gasto\) de [\d.,]+ € a Iberdrola el día 5$/)
+    expect(descripcionAccion('crear_pago_recurrente', { tipo: 'ingreso', emisorReceptor: 'ACME', baseImponible: 100, diaGeneracion: 1 }, 'en'))
+      .toBe('Schedule a recurring income of 100 € to ACME on day 1')
   })
 
   it('describe las nuevas acciones en el idioma de la interfaz', () => {

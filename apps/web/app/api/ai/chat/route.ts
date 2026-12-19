@@ -13,6 +13,7 @@ import {
   mensajesSinResumir, promptResumen, bloqueMemoria, type FilaChat,
 } from '@/lib/chat-memoria'
 import { alcanzaLimiteIA, mensajeLimiteIA, usoMensualIA, inicioDelMes, limiteMensualIA } from '@/lib/ia-presupuesto'
+import { flushMetricasIA } from '@/lib/ia-metricas'
 import { getCalendarioFiscal, proximosPlazos } from '@mantigestor/utils'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -518,8 +519,10 @@ export async function POST(req: NextRequest) {
               enviar({ fin: true, respuesta, proveedor: null, truncado: false, parcial: true })
             } catch { /* el cliente ya se habrá ido */ }
           } finally {
-            // Se espera la condensación de memoria (#14) antes de cerrar
+            // Se espera la condensación de memoria (#14) y el volcado de
+            // métricas a la BD antes de cerrar (no retrasan el primer token)
             try { await memoriaPendiente } catch { /* ya capturado dentro */ }
+            try { await flushMetricasIA() } catch { /* best-effort */ }
             try { controller.close() } catch { /* ya cerrado */ }
           }
         },
@@ -552,8 +555,9 @@ export async function POST(req: NextRequest) {
     const { respuesta, sugerencias } = extraerSugerencias(generada?.texto || mensajeError)
 
     const mensajeId = await guardarRespuesta(respuesta)
-    // Se espera la condensación de memoria (#14) antes de terminar
+    // Se espera la condensación de memoria (#14) y el volcado de métricas
     await memoriaPendiente
+    await flushMetricasIA()
 
     return Response.json({
       respuesta,

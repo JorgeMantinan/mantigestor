@@ -1,5 +1,6 @@
 ﻿import { NextResponse, type NextRequest } from 'next/server'
 import { escapeHtml } from '@/lib/escape-html'
+import { esEmailEnviable } from '@/lib/email-enviable'
 import { mapConcurrente } from '@/lib/concurrency'
 import { verificarCron } from '@/lib/cron-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -33,12 +34,6 @@ interface BackupData {
   notificaciones: unknown[]
 }
 
-// Direcciones de prueba/dominios no enrutables: enviarles rebotaría y daña la
-// reputación del remitente (Resend marca el dominio). El backup en storage sí
-// se crea; solo se omite el email.
-function esEmailEnviable(email: string): boolean {
-  return !/\.(test|local|invalid|example)$/i.test(email.trim())
-}
 
 export async function GET(req: NextRequest) {
     if (!verificarCron(req)) {

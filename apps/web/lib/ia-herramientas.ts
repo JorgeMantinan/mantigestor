@@ -17,6 +17,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { generarSiguienteNumeroFactura } from '@mantigestor/utils'
 import { escapeHtml } from '@/lib/escape-html'
+import { regenerarModelosPeriodo } from '@/lib/fiscal/modelos-generados'
+import type { Trimestre } from '@/lib/fiscal/generador-modelos'
 
 export interface HerramientaDef {
   nombre: string
@@ -180,6 +182,38 @@ export const HERRAMIENTAS: HerramientaDef[] = [
       required: ['facturaId', 'email'],
     },
   },
+  {
+    nombre: 'generar_modelo',
+    descripcion: 'Genera (o regenera) los modelos fiscales de un trimestre desde sus facturas reales y los guarda en /fiscal (p. ej.303 y111 del T2). REQUIERE CONFIRMACIÓN del usuario.',
+    escritura: true,
+    parametros: {
+      type: 'object',
+      properties: {
+        anyo: { type: 'integer', description: 'Ej:2026' },
+        trimestre: { type: 'integer', enum: [1, 2, 3, 4] },
+      },
+      required: ['anyo', 'trimestre'],
+    },
+  },
+  {
+    nombre: 'crear_pago_recurrente',
+    descripcion: 'Programa un pago/ingreso que se repite cada mes (se genera la factura automáticamente el día indicado). REQUIERE CONFIRMACIÓN del usuario.',
+    escritura: true,
+    parametros: {
+      type: 'object',
+      properties: {
+        tipo: { type: 'string', enum: ['ingreso', 'gasto'] },
+        emisorReceptor: { type: 'string', description: 'Cliente (ingreso) o proveedor (gasto)' },
+        nifContraparte: { type: 'string' },
+        concepto: { type: 'string', description: 'Descripción corta (opcional)' },
+        baseImponible: { type: 'number', description: 'Base en EUROS (sin IVA)' },
+        iva: { type: 'number', enum: [0, 4, 10, 21] },
+        diaGeneracion: { type: 'integer', description: 'Día del mes1-28 en que se genera' },
+        notas: { type: 'string' },
+      },
+      required: ['tipo', 'emisorReceptor', 'baseImponible', 'iva', 'diaGeneracion'],
+    },
+  },
 ]
 
 export function herramientaPorNombre(nombre: string): HerramientaDef | null {
@@ -323,6 +357,41 @@ export function validarArgumentos(nombre: string, args: Record<string, unknown>)
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'email no válido' }
       return { ok: true, args: { facturaId, email } }
     }
+    case 'generar_modelo': {
+      const anyo = anioDe(args.anyo)
+      if (anyo === null) return { ok: false, error: 'anyo no válido' }
+      const trimestre = Number(args.trimestre)
+      if (![1, 2, 3, 4].includes(trimestre)) return { ok: false, error: 'trimestre entre1 y4' }
+      return { ok: true, args: { anyo, trimestre } }
+    }
+    case 'crear_pago_recurrente': {
+      const tipo = texto(args.tipo, 10)
+      if (tipo !== 'ingreso' && tipo !== 'gasto') return { ok: false, error: 'tipo debe ser ingreso o gasto' }
+      const quien = texto(args.emisorReceptor, 200)
+      if (!quien) return { ok: false, error: 'emisorReceptor requerido' }
+      const base = Number(args.baseImponible)
+      if (!Number.isFinite(base) || base <= 0 || base > 1_000_000) return { ok: false, error: 'baseImponible no válida' }
+      const iva = Number(args.iva)
+      if (![0, 4, 10, 21].includes(iva)) return { ok: false, error: 'iva debe ser0,4,10 o21' }
+      const dia = Number(args.diaGeneracion)
+      if (!Number.isFinite(dia) || dia < 1 || dia > 28) return { ok: false, error: 'diaGeneracion entre1 y28' }
+      const nif = texto(args.nifContraparte, 20)
+      const concepto = texto(args.concepto, 100)
+      const notas = texto(args.notas, 300)
+      return {
+        ok: true,
+        args: {
+          tipo,
+          emisorReceptor: quien,
+          baseImponible: base,
+          iva,
+          diaGeneracion: Math.trunc(dia),
+          ...(nif ? { nifContraparte: nif } : {}),
+          ...(concepto ? { concepto } : {}),
+          ...(notas ? { notas } : {}),
+        },
+      }
+    }
     default:
       return { ok: false, error: `Herramienta no soportada: ${nombre}` }
   }
@@ -366,6 +435,19 @@ export function descripcionAccion(
   if (nombre === 'enviar_factura_email') {
     const plantilla = ENVIAR_EMAIL[idioma] ?? ENVIAR_EMAIL.es!
     return plantilla(texto(args.facturaId, 8), texto(args.email, 60))
+  }
+  if (nombre === 'generar_modelo') {
+    const plantilla = GENERAR_MODELO[idioma] ?? GENERAR_MODELO.es!
+    return plantilla(String(args.trimestre ?? ''), String(args.anyo ?? ''))
+  }
+  if (nombre === 'crear_pago_recurrente') {
+    const etiquetas = ETIQUETAS_TIPO[idioma] ?? ETIQUETAS_TIPO.es!
+    const tipo = etiquetas[args.tipo === 'gasto' ? 'gasto' : 'ingreso']
+    const quien = texto(args.emisorReceptor, 60)
+    const euros = Number(args.baseImponible ?? 0).toLocaleString('es-ES', { maximumFractionDigits: 2 })
+    const dia = String(args.diaGeneracion ?? '')
+    const plantilla = PAGO_RECORRENTE[idioma] ?? PAGO_RECORRENTE.es!
+    return plantilla(tipo, quien, euros, dia)
   }
   return nombre
 }
@@ -422,6 +504,24 @@ const ENVIAR_EMAIL: Record<string, (factura: string, email: string) => string> =
   ca: (f, e) => `Enviar la factura ${f} per email a ${e}`,
   gl: (f, e) => `Enviar a factura ${f} por email a ${e}`,
   eu: (f, e) => `${f} faktura ${e} helbidera bidali`,
+}
+
+/** Plantilla de "generar modelos" por idioma ({t}=trimestre, {a}=año) */
+const GENERAR_MODELO: Record<string, (t: string, a: string) => string> = {
+  es: (t, a) => `Generar los modelos fiscales del T${t} de ${a}`,
+  en: (t, a) => `Generate the tax forms for Q${t} ${a}`,
+  ca: (t, a) => `Generar els models fiscals del T${t} de ${a}`,
+  gl: (t, a) => `Xerar os modelos fiscais do T${t} de ${a}`,
+  eu: (t, a) => `${a}ko ${t}. hiruhileko fiskalak sortu`,
+}
+
+/** Plantilla de "pago recurrente" por idioma ({t}=tipo, {q}=quien, {e}=€, {d}=día) */
+const PAGO_RECORRENTE: Record<string, (tipo: string, quien: string, euros: string, dia: string) => string> = {
+  es: (tipo, quien, euros, dia) => `Programar pago recurrente (${tipo}) de ${euros} € a ${quien} el día ${dia}`,
+  en: (tipo, quien, euros, dia) => `Schedule a recurring ${tipo} of ${euros} € to ${quien} on day ${dia}`,
+  ca: (tipo, quien, euros, dia) => `Programar pagament recurrent (${tipo}) de ${euros} € a ${quien} el dia ${dia}`,
+  gl: (tipo, quien, euros, dia) => `Programar pago recorrente (${tipo}) de ${euros} € a ${quien} o día ${dia}`,
+  eu: (tipo, quien, euros, dia) => `${quien}(r)entzako ${euros} €-ko ${tipo} errepikakorra ${dia}. egunean programatu`,
 }
 
 const euros = (centimos: number) => Math.round(centimos) / 100
@@ -717,6 +817,65 @@ export async function ejecutarHerramienta(
           return JSON.stringify({ ok: false, error: String((error as { message?: string }).message ?? 'Error enviando el email') })
         }
         return JSON.stringify({ ok: true, mensaje: `Factura ${fac.numero} enviada a ${email}` })
+      }
+
+      case 'generar_modelo': {
+        const anyo = Number(args.anyo)
+        const trimestre = Number(args.trimestre) as Trimestre
+        const { modelos, regenerado } = await regenerarModelosPeriodo(supabase, perfilId, anyo, trimestre)
+        return JSON.stringify({
+          ok: true,
+          mensaje: `${modelos.length} modelos ${regenerado ? 'regenerados' : 'generados'} del T${trimestre} de ${anyo}: ya los tienes en /fiscal`,
+          regenerado,
+          modelos: modelos.map(m => ({
+            modelo: m.modelo,
+            titulo: m.titulo,
+            total: euros(m.totalCents),
+            estado: m.estado,
+          })),
+        })
+      }
+
+      case 'crear_pago_recurrente': {
+        const { count, error: errCount } = await supabase
+          .from('facturas_recurrentes')
+          .select('id', { count: 'exact', head: true })
+          .eq('perfilId', perfilId)
+        if (errCount) return JSON.stringify({ ok: false, error: errCount.message })
+
+        const numero = `REC-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(3, '0')}`
+        const base = Math.round(Number(args.baseImponible) * 100)
+        const id = crypto.randomUUID()
+        const { error } = await supabase.from('facturas_recurrentes').insert({
+          id,
+          perfilId,
+          tipo: String(args.tipo),
+          numero,
+          emisorReceptor: String(args.emisorReceptor),
+          nifContraparte: args.nifContraparte ? String(args.nifContraparte) : null,
+          concepto: args.concepto ? String(args.concepto) : null,
+          baseImponible: base,
+          iva: Number(args.iva),
+          diaGeneracion: Math.trunc(Number(args.diaGeneracion)),
+          activa: true,
+          notas: args.notas ? String(args.notas) : null,
+          createdAt: new Date().toISOString(),
+        })
+        if (error) return JSON.stringify({ ok: false, error: error.message })
+
+        return JSON.stringify({
+          ok: true,
+          mensaje: `Pago recurrente programado (${numero}): ${args.tipo} de ${euros(base)} € a ${args.emisorReceptor} el día ${args.diaGeneracion} de cada mes`,
+          recurrente: {
+            id,
+            numero,
+            tipo: args.tipo,
+            emisorReceptor: args.emisorReceptor,
+            baseImponible: euros(base),
+            iva: Number(args.iva),
+            diaGeneracion: Number(args.diaGeneracion),
+          },
+        })
       }
 
       default:

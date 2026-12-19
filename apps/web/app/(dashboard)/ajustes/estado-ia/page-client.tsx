@@ -37,6 +37,8 @@ interface EstadoIA {
   uso?: UsoIA | null
   feedback?: { util: number; noUtil: number } | null
   metricas?: MetricaSlot[]
+  /** Histórico persistido (ia_metricas), últimos7 días */
+  metricas7d?: MetricaSlot[]
   cadena?: SlotCadena[]
   valoraciones?: Valoracion[]
 }
@@ -106,6 +108,7 @@ export function EstadoIAPageClient() {
   }
 
   const metricas = estado.metricas ?? []
+  const metricas7d = estado.metricas7d ?? []
   const cadena = estado.cadena ?? []
   const valoraciones = estado.valoraciones ?? []
 
@@ -184,15 +187,17 @@ export function EstadoIAPageClient() {
         </CardContent>
       </Card>
 
-      {/* ── Métricas por slot ── */}
+      {/* ── Métricas por slot (histórico persistido + instancia actual) ── */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t('estadoIA.metricas')}</CardTitle>
-          <CardDescription>{t('estadoIA.metricasDetalle')}</CardDescription>
+          <CardDescription>{t('estadoIA.metricas7dDetalle')}</CardDescription>
         </CardHeader>
         <CardContent>
-          {metricas.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('estadoIA.sinMetricas')}</p>
+          {metricas7d.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {metricas.length === 0 ? t('estadoIA.sinMetricas') : t('estadoIA.sinMetricas7d')}
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -207,7 +212,7 @@ export function EstadoIAPageClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {metricas.map(m => (
+                  {metricas7d.map(m => (
                     <tr key={m.slot} className="border-b last:border-0">
                       <td className="py-2 pr-3 font-medium">{m.slot}</td>
                       <td className="py-2 pr-3 text-right">{m.llamadas}</td>
@@ -231,7 +236,13 @@ export function EstadoIAPageClient() {
               </table>
             </div>
           )}
-          <p className="mt-3 text-xs text-muted-foreground">{t('estadoIA.notaInstancia')}</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            <span className="font-medium">{t('estadoIA.instancia')}:</span>{' '}
+            {metricas.length > 0
+              ? metricas.map(m => `${m.slot} · ${m.llamadas} (${m.fallos} ${t('estadoIA.fallos').toLowerCase()}, ${m.msMedio} ms)`).join('  ·  ')
+              : t('estadoIA.sinMetricas')}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{t('estadoIA.notaInstancia')}</p>
         </CardContent>
       </Card>
 

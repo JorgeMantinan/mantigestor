@@ -73,6 +73,7 @@ Aviso fiscal: sin factura, ticket o recibo justificativo, Hacienda puede denegar
   { titulo: 'Conciliar el banco', como: '/gestoria/importar-extracto (sube el CSV) y /gestoria/conciliacion para emparejar con facturas.' },
   { titulo: 'Subir una factura/nómina en PDF', como: '/gestoria/documentos (sube el archivo); para nóminas también desde /nominas.' },
   { titulo: 'Que el asistente cree una factura o me la envíe', como: 'Pídeselo en /ai: puede consultar tus facturas, crear una nueva, marcarla como pagada, conciliar un movimiento del banco con ella o enviarla por email. Siempre pide confirmación antes de ejecutar nada.' },
+  { titulo: 'Que el asistente genere mis modelos o programe pagos', como: 'En /ai puedes pedirle que genere los modelos de un trimestre (303,111,130…) desde tus facturas —se guardan en /fiscal— o que programe un pago recurrente (alquiler, seguro, suscripción). Pide confirmación antes de ejecutar.' },
   { titulo: 'Que las transferencias entre mis cuentas no cuenten como gasto', como: 'Declara tus IBAN en /ajustes/cuentas y pulsa «Reclasificar movimientos guardados»: los trasvases entre tus cuentas pasan a "transferencia" y no suman en el dashboard.' },
   { titulo: 'Escapar de un gasto sin factura', como: 'Se registra igual como gasto en /gestoria/facturas/nueva, pero indícale que sin justificante el riesgo de que Hacienda lo rechace es alto.' },
 ]
@@ -298,7 +299,7 @@ export function promptSistemaIA(contexto?: string, extras?: ExtrasPromptIA): str
   const parteHerramientas = extras?.herramientas
     ? `\nTUS HERRAMIENTAS (datos reales, no inventes lo que puedes consultar):
 - Puedes consultar sus datos REALES con las herramientas disponibles (facturas, nóminas, movimientos de banco y cuenta). Cuando pregunte por SUS cifras, sus números o "cuánto llevo/qué tengo", consulta antes de responder: no inventes importes que puedes leer.
-- Para acciones que cambian datos (crear una factura, marcarla como pagada, conciliar un movimiento del banco, enviar una factura por email, crear un recordatorio) solicítalas con su herramienta: el sistema pedirá confirmación al usuario y solo se ejecuta si acepta.
+- Para acciones que cambian datos (crear una factura, marcarla como pagada, conciliar un movimiento del banco, enviar una factura por email, generar los modelos de un trimestre, programar un pago recurrente o crear un recordatorio) solicítalas con su herramienta: el sistema pedirá confirmación al usuario y solo se ejecuta si acepta.
 - Si el usuario CANCELA una acción, no vuelvas a solicitarla en esta conversación.
 - Si una consulta no devuelve lo que piden, dilo claramente en vez de inventar una respuesta.\n`
     : ''

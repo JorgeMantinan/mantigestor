@@ -985,3 +985,19 @@ model ChatHistorial {
   @@index([perfilId])
   @@map("chat_historial")
 }
+
+// Métricas de la cadena de IA (#a: histórico persistente, solo admin).
+// Sin relación con perfiles: es diagnóstico de plataforma, no de usuario.
+model IaMetrica {
+  id       String   @id @default(cuid())
+  slot     String
+  modo     String   // 'stream' | 'json'
+  ms       Int
+  trozos   Int      @default(0)
+  ok       Boolean
+  error    String?
+  creadoEn DateTime @default(now())
+
+  @@index([creadoEn])
+  @@map("ia_metricas")
+}
