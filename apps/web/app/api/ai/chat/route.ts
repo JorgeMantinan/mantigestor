@@ -7,6 +7,12 @@ import { pedirIA, pedirIACorriendo, hayIADisponible, pagaPrimeroPermitido, pagaP
 import { HERRAMIENTAS, esEscritura, validarArgumentos, ejecutarHerramienta, descripcionAccion } from '@/lib/ia-herramientas'
 import { tienePlanPro } from '@/lib/suscripcion-pro'
 import { promptSistemaIA, seccionDeRuta, extraerSugerencias } from '@/lib/guia-app'
+import { resumenNormativa } from '@/lib/fiscal/guia-fiscal'
+import {
+  VENTANA_CHAT, MAX_RESUMEN_MENSAJES, LIMITE_RESUMEN,
+  mensajesSinResumir, promptResumen, bloqueMemoria, type FilaChat,
+} from '@/lib/chat-memoria'
+import { alcanzaLimiteIA, mensajeLimiteIA, usoMensualIA, inicioDelMes, limiteMensualIA } from '@/lib/ia-presupuesto'
 import { getCalendarioFiscal, proximosPlazos } from '@mantigestor/utils'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -136,6 +142,83 @@ async function resumenParaElAsistente(supabase: SupabaseClient, perfilId: string
   }
 }
 
+/**
+ * Memoria larga del asistente (#14).
+ * · Lee el resumen guardado (`perfiles.chatResumen`) para inyectarlo.
+ * · Si hay mensajes antiguos SIN resumir, lanza la condensación EN PARALELO
+ *   (sin esperarla): el resultado se guarda para las PRÓXIMAS preguntas, así
+ *   esta respuesta no se retrasa. Se espera al final de la petición.
+ * Cualquier fallo deja la memoria vacía y el chat sigue funcionando.
+ */
+async function prepararMemoria(
+  supabase: SupabaseClient,
+  perfilId: string,
+  pagaPrimero: boolean
+): Promise<{ memoria: string; pendiente: Promise<void> }> {
+  let resumen: string | null = null
+  let hasta: string | null = null
+  try {
+    const { data } = await supabase
+      .from('perfiles')
+      .select('chatResumen, chatResumenHasta')
+      .eq('id', perfilId)
+      .maybeSingle()
+    resumen = typeof data?.chatResumen === 'string' ? data.chatResumen : null
+    hasta = data?.chatResumenHasta ? String(data.chatResumenHasta) : null
+  } catch { /* sin memoria previa: se responde igual */ }
+
+  const memoria = bloqueMemoria(resumen)
+
+  const pendiente = (async () => {
+    try {
+      // Lo más antiguo que todavía NO está en el resumen (asc + `gt`), para
+      // que la memoria cubra la conversación entera por orden, y como máximo
+      // MAX_RESUMEN_MENSAJES de una vez (la siguiente petición sigue).
+      let consulta = supabase
+        .from('chat_historial')
+        .select('rol, contenido, creadoEn')
+        .eq('perfilId', perfilId)
+        .in('rol', ['user', 'assistant'])
+        .order('creadoEn', { ascending: true })
+        .limit(MAX_RESUMEN_MENSAJES)
+      if (hasta) consulta = consulta.gt('creadoEn', hasta)
+      const { data: antiguas } = await consulta
+
+      const filas: FilaChat[] = (antiguas ?? []).map(f => ({
+        rol: String(f.rol),
+        contenido: String(f.contenido),
+        creadoEn: String(f.creadoEn),
+      }))
+      const pendientes = mensajesSinResumir(hasta, filas)
+      if (pendientes.length === 0) return
+
+      // Barato a propósito: sin herramientas y sin modelo de chat dedicado
+      const r = await pedirIA({
+        sistema: 'Eres un asistente que resume conversaciones. Devuelve SOLO el resumen, sin preámbulo.',
+        mensajes: [{ rol: 'user', contenido: promptResumen(resumen, pendientes) }],
+        maxTokens: 400,
+      }, { pagaPrimero })
+      if (!r?.texto) return
+
+      const nuevo = r.texto.trim().replace(/\s+/g, ' ').slice(0, LIMITE_RESUMEN)
+      // El tope es el mensaje MÁS RECIENTE de los resumidos (orden asc)
+      const ultimoCreado = pendientes.map(p => p.creadoEn).sort().pop() ?? null
+      const { error } = await supabase
+        .from('perfiles')
+        .update({
+          chatResumen: nuevo,
+          ...(ultimoCreado ? { chatResumenHasta: ultimoCreado } : {}),
+        })
+        .eq('id', perfilId)
+      if (error) console.error('IA memoria guardar:', error.message)
+    } catch (e) {
+      console.error('IA memoria:', e instanceof Error ? e.message : typeof e)
+    }
+  })()
+
+  return { memoria, pendiente }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { success } = await rateLimitByIp(req, { maxRequests: 10, windowMs: 60 * 1000 })
@@ -202,6 +285,24 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // #20 Presupuesto mensual de IA: se comprueba ANTES de gastar una llamada
+    // (si no está configurado IA_LIMITE_MES, no se hace ni la consulta)
+    if (limiteMensualIA() > 0) {
+      const { count } = await supabase
+        .from('chat_historial')
+        .select('id', { count: 'exact', head: true })
+        .eq('perfilId', perfilId)
+        .eq('rol', 'user')
+        .gte('creadoEn', inicioDelMes())
+      const usados = count ?? 0
+      if (alcanzaLimiteIA(usados)) {
+        return NextResponse.json(
+          { error: mensajeLimiteIA(usados), limiteAlcanzado: true, uso: usoMensualIA(usados) },
+          { status: 429 }
+        )
+      }
+    }
+
     await supabase.from('chat_historial').insert({
       id: crypto.randomUUID(),
       perfilId,
@@ -209,6 +310,13 @@ export async function POST(req: NextRequest) {
       contenido: mensaje,
     })
 
+    // Cadena de proveedores (IA_CADENA); si todos fallan, se responde con un
+    // mensaje amable en vez de un500. "opencode #1" (cabecera + lista de correos
+    // en env) pone la IA de pago la primera solo para las cuentas autorizadas.
+    const pagaPrimero = pagaPrimeroSolicitado(req) && pagaPrimeroPermitido(user.email)
+
+    // Ventana de contexto: los ÚLTIMOS mensajes (no los más antiguos) en orden
+    // cronológico; lo anterior vive en el resumen de memoria (#14)
     const { data: historialDB } = await supabase
       .from('chat_historial')
       .select('rol, contenido')
@@ -216,10 +324,10 @@ export async function POST(req: NextRequest) {
       // Solo roles válidos: nunca se envía un rol 'system' al modelo
       // (inyección de instrucciones de sistema desde filas insertables)
       .in('rol', ['user', 'assistant'])
-      .order('creadoEn', { ascending: true })
-      .limit(20)
+      .order('creadoEn', { ascending: false })
+      .limit(VENTANA_CHAT)
 
-    const mensajes: MensajeIA[] = (historialDB ?? []).map(m => ({
+    const mensajes: MensajeIA[] = [...(historialDB ?? [])].reverse().map(m => ({
       rol: m.rol === 'assistant' ? ('assistant' as const) : ('user' as const),
       contenido: m.contenido,
     }))
@@ -229,10 +337,10 @@ export async function POST(req: NextRequest) {
       mensajes.push({ rol: 'user', contenido: mensaje })
     }
 
-    // Cadena de proveedores (IA_CADENA); si todos fallan, se responde con un
-    // mensaje amable en vez de un500. "opencode #1" (cabecera + lista de correos
-    // en env) pone la IA de pago la primera solo para las cuentas autorizadas.
-    const pagaPrimero = pagaPrimeroSolicitado(req) && pagaPrimeroPermitido(user.email)
+    // Memoria de conversaciones antiguas (#14): la condensación corre en
+    // paralelo y se espera al final de la petición (no retrasa la respuesta)
+    const { memoria, pendiente: memoriaPendiente } = await prepararMemoria(supabase, perfilId, pagaPrimero)
+
     if (imagenIA) {
       // El modelo ve la foto; este aviso le recuerda que debe mirarla
       const u = mensajes[mensajes.length - 1]
@@ -248,6 +356,9 @@ export async function POST(req: NextRequest) {
         resumen: await resumenParaElAsistente(supabase, perfilId),
         idioma,
         herramientas: conHerramientas,
+        memoria,
+        // #17: guía fiscal de la app (campos y conceptos verificados)
+        normativa: resumenNormativa(),
       }),
       mensajes,
       maxTokens: 2048,
@@ -260,17 +371,22 @@ export async function POST(req: NextRequest) {
 
     const mensajeError = 'Lo siento, hubo un error al conectar con la IA. Por favor, inténtalo de nuevo más tarde.'
 
-    // Guarda la respuesta completa en el historial (best-effort)
-    const guardarRespuesta = async (respuesta: string) => {
+    // Guarda la respuesta completa en el historial (best-effort) y devuelve
+    // su id (la UI lo usa para el 👍/👎, #18). '' = no se pudo guardar.
+    const guardarRespuesta = async (respuesta: string): Promise<string> => {
+      const id = crypto.randomUUID()
       try {
-        await supabase.from('chat_historial').insert({
-          id: crypto.randomUUID(),
+        const { error } = await supabase.from('chat_historial').insert({
+          id,
           perfilId,
           rol: 'assistant',
           contenido: respuesta,
         })
+        if (error) return ''
+        return id
       } catch (e) {
         console.error('IA chat historial:', e instanceof Error ? e.message : typeof e)
+        return ''
       }
     }
 
@@ -381,7 +497,7 @@ export async function POST(req: NextRequest) {
               if (!generada && !respuesta) respuesta = mensajeError
               // #12: se separa la línea SUGERENCIAS (pasa a ser chips en la UI)
               const { respuesta: limpia, sugerencias } = extraerSugerencias(respuesta)
-              await guardarRespuesta(limpia)
+              const mensajeId = await guardarRespuesta(limpia)
               enviar({
                 fin: true,
                 respuesta: limpia,
@@ -389,6 +505,8 @@ export async function POST(req: NextRequest) {
                 truncado: generada?.truncado ?? false,
                 parcial: generada?.parcial ?? false,
                 sugerencias,
+                // #18: id de la fila para poder valorar (👍/👎) la respuesta
+                ...(mensajeId ? { mensajeId } : {}),
               })
             }
           } catch (e) {
@@ -400,6 +518,8 @@ export async function POST(req: NextRequest) {
               enviar({ fin: true, respuesta, proveedor: null, truncado: false, parcial: true })
             } catch { /* el cliente ya se habrá ido */ }
           } finally {
+            // Se espera la condensación de memoria (#14) antes de cerrar
+            try { await memoriaPendiente } catch { /* ya capturado dentro */ }
             try { controller.close() } catch { /* ya cerrado */ }
           }
         },
@@ -431,7 +551,9 @@ export async function POST(req: NextRequest) {
     // #12: la línea SUGERENCIAS final se convierte en chips de seguimiento
     const { respuesta, sugerencias } = extraerSugerencias(generada?.texto || mensajeError)
 
-    await guardarRespuesta(respuesta)
+    const mensajeId = await guardarRespuesta(respuesta)
+    // Se espera la condensación de memoria (#14) antes de terminar
+    await memoriaPendiente
 
     return Response.json({
       respuesta,
@@ -440,7 +562,65 @@ export async function POST(req: NextRequest) {
       proveedor: generada?.proveedor ?? null,
       truncado: generada?.truncado ?? false,
       sugerencias,
+      // #18: id de la fila para poder valorar (👍/👎) la respuesta
+      ...(mensajeId ? { mensajeId } : {}),
     })
+  } catch (error) {
+    return serverError(error)
+  }
+}
+
+/**
+ * DELETE /api/ai/chat — borra TODO el historial de chat del perfil activo
+ * (#22, RGPD: derecho de supresión). También vacía la memoria de
+ * conversaciones antiguas. La UI lo usa en "Limpiar historial".
+ */
+export async function DELETE(req: NextRequest) {
+  try {
+    const { success } = await rateLimitByIp(req, { maxRequests: 5, windowMs: 60 * 1000 })
+    if (!success) {
+      return NextResponse.json({ error: 'Demasiadas peticiones' }, { status: 429 })
+    }
+    const user = await getAuthenticatedUser(req)
+    if (!user) return unauthorized()
+
+    const { perfilId, rol } = await resolvePerfilActivo(req)
+    if (esSoloLectura(rol)) {
+      return NextResponse.json({ error: 'El perfil está en modo solo lectura' }, { status: 403 })
+    }
+    if (!perfilId) {
+      return NextResponse.json({ error: 'Perfil no encontrado' }, { status: 404 })
+    }
+
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          get: (name: string) => req.cookies.get(name)?.value,
+          set: () => {},
+          remove: () => {},
+        },
+      }
+    )
+
+    // RLS: solo se borran filas del propio perfil (o de sus gestionados)
+    const { data, error } = await supabase
+      .from('chat_historial')
+      .delete()
+      .eq('perfilId', perfilId)
+      .select('id')
+    if (error) throw error
+
+    const { error: errMemoria } = await supabase
+      .from('perfiles')
+      .update({ chatResumen: null, chatResumenHasta: null })
+      .eq('id', perfilId)
+    if (errMemoria) console.error('IA historial memoria:', errMemoria.message)
+
+    const mensajes = data?.length ?? 0
+    console.log(`[ia-historial] borrado perfil=${perfilId} mensajes=${mensajes}`)
+    return Response.json({ ok: true, mensajes })
   } catch (error) {
     return serverError(error)
   }

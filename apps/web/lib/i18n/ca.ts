@@ -1198,6 +1198,12 @@ export const ca = {
     ejecutar: 'Executar',
     cancelar: 'Cancel·lar',
     accionCancelada: 'He cancel·lat l\'acció; no la executis ni tornis a demanar-la.',
+    util: 'La resposta ha estat útil',
+    noUtil: 'La resposta no ha estat útil',
+    valoradoOk: 'Gràcies per la teva valoració',
+    valoradoMal: 'Ho anotem per millorar',
+    confirmarBorrar: 'Segur? També es borrará al servidor',
+    errorBorrar: 'No s\'ha pogut borrar l\'historial del servidor. Torna-ho a provar.',
   },
 
   // Comptes bancàries pròpies (les transferències entre elles no compten)

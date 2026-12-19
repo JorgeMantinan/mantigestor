@@ -7,10 +7,11 @@ import { useLanguage } from '@/contexts/language-context'
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Send, Sparkles, AlertCircle, Paperclip, X } from 'lucide-react'
+import { Send, Sparkles, AlertCircle, Paperclip, X, ThumbsUp, ThumbsDown, Check } from 'lucide-react'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor } from '@/lib/guia-app'
-import { enviarChat, type AccionPendiente } from '@/lib/ai-chat-client'
+import { enviarChat, enviarFeedback, borrarHistorialChat, type AccionPendiente } from '@/lib/ai-chat-client'
+import { cn } from '@/lib/utils'
 
 interface Mensaje {
   role: 'user' | 'assistant'
@@ -27,6 +28,10 @@ interface Mensaje {
   accion?: AccionPendiente
   /** Preguntas de seguimiento propuestas al final de la respuesta */
   sugerencias?: string[]
+  /** id de la fila en chat_historial (para el 👍/👎, #18) */
+  mensajeId?: string
+  /** Valoración dada por el usuario a esta respuesta */
+  feedback?: 'util' | 'no_util'
 }
 
 /** Mismos formatos y límite que el servidor (jpeg/png/webp/gif,5 MB) */
@@ -41,6 +46,8 @@ export default function AiPage() {
   const [auth, setAuth] = useState(false)
   const [imagen, setImagen] = useState<string | null>(null)
   const [errorImagen, setErrorImagen] = useState<string | null>(null)
+  const [borrarPendiente, setBorrarPendiente] = useState(false)
+  const [borrando, setBorrando] = useState(false)
   const inputFileRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const getSupabase = useCallback(() => createClient(), [])
@@ -130,14 +137,20 @@ export default function AiPage() {
         ...(r.requiereConfirmacion && r.accion ? { accion: r.accion } : {}),
         // Preguntas de seguimiento propuestas (#12)
         ...(r.sugerencias && r.sugerencias.length > 0 ? { sugerencias: r.sugerencias } : {}),
+        // id de la fila para poder valorar la respuesta (#18)
+        ...(r.mensajeId ? { mensajeId: r.mensajeId } : {}),
       }))
-    } catch {
-      // Se retira el hueco vacío y se explica el error
+    } catch (e) {
+      // Si el servidor manda un error concreto (límite mensual, rate limit…)
+      // se muestra tal cual; si no, el genérico traducido
+      const detalle = e instanceof Error && e.message && e.message !== 'Error de conexión'
+        ? e.message
+        : t('ai.errorProcesando')
       setMensajes((prev) => {
         const copia = prev.slice()
         const ultimo = copia[copia.length - 1]
         if (ultimo?.role === 'assistant' && !ultimo.content) copia.pop()
-        return [...copia, { role: 'assistant', content: t('ai.errorProcesando') }]
+        return [...copia, { role: 'assistant', content: detalle }]
       })
     }
     setLoading(false)
@@ -160,6 +173,37 @@ export default function AiPage() {
     void handleSend(t('chat.accionCancelada'))
   }
 
+  /** 👍/👎 de una respuesta (#18): se pinta al vuelo y se registra en servidor */
+  const valorar = async (msg: Mensaje, valor: 'util' | 'no_util') => {
+    if (!msg.mensajeId || msg.feedback) return
+    setMensajes(prev => prev.map(m => (m === msg ? { ...m, feedback: valor } : m)))
+    try {
+      const idx = mensajes.indexOf(msg)
+      const pregunta = idx > 0 ? mensajes[idx - 1]?.content : undefined
+      await enviarFeedback(msg.mensajeId, valor, pregunta)
+    } catch {
+      setMensajes(prev => prev.map(m => (m === msg ? { ...m, feedback: undefined } : m)))
+    }
+  }
+
+  /** Borra TODO el historial también en el servidor (#22, RGPD) */
+  const borrarHistorial = async () => {
+    if (!borrarPendiente) {
+      setBorrarPendiente(true)
+      return
+    }
+    setBorrarPendiente(false)
+    setBorrando(true)
+    try {
+      await borrarHistorialChat()
+      setMensajes([])
+    } catch {
+      setMensajes(prev => [...prev, { role: 'assistant', content: t('chat.errorBorrar') }])
+    } finally {
+      setBorrando(false)
+    }
+  }
+
   // "Pensando..." solo hasta que llega el primer token
   const ultimoMensaje = mensajes[mensajes.length - 1]
   const esperandoRespuesta = loading
@@ -176,10 +220,26 @@ export default function AiPage() {
 
       <Card className="flex flex-1 flex-col overflow-hidden">
         <CardHeader className="border-b pb-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">MantiBot</CardTitle>
-            <CardDescription>— {t('ai.asistenteConIA')}</CardDescription>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />
+              <CardTitle className="text-base">MantiBot</CardTitle>
+              <CardDescription>— {t('ai.asistenteConIA')}</CardDescription>
+            </div>
+            {mensajes.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void borrarHistorial()}
+                disabled={borrando}
+                className={cn(
+                  'text-xs',
+                  borrarPendiente ? 'font-semibold text-destructive' : 'text-muted-foreground'
+                )}
+              >
+                {borrarPendiente ? t('chat.confirmarBorrar') : t('chat.limpiarHistorial')}
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent className="flex flex-1 flex-col overflow-hidden p-0">
@@ -258,6 +318,38 @@ export default function AiPage() {
                           {s}
                         </Button>
                       ))}
+                    </div>
+                  )}
+                  {msg.role === 'assistant' && msg.mensajeId && (
+                    <div className="mt-2 flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => void valorar(msg, 'util')}
+                        disabled={loading || Boolean(msg.feedback)}
+                        aria-label={t('chat.util')}
+                        title={t('chat.util')}
+                      >
+                        <ThumbsUp className={cn('h-3.5 w-3.5', msg.feedback === 'util' ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => void valorar(msg, 'no_util')}
+                        disabled={loading || Boolean(msg.feedback)}
+                        aria-label={t('chat.noUtil')}
+                        title={t('chat.noUtil')}
+                      >
+                        <ThumbsDown className={cn('h-3.5 w-3.5', msg.feedback === 'no_util' ? 'text-destructive' : 'text-muted-foreground')} aria-hidden="true" />
+                      </Button>
+                      {msg.feedback && (
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          {msg.feedback === 'util' ? t('chat.valoradoOk') : t('chat.valoradoMal')}
+                        </span>
+                      )}
                     </div>
                   )}
                   {msg.role === 'assistant' && msg.accion && (

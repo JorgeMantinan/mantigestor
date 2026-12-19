@@ -267,6 +267,10 @@ export interface ExtrasPromptIA {
   idioma?: string
   /** Esta petición tiene herramientas de consulta/acción disponibles */
   herramientas?: boolean
+  /** Memoria de conversaciones antiguas (bloque ya envuelto por bloqueMemoria) */
+  memoria?: string
+  /** Índice compacto de la guía fiscal de la app (resumenNormativa) */
+  normativa?: string
 }
 
 /**
@@ -298,6 +302,14 @@ export function promptSistemaIA(contexto?: string, extras?: ExtrasPromptIA): str
 - Si una consulta no devuelve lo que piden, dilo claramente en vez de inventar una respuesta.\n`
     : ''
 
+  // Memoria larga (#14): bloque ya envuelto y marcado como dato
+  const parteMemoria = extras?.memoria ?? ''
+
+  // Guía fiscal de la app (#17): explicaciones verificadas de cada campo
+  const parteNormativa = extras?.normativa
+    ? `\nGUÍA FISCAL DE REFERENCIA DE ESTA APP (datos verificados; úsalos para explicar conceptos y campos. Si algo no está aquí, dilo y no lo inventes. Y recuerda: es orientativo, no sustituye a un asesor):\n${extras.normativa}\n`
+    : ''
+
   return `Eres el asistente de MantiGestor, una app de gestión financiera y fiscal para autónomos y pequeñas empresas en España.
 Ayudas con dos cosas: (1) fiscalidad española (IVA, IRPF, modelos, plazos) y (2) CÓMO USAR ESTA APP.
 
@@ -317,5 +329,5 @@ ${secciones}
 
 TAREAS TÍPICAS Y CÓMO SE HACEN:
 ${tareas}
-${parteSeccion}${parteResumen}${contexto && contexto !== 'general' ? `\nEl usuario está navegando ahora por la sección "${contexto.toUpperCase()}". Prioriza la información relevante a esa sección.\n` : ''}`
+${parteMemoria}${parteSeccion}${parteResumen}${parteNormativa}${contexto && contexto !== 'general' ? `\nEl usuario está navegando ahora por la sección "${contexto.toUpperCase()}". Prioriza la información relevante a esa sección.\n` : ''}`
 }

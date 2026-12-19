@@ -1198,6 +1198,12 @@ export const eu = {
     ejecutar: 'Exekutatu',
     cancelar: 'Utzi',
     accionCancelada: 'Ekintza bertan behera utzi dut; ez exekutatu eta ez eskatu berriro.',
+    util: 'Erantzuna erabilgarria izan da',
+    noUtil: 'Erantzuna ez da erabilgarria izan',
+    valoradoOk: 'Eskerrik asko zure balorazioagatik',
+    valoradoMal: 'Haratago hobetzeko hartuko dugu',
+    confirmarBorrar: 'Ziur? Zerbitzarian ere ezabatuko da',
+    errorBorrar: 'Ezin izan da zerbitzariaren historiala ezabatu. Saiatu berriro.',
   },
 
   // Zure banku-kontu propioak (arteko transferentziak ez dira sarrera/gasto)

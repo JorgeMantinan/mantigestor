@@ -31,6 +31,8 @@ export interface RespuestaChat {
   accion?: AccionPendiente
   /** Preguntas de seguimiento propuestas al final de la respuesta */
   sugerencias?: string[]
+  /** id de la fila en chat_historial (para el 👍/👎, #18) */
+  mensajeId?: string
 }
 
 export interface PeticionChat {
@@ -115,6 +117,7 @@ export async function enviarChat(
           ? { sugerencias: (json.sugerencias as unknown[]).filter((s): s is string => typeof s === 'string' && s.length > 0).slice(0, 3) }
           : {}),
         ...(json.accion && typeof json.accion === 'object' ? { accion: json.accion as AccionPendiente } : {}),
+        ...(typeof json.mensajeId === 'string' && json.mensajeId ? { mensajeId: json.mensajeId } : {}),
       }
     }
   }
@@ -136,4 +139,29 @@ export async function enviarChat(
 
   if (!final) throw new Error('La respuesta se cortó inesperadamente. Inténtalo de nuevo.')
   return final
+}
+
+/**
+ * 👍/👎 de una respuesta (#18). `pregunta` solo viaja para el registro de
+ * preguntas fallidas (no se guarda en la BD).
+ */
+export async function enviarFeedback(
+  mensajeId: string,
+  valor: 'util' | 'no_util',
+  pregunta?: string
+): Promise<void> {
+  const res = await fetch('/api/ai/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mensajeId, valor, ...(pregunta ? { pregunta } : {}) }),
+  })
+  if (!res.ok) throw new Error('No se ha podido guardar tu valoración')
+}
+
+/** Borra TODO el historial de chat del perfil en el servidor (#22, RGPD) */
+export async function borrarHistorialChat(): Promise<number> {
+  const res = await fetch('/api/ai/chat', { method: 'DELETE' })
+  if (!res.ok) throw new Error('No se ha podido borrar el historial')
+  const data = await res.json() as { mensajes?: number }
+  return Number(data.mensajes ?? 0)
 }

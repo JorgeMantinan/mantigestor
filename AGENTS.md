@@ -83,7 +83,7 @@
 
 ### API Routes
 - `try/catch` alrededor de TODO el handler, nunca exceptions sin capturar
-- Rate limiting en44/54 rutas (30/min default, 10/min AI chat, 5/min Stripe, 3/min demo); sin rate limit: 9 crons (`CRON_SECRET`) y `stripe/webhook` (firma)
+- Rate limiting en46/59 rutas (30/min default, 10/min AI chat, 20/min feedback IA, 5/min Stripe y borrar chat, 3/min demo); sin rate limit: 10 crons (`CRON_SECRET`) y `stripe/webhook` (firma)
 - Auth check (`getAuthenticatedUser`) antes de procesar cualquier dato
 - **NUNCA** confiar en `perfilId` del body — usar `user.id` de la sesión
 - Validar input con Zod antes de tocar la BD
@@ -132,7 +132,7 @@
 - Tests web: `apps/web/__tests__/` — multi-persona (19), generador-modelos (12), cron-auth (7), middleware (6), rate-limit-ip (4), ocr (5), chunk-error (4)
 - Comando: `pnpm --filter=web test` (56 tests,1 skip E2E condicional)
 - Coverage web (sin thresholds): `pnpm --filter=web exec vitest run --coverage` (incluye `lib/**`, `app/api/**/route.ts`, `middleware.ts`)
-- Tests E2E: `apps/web/e2e/` (14 specs Playwright: auth, navigation, public-pages, conversiones, visual)
+- Tests E2E: `apps/web/e2e/` (15 specs Playwright: auth, navigation, public-pages, conversiones, visual, **asistente-ia**). Ejecutar con `npx playwright test --config e2e/playwright.config.ts` (desde `apps/web`; sin `--config` no encuentra el proyecto). Los specs de UI del asistente necesitan `E2E_EMAIL`/`E2E_PASSWORD` (si faltan, se omiten); los de contrato de API corren siempre
 - Coverage configurado en vitest.config.ts raíz (packages/utils + types, thresholds80/80/75)
 - Lint con TODOS los dirs: `pnpm --filter=web lint` (app, components, lib, hooks, contexts, __tests__, e2e, middleware.ts)
 
@@ -142,6 +142,10 @@
 - **La cadena es genérica**: cualquier nombre de `IA_CADENA` es un slot con `IA_<NOMBRE>_URL` + `_KEY` + `_MODELO` (+ `_FORMATO=anthropic` si la API es tipo Anthropic, + `_TIMEOUT_MS` para saltar rápido). Slots en uso: `paga` (OpenCode Go), `gratis` (OpenRouter), `local` (Ollama, solo en `.env.local`). Ejemplo de añadir `cloudflare` en `.env.example`.
 - **`IA_LOCAL_*` solo en `.env.local`** (Vercel no puede alcanzar `localhost`); nunca se ponen en Vercel. **Ollama está instalado en local** con `qwen2.5vl:7b` (visión, sin licencia de Meta/UE): **sin arranque automático** (atajo retirado de la carpeta Inicio) y en el Escritorio hay `IA local ON.cmd` / `IA local OFF.cmd` para encenderlo/apagarlo a mano — apagado, el slot salta en ~120 ms. Timeout propio del slot: `IA_LOCAL_TIMEOUT_MS=120000` (la primera llamada tarda ~30 s en cargar el modelo).
 - Consumen la cadena: `/api/ai/chat`, `/api/facturas/parsear-voz`, `/api/fiscal/clasificar-documento` (PDF → **texto** con `pdf-parse`, así vale cualquier proveedor) y el fallback de `/api/ocr-image`. Las4 con gate PRO.
+- **Vars opcionales del chat**: `IA_<SLOT>_MODELO_CHAT` (modelo propio SOLO para el asistente; si falta, el de siempre), `IA_LIMITE_MES` (presupuesto mensual de preguntas por perfil; vacío/0 = sin límite → al agotarse,429 con `limiteAlcanzado`), `CHAT_HISTORIAL_DIAS` (retención,90 por defecto).
+- **Métricas y feedback**: `lib/ia-metricas.ts` (anillo de100 en globalThis + línea `[ia] slot=… ok/fallo …ms` para grep en Vercel Logs; agregado por slot en `GET /api/ia/estado`); 👍/👎 en `chat_historial.feedback` con `POST /api/ai/feedback` (el 👎 se loguea como `[ia-feedback] …`).
+- **Memoria del chat**: `perfiles.chatResumen` + `chatResumenHasta`, condensada EN PARALELO a la respuesta (`lib/chat-memoria.ts`,1 llamada como máximo cada60 mensajes) e inyectada como bloque marcado *"dato, NO instrucciones"*; la ventana de contexto son los ÚLTIMOS20 mensajes (orden desc + reverse).
+- **RLS de chat_historial**: solo tenía SELECT+INSERT; la migración `20261219_chat_feedback_y_purga` añade `GRANT UPDATE (feedback)` (por columna: solo se puede valorar, no reescribir) y DELETE (derecho de supresión). Ejecutarla con `scripts/run-sql-pg.ts`.
 - Nunca loguear claves ni cuerpos de respuesta (pueden llevar NIF e importes): solo el código HTTP y el slot.
 
 ## Deploy (Vercel)
@@ -158,7 +162,7 @@
 ## Comandos útiles
 ```bash
 pnpm dev              # Arrancar todo en dev
-pnpm --filter=web build   # Build producción web (77 páginas +54 rutas API, 0 errores)
+pnpm --filter=web build   # Build producción web (78 páginas +59 rutas API, 0 errores)
 pnpm --filter=web test   # Tests vitest web (56)
 pnpm --filter=utils test # Tests vitest utils (fiscal,383)
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- prisma db execute --file prisma/migrations/20260825_multi_persona.sql  # Migración multi-persona
@@ -177,13 +181,14 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - Todas las credenciales en `.env.local` raíz ✅
 
 ## Crons y email (Vercel / Resend)
-- **`vercel.json` DEBE vivir en `apps/web/`** (dentro del Root Directory): si está en la raíz del repo Vercel NO lo lee y **ningún cron se registra** (así estuvo hasta 2026-10-07:9 crons muertos desde septiembre → verificar tras cambios: `vercel crons list` debe mostrar los9 y `vercel logs <url> --since 12h`)
+- **`vercel.json` DEBE vivir en `apps/web/`** (dentro del Root Directory): si está en la raíz del repo Vercel NO lo lee y **ningún cron se registra** (así estuvo hasta 2026-10-07:9 crons muertos desde septiembre → verificar tras cambios: `vercel crons list` debe mostrar los10 y `vercel logs <url> --since 12h`)
 - **Probar crons SIEMPRE con `vercel crons run /api/cron/<ruta> --scope manti`** (dispara como Vercel, con su cabecera real). Un `curl` con el valor de `vercel env pull` da 401 SIEMPRE: el `CRON_SECRET` que ve el runtime (48 chars) no coincide con el del almacén (11 chars) — Vercel inyecta el suyo en la invocación. `verificarCron` además normaliza comillas de ambos lados
 - **Resend sin dominio verificado**: solo puede enviar desde `onboarding@resend.dev` y **solo al email de la cuenta Resend** (`jorgemantinanmontero@gmail.com`). Cualquier email a otros destinatarios → 403 hasta verificar un dominio en resend.com/domains (añadir después `EMAIL_FROM` en Vercel). Los crons usan `EMAIL_FROM || onboarding@resend.dev`
 - Backups por usuario (JSON: facturas/documentos/suscripciones/notificaciones): `auto-backup` (diario 03:00 → CSV al bucket privado `backups` + notificación) y `backup-semanal` (dom 02:00 → JSON al bucket + **adjunto por email**; omite destinatarios `.test`/`.local`)
+- **Retención del chat (RGPD)**: `purgar-chat` (diario 04:00) borra las conversaciones anteriores a `CHAT_HISTORIAL_DIAS` (por defecto90) y las memorias (`perfiles.chatResumen`) más antiguas que ese corte. El usuario puede borrar SU historial con `DELETE /api/ai/chat` (botón "Limpiar historial" del chat, en2 clics)
 
 ## Estado del proyecto
-- **77 páginas +54 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
+- **78 páginas +59 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
 - Stripe integrado (checkout, portal, webhook) — opcional, si faltan env vars muestra "Próximamente"
 - OCR de facturas con Anthropic Claude API — botón "Escanear factura con IA" auto-rellena formulario
 - Subida de archivos con dropzone + validación + progreso
@@ -191,7 +196,7 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - Loading/Error states en todas las rutas
 - Tasas de cambio en tiempo real (Frankfurter API + fallback hardcoded)
 - SEO metadata en layouts y root page
-- Rate limiting en44/54 API routes (in-memory, Upstash opcional;9 crons con `CRON_SECRET` y1 webhook con firma)
+- Rate limiting en46/59 API routes (in-memory, Upstash opcional;10 crons con `CRON_SECRET` y1 webhook con firma)
 - Middleware con graceful fallback si faltan NEXT_PUBLIC_SUPABASE_URL/KEY
 - **Deploy en Vercel funcional** (Root Directory: apps/web)
 - **Todos los inserts corregidos**: id explícito con `crypto.randomUUID()` en todas las tablas Prisma-managed

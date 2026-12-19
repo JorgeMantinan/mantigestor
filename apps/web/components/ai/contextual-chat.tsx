@@ -5,12 +5,12 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2, Paperclip } from 'lucide-react'
+import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2, Paperclip, ThumbsUp, ThumbsDown, Check } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor, detectarContexto, CLAVE_CONTEXTO, chipsParaRuta } from '@/lib/guia-app'
-import { enviarChat, type AccionPendiente } from '@/lib/ai-chat-client'
+import { enviarChat, enviarFeedback, borrarHistorialChat, type AccionPendiente } from '@/lib/ai-chat-client'
 import { cn } from '@/lib/utils'
 
 interface Mensaje {
@@ -28,6 +28,10 @@ interface Mensaje {
   accion?: AccionPendiente
   /** Preguntas de seguimiento propuestas al final de la respuesta */
   sugerencias?: string[]
+  /** id de la fila en chat_historial (para el 👍/👎, #18) */
+  mensajeId?: string
+  /** Valoración dada por el usuario a esta respuesta */
+  feedback?: 'util' | 'no_util'
 }
 
 /** Mismos formatos y límite que el servidor (jpeg/png/webp/gif,5 MB) */
@@ -52,6 +56,8 @@ export function ContextualChat() {
   const [pagaPrimeroActivo, setPagaPrimeroActivo] = useState(false)
   const [imagen, setImagen] = useState<string | null>(null)
   const [errorImagen, setErrorImagen] = useState<string | null>(null)
+  const [borrarPendiente, setBorrarPendiente] = useState(false)
+  const [borrando, setBorrando] = useState(false)
   const inputFileRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const getSupabase = useCallback(() => createClient(), [])
@@ -184,14 +190,20 @@ export function ContextualChat() {
         ...(r.requiereConfirmacion && r.accion ? { accion: r.accion } : {}),
         // Preguntas de seguimiento propuestas (#12)
         ...(r.sugerencias && r.sugerencias.length > 0 ? { sugerencias: r.sugerencias } : {}),
+        // id de la fila para poder valorar la respuesta (#18)
+        ...(r.mensajeId ? { mensajeId: r.mensajeId } : {}),
       }))
-    } catch {
-      // Se retira el hueco vacío y se explica el error
+    } catch (e) {
+      // Se retira el hueco vacío y se explica el error (si el servidor manda
+      // uno concreto —límite mensual, rate limit— se muestra tal cual)
+      const detalle = e instanceof Error && e.message && e.message !== 'Error de conexión'
+        ? e.message
+        : t('ai.errorProcesando')
       setMensajes(prev => {
         const copia = prev.slice()
         const ultimo = copia[copia.length - 1]
         if (ultimo?.role === 'assistant' && !ultimo.content) copia.pop()
-        return [...copia, { role: 'assistant', content: t('ai.errorProcesando') }]
+        return [...copia, { role: 'assistant', content: detalle }]
       })
     }
     setLoading(false)
@@ -214,10 +226,38 @@ export function ContextualChat() {
     void handleSend(t('chat.accionCancelada'))
   }, [handleSend, quitarAccion, t])
 
-  const handleClear = useCallback(() => {
-    setMensajes([])
-    localStorage.removeItem(STORAGE_KEY)
-  }, [])
+  const handleClear = useCallback(async () => {
+    // Primer clic: pide confirmación (borra también en el servidor, #22)
+    if (!borrarPendiente) {
+      setBorrarPendiente(true)
+      return
+    }
+    setBorrarPendiente(false)
+    setBorrando(true)
+    try {
+      await borrarHistorialChat()
+      setMensajes([])
+      localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      setMensajes(prev => [...prev, { role: 'assistant', content: t('chat.errorBorrar') }])
+    } finally {
+      setBorrando(false)
+    }
+  }, [borrarPendiente, t])
+
+  /** 👍/👎 de una respuesta (#18): se pinta al vuelo y se registra en servidor */
+  const valorar = useCallback(async (msg: Mensaje, valor: 'util' | 'no_util') => {
+    if (!msg.mensajeId || msg.feedback) return
+    setMensajes(prev => prev.map(m => (m === msg ? { ...m, feedback: valor } : m)))
+    try {
+      const idx = mensajes.indexOf(msg)
+      const pregunta = idx > 0 ? mensajes[idx - 1]?.content : undefined
+      await enviarFeedback(msg.mensajeId, valor, pregunta)
+    } catch {
+      // Si no se guardó, se revierte para no dar por hecho algo falso
+      setMensajes(prev => prev.map(m => (m === msg ? { ...m, feedback: undefined } : m)))
+    }
+  }, [mensajes])
 
   /**
    * Chips contextuales: los de la categoría de la página + los derivados de
@@ -372,6 +412,42 @@ export function ContextualChat() {
                       ))}
                     </div>
                   )}
+                  {msg.role === 'assistant' && msg.mensajeId && (
+                    <div className="mt-1.5 flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void valorar(msg, 'util')}
+                        disabled={loading || Boolean(msg.feedback)}
+                        aria-label={t('chat.util')}
+                        title={t('chat.util')}
+                        className={cn(
+                          'rounded p-1 transition-colors hover:bg-background/70 disabled:opacity-60',
+                          msg.feedback === 'util' ? 'text-primary' : 'text-muted-foreground'
+                        )}
+                      >
+                        <ThumbsUp className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void valorar(msg, 'no_util')}
+                        disabled={loading || Boolean(msg.feedback)}
+                        aria-label={t('chat.noUtil')}
+                        title={t('chat.noUtil')}
+                        className={cn(
+                          'rounded p-1 transition-colors hover:bg-background/70 disabled:opacity-60',
+                          msg.feedback === 'no_util' ? 'text-destructive' : 'text-muted-foreground'
+                        )}
+                      >
+                        <ThumbsDown className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                      {msg.feedback && (
+                        <span className="flex items-center gap-0.5 text-[9px] text-muted-foreground">
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                          {msg.feedback === 'util' ? t('chat.valoradoOk') : t('chat.valoradoMal')}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {msg.role === 'assistant' && msg.accion && (
                     <div className="mt-1.5 rounded border border-border bg-background/70 p-1.5">
                       <p className="text-[10px] font-medium">{t('chat.pideAccion')}</p>
@@ -496,10 +572,14 @@ export function ContextualChat() {
             </div>
             {mensajes.length > 0 && (
               <button
-                onClick={handleClear}
-                className="mt-1.5 text-[10px] text-muted-foreground hover:text-foreground"
+                onClick={() => void handleClear()}
+                disabled={borrando}
+                className={cn(
+                  'mt-1.5 text-[10px] hover:text-foreground disabled:opacity-60',
+                  borrarPendiente ? 'font-semibold text-destructive' : 'text-muted-foreground'
+                )}
               >
-                {t('chat.limpiarHistorial')}
+                {borrarPendiente ? t('chat.confirmarBorrar') : t('chat.limpiarHistorial')}
               </button>
             )}
           </div>

@@ -1198,6 +1198,12 @@ export const es = {
     ejecutar: 'Ejecutar',
     cancelar: 'Cancelar',
     accionCancelada: 'He cancelado la acción; no la ejecutes ni vuelvas a pedirla.',
+    util: 'La respuesta ha sido útil',
+    noUtil: 'La respuesta no ha sido útil',
+    valoradoOk: 'Gracias por tu valoración',
+    valoradoMal: 'Lo anotamos para mejorar',
+    confirmarBorrar: '¿Seguro? Se borrará también en el servidor',
+    errorBorrar: 'No se ha podido borrar el historial del servidor. Inténtalo de nuevo.',
   },
 
   // Cuentas bancarias propias (no contar transferencias entre ellas)

@@ -22,6 +22,8 @@ model Perfil {
   firmaBase64     String? // firma digital en base64 JSON: {imagen, nombre, fecha, cargo}
   empresas          String? // JSON array de empresas: [{id,nombre,nif,direccion,activa}]
   cuentasBancarias  String? // JSON array de cuentas propias: [{iban,nombre}] → las transferencias entre ellas no cuentan como ingreso/gasto
+  chatResumen       String? // memoria larga del asistente (resumen de conversaciones antiguas)
+  chatResumenHasta  DateTime? // creadoEn del último mensaje incluido en chatResumen
   idiomaFactura     String?  @default("es") // 'es' | 'en' — idioma de las facturas PDF
   monedaPorDefecto  String?  @default("EUR") // moneda por defecto del perfil
   // Datos personales para Declaración de la Renta (Modelo 100)
@@ -977,6 +979,7 @@ model ChatHistorial {
   perfil    Perfil   @relation(fields: [perfilId], references: [id], onDelete: Cascade)
   rol       String
   contenido String
+  feedback  String? // 'util' | 'no_util' (👍/👎 del asistente; solo en respuestas)
   creadoEn  DateTime @default(now())
 
   @@index([perfilId])

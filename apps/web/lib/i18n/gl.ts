@@ -1198,6 +1198,12 @@ export const gl = {
     ejecutar: 'Executar',
     cancelar: 'Cancelar',
     accionCancelada: 'Cancelou a acción; non a executen nin volvas a pedila.',
+    util: 'A resposta foi útil',
+    noUtil: 'A resposta non foi útil',
+    valoradoOk: 'Grazas pola túa valoración',
+    valoradoMal: 'Anótamo para mellorar',
+    confirmarBorrar: 'Seguro? Tamén se borrará no servidor',
+    errorBorrar: 'Non se puido borrar o historial do servidor. Inténtao de novo.',
   },
 
   // Contas bancarias propias (as transferencias entre elas non contan)

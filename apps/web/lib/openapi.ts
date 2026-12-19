@@ -722,9 +722,40 @@ export const swaggerSpec = {
       post: {
         tags: ['IA'],
         summary: 'Chat con el asistente fiscal (Claude)',
-        description: 'Requiere plan PRO. Rate limit: 10/min. El historial se guarda en BD con rol user/assistant.',
+        description: 'Requiere plan PRO. Rate limit: 10/min. El historial se guarda en BD con rol user/assistant. Si se envía stream:true, la respuesta llega en SSE.',
         requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/ChatMensaje' } } } },
         responses: { 200: { description: 'Respuesta del asistente' }, 400: { $ref: '#/components/responses/Invalido' }, 403: { $ref: '#/components/responses/RequierePro' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+      delete: {
+        tags: ['IA'],
+        summary: 'Borrar TODO el historial de chat del perfil (RGPD)',
+        description: 'Derecho de supresión: borra las conversaciones y la memoria de conversaciones antiguas del perfil activo. Rate limit: 5/min.',
+        parameters: [{ $ref: '#/components/parameters/perfilActivo' }],
+        responses: { 200: { description: 'Mensajes borrados' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+    },
+    '/api/ai/feedback': {
+      post: {
+        tags: ['IA'],
+        summary: 'Valorar una respuesta del asistente (👍/👎)',
+        description: 'Solo se puede valorar una respuesta del propio perfil. El 👎 queda registrado en logs como pregunta fallida. Rate limit: 20/min.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['mensajeId', 'valor'],
+                properties: {
+                  mensajeId: { type: 'string', description: 'id de la fila asistente en chat_historial' },
+                  valor: { type: 'string', enum: ['util', 'no_util'] },
+                  pregunta: { type: 'string', description: 'Solo para el registro; no se guarda' },
+                },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'Valoración guardada' }, 400: { $ref: '#/components/responses/Invalido' }, 404: { description: 'Respuesta no encontrada' }, 429: { $ref: '#/components/responses/RateLimit' } },
       },
     },
     '/api/fiscal/clasificar-documento': {
@@ -886,6 +917,7 @@ export const swaggerSpec = {
     // ── Crons ─────────────────────────────────────────────────────────────
     '/api/cron/alertas-inteligentes': { get: { tags: ['Crons'], summary: 'Alertas inteligentes por email (lunes09:00)', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Alertas enviadas' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/auto-backup': { get: { tags: ['Crons'], summary: 'Backup automático diario (03:00)', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Backups creados' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
+    '/api/cron/purgar-chat': { get: { tags: ['Crons'], summary: 'Purga el historial de chat antiguo (04:00, RGPD)', description: 'Borra las conversaciones anteriores a CHAT_HISTORIAL_DIAS (por defecto90 días) y las memorias más antiguas que ese corte.', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Mensajes y memorias borrados' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/backup-semanal': { get: { tags: ['Crons'], summary: 'Backup semanal con email (dom02:00)', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Backups + emails' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/generar-facturas-recurrentes': { get: { tags: ['Crons'], summary: 'Generar facturas de las plantillas recurrentes', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Facturas generadas' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/generar-modelos-trimestrales': { get: { tags: ['Crons'], summary: 'Regenerar modelos del trimestre cerrado', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Modelos regenerados' }, 401: { description: 'CRON_SECRET incorrecto' } } } },

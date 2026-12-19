@@ -1200,6 +1200,12 @@ export const en: DeepTraducciones = {
     ejecutar: 'Run it',
     cancelar: 'Cancel',
     accionCancelada: 'I have cancelled the action; do not run it or ask again.',
+    util: 'The answer was helpful',
+    noUtil: 'The answer was not helpful',
+    valoradoOk: 'Thanks for your feedback',
+    valoradoMal: 'We will note it to improve',
+    confirmarBorrar: 'Are you sure? It will also be deleted on the server',
+    errorBorrar: 'The server history could not be deleted. Please try again.',
   },
 
   // Own bank accounts (transfers between them are not income/expenses)

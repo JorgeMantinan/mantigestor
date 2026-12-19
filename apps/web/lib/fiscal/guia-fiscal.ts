@@ -1682,51 +1682,7 @@ export const GUIA_MODELO_282: Record<string, GuiaCampo> = {
 
 
 export function obtenerGuia(seccion: string, campo: string): GuiaCampo | null {
-  const guias: Record<string, Record<string, GuiaCampo>> = {
-    irpf: GUIA_IRPF,
-    iva: GUIA_IVA,
-    reta: GUIA_RETA,
-    is: GUIA_IS,
-    patrimonio: GUIA_PATRIMONIO,
-    deducciones: GUIA_DEDUCCIONES,
-    modelo100: GUIA_MODELO_100,
-    modelo111: GUIA_MODELO_111,
-    modelo130: GUIA_MODELO_130,
-    modelo131: GUIA_MODELO_131,
-    modelo151: GUIA_MODELO_151,
-    modelo303: GUIA_MODELO_303,
-    modelo309: GUIA_MODELO_309,
-    modelo347: GUIA_MODELO_347,
-    modelo349: GUIA_MODELO_349,
-    modelo369: GUIA_MODELO_369,
-    modelo714: GUIA_MODELO_714,
-    modelo200: GUIA_MODELO_200,
-    modelo210: GUIA_MODELO_210,
-    modelo220: GUIA_MODELO_220,
-    modelo232: GUIA_MODELO_232,
-    modelo296: GUIA_MODELO_296,
-    modelo720: GUIA_MODELO_720,
-    modelo721: GUIA_MODELO_721,
-    modelo184: GUIA_MODELO_184,
-    modelo170: GUIA_MODELO_170,
-    modelo179: GUIA_MODELO_179,
-    modelo600: GUIA_MODELO_600,
-    modelo233: GUIA_MODELO_233,
-    modelo036: GUIA_MODELO_036,
-    modelo145: GUIA_MODELO_145,
-  modelo390: GUIA_MODELO_390,
-  modelo222: GUIA_MODELO_222,
-  modelo211: GUIA_MODELO_211,
-  modelo143: GUIA_MODELO_143,
-  modelo117: GUIA_MODELO_117,
-  modelo182: GUIA_MODELO_182,
-  modelo189: GUIA_MODELO_189,
-  modelo194: GUIA_MODELO_194,
-  modelo236: GUIA_MODELO_236,
-  modelo282: GUIA_MODELO_282,
-  modelo216: GUIA_MODELO_216,
-}
-  return guias[seccion]?.[campo] ?? null
+  return GUIAS_POR_SECCION[seccion]?.[campo] ?? null
 }
 
 export const GUIA_MODELO_143: Record<string, GuiaCampo> = {
@@ -1742,4 +1698,99 @@ export const GUIA_MODELO_143: Record<string, GuiaCampo> = {
       'Individual: el abono lo practica el pagador (nómina o pensión) según los datos comunicados. Colectiva: la AEAT ingresa el importe directamente, compatible con lo abonado por el pagador.',
     dondeVer: 'Modelo 143, solicitud de abono anticipado.',
   },
+}
+
+// ============================================================
+// ÍNDICE PARA EL ASISTENTE (#17)
+// Va AL FINAL del archivo: los mapas referencian consts declaradas arriba
+// (si no, TS/JS dan el error "used before its declaration").
+// ============================================================
+
+/** Todas las guías, por sección (las usa obtenerGuia y resumenNormativa) */
+export const GUIAS_POR_SECCION: Record<string, Record<string, GuiaCampo>> = {
+  irpf: GUIA_IRPF,
+  iva: GUIA_IVA,
+  reta: GUIA_RETA,
+  is: GUIA_IS,
+  patrimonio: GUIA_PATRIMONIO,
+  deducciones: GUIA_DEDUCCIONES,
+  modelo100: GUIA_MODELO_100,
+  modelo111: GUIA_MODELO_111,
+  modelo130: GUIA_MODELO_130,
+  modelo131: GUIA_MODELO_131,
+  modelo151: GUIA_MODELO_151,
+  modelo303: GUIA_MODELO_303,
+  modelo309: GUIA_MODELO_309,
+  modelo347: GUIA_MODELO_347,
+  modelo349: GUIA_MODELO_349,
+  modelo369: GUIA_MODELO_369,
+  modelo714: GUIA_MODELO_714,
+  modelo200: GUIA_MODELO_200,
+  modelo210: GUIA_MODELO_210,
+  modelo220: GUIA_MODELO_220,
+  modelo232: GUIA_MODELO_232,
+  modelo296: GUIA_MODELO_296,
+  modelo720: GUIA_MODELO_720,
+  modelo721: GUIA_MODELO_721,
+  modelo184: GUIA_MODELO_184,
+  modelo170: GUIA_MODELO_170,
+  modelo179: GUIA_MODELO_179,
+  modelo600: GUIA_MODELO_600,
+  modelo233: GUIA_MODELO_233,
+  modelo036: GUIA_MODELO_036,
+  modelo145: GUIA_MODELO_145,
+  modelo390: GUIA_MODELO_390,
+  modelo222: GUIA_MODELO_222,
+  modelo211: GUIA_MODELO_211,
+  modelo143: GUIA_MODELO_143,
+  modelo117: GUIA_MODELO_117,
+  modelo182: GUIA_MODELO_182,
+  modelo189: GUIA_MODELO_189,
+  modelo194: GUIA_MODELO_194,
+  modelo236: GUIA_MODELO_236,
+  modelo282: GUIA_MODELO_282,
+  modelo216: GUIA_MODELO_216,
+}
+
+/** Secciones más consultadas primero (si no cabe todo, lo importante entra) */
+const ORDEN_NORMATIVA = [
+  'irpf', 'iva', 'reta', 'modelo303', 'modelo309', 'modelo111', 'modelo130',
+  'modelo100', 'modelo347', 'modelo349', 'modelo390', 'modelo369', 'modelo200',
+  'modelo210', 'modelo220', 'modelo222', 'modelo232', 'modelo233', 'modelo236',
+  'modelo282', 'modelo296', 'modelo117', 'modelo145', 'modelo151', 'deducciones',
+]
+
+/**
+ * Índice COMPACTO de la guía fiscal para inyectarlo en el prompt del
+ * asistente (#17): título + contenido de cada campo (sin ejemplos ni
+ * "dónde ver", que solo estorban), limitado a `maxCaracteres` para no
+ * disparar el coste del prompt. Corta por campos completos.
+ */
+export function resumenNormativa(maxCaracteres = 8000): string {
+  const orden = [
+    ...ORDEN_NORMATIVA,
+    ...Object.keys(GUIAS_POR_SECCION).filter(s => !ORDEN_NORMATIVA.includes(s)),
+  ]
+  const salida: string[] = []
+  let total = 0
+
+  for (const seccion of orden) {
+    const guia = GUIAS_POR_SECCION[seccion]
+    if (!guia) continue
+
+    let bloque = `### ${seccion}\n`
+    let cabe = false
+    for (const campo of Object.values(guia)) {
+      const contenido = campo.contenido.replace(/\s+/g, ' ').trim()
+      const linea = `- ${campo.titulo}: ${contenido}\n`
+      if (total + bloque.length + linea.length > maxCaracteres) break
+      bloque += linea
+      cabe = true
+    }
+    if (!cabe) break
+    salida.push(bloque)
+    total += bloque.length
+  }
+
+  return salida.join('').trim()
 }

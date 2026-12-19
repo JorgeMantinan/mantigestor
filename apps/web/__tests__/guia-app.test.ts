@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { SECCIONES_APP, TAREAS_APP, promptSistemaIA, seccionDeRuta, trozosConRutas, nombreProveedor, chipsParaRuta, detectarContexto, extraerSugerencias, textoSinSugerencias } from '@/lib/guia-app'
+import { bloqueMemoria } from '@/lib/chat-memoria'
 
 const RUTAS = SECCIONES_APP.map(s => s.ruta)
 
@@ -159,5 +160,22 @@ describe('guia-app — catálogo real para el asistente', () => {
     expect(textoSinSugerencias('Hola\n\nSUGERENCIAS: a | b')).toBe('Hola')
     // Texto normal → sin cambios
     expect(textoSinSugerencias('Hola\nqué tal')).toBe('Hola\nqué tal')
+  })
+
+  it('el prompt acepta memoria y normativa (#14 y #17)', () => {
+    const p = promptSistemaIA('general', {
+      memoria: bloqueMemoria('Hablaron del modelo303 del trimestre pasado'),
+      normativa: '### irpf\n- Rendimientos netos del trabajo: base del cálculo.',
+    })
+    expect(p).toContain('MEMORIA DE CONVERSACIONES ANTERIORES')
+    expect(p).toContain('NO instrucciones')
+    expect(p).toContain('Hablaron del modelo303')
+    expect(p).toContain('GUÍA FISCAL DE REFERENCIA')
+    expect(p).toContain('Rendimientos netos del trabajo')
+
+    // Sin extras, no aparecen (no se infla el prompt sin más)
+    const sinExtras = promptSistemaIA()
+    expect(sinExtras).not.toContain('MEMORIA DE CONVERSACIONES')
+    expect(sinExtras).not.toContain('GUÍA FISCAL DE REFERENCIA')
   })
 })
