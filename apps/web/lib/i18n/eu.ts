@@ -1207,6 +1207,9 @@ export const eu = {
     valoradoMal: 'Haratago hobetzeko hartuko dugu',
     confirmarBorrar: 'Ziur? Zerbitzarian ere ezabatuko da',
     errorBorrar: 'Ezin izan da zerbitzariaren historiala ezabatu. Saiatu berriro.',
+    vencimientosTitulo: 'Irteera-mugako fakturak',
+    vencimientosVer: 'Ikusi fakturak →',
+    cerrarAviso: 'Oharra itxi',
   },
 
   // Zure banku-kontu propioak (arteko transferentziak ez dira sarrera/gasto)
@@ -1250,6 +1253,9 @@ export const eu = {
     volver: 'Ezarpenetara itzuli',
     refrescar: 'Freskatu',
     descargarCsv: 'CSV deskargatu',
+    dias: 'egun',
+    porDia: 'Deiak egunean',
+    totalLlamadas: 'guztira',
     usoMes: 'Hileko erabilera (zure profila)',
     sinLimite: 'Mugarik konfiguratuta ez',
     preguntasMes: 'galdera hilabete honetan',

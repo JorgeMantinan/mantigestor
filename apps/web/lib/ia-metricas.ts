@@ -168,11 +168,61 @@ export async function flushMetricasIA(): Promise<number> {
   }
 }
 
+export interface MetricaPorDia {
+  /** '2026-12-19' */
+  dia: string
+  llamadas: number
+  fallos: number
+  /** media de latencia de las llamadas buenas de ese día (0 si no hubo) */
+  msMedio: number
+}
+
+export interface HistoricoMetricas {
+  porSlot: ResumenSlotIA[]
+  porDia: MetricaPorDia[]
+  /** total de llamadas del rango */
+  total: number
+}
+
+/** Agrupa por día ISO (pura, orden independiente) */
+export function agruparPorDia(filas: MetricaIA[]): MetricaPorDia[] {
+  const porDia = new Map<string, { llamadas: number; fallos: number; sumaMs: number; buenas: number }>()
+
+  for (const m of filas) {
+    const dia = m.cuando.slice(0, 10)
+    let r = porDia.get(dia)
+    if (!r) {
+      r = { llamadas: 0, fallos: 0, sumaMs: 0, buenas: 0 }
+      porDia.set(dia, r)
+    }
+    r.llamadas += 1
+    if (m.ok) {
+      r.sumaMs += m.ms
+      r.buenas += 1
+    } else {
+      r.fallos += 1
+    }
+  }
+
+  return [...porDia.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([dia, r]) => ({
+      dia,
+      llamadas: r.llamadas,
+      fallos: r.fallos,
+      msMedio: r.buenas > 0 ? Math.round(r.sumaMs / r.buenas) : 0,
+    }))
+}
+
 /**
- * Histórico persistido de los últimos `dias` días (para el panel admin).
+ * Histórico persistido de los últimos `dias` días (para el panel admin):
+ * agregado por SLOT (para la tabla) y por DÍA (para la gráfica).
  * La tabla es de service_role: un usuario normal no puede leerla.
  */
-export async function metricasDeBD(admin: SupabaseClient, dias = 7): Promise<ResumenSlotIA[]> {
+export async function historicoMetricas(
+  admin: SupabaseClient,
+  dias = 7
+): Promise<HistoricoMetricas> {
   try {
     const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString()
     const { data, error } = await admin
@@ -180,7 +230,7 @@ export async function metricasDeBD(admin: SupabaseClient, dias = 7): Promise<Res
       .select('slot, modo, ms, trozos, ok, error, creadoEn')
       .gte('creadoEn', desde)
       .order('creadoEn', { ascending: false })
-      .limit(3000)
+      .limit(5000)
     if (error) throw error
 
     const filas: MetricaIA[] = (data ?? []).map(f => ({
@@ -192,9 +242,14 @@ export async function metricasDeBD(admin: SupabaseClient, dias = 7): Promise<Res
       ...(f.error ? { error: String(f.error) } : {}),
       cuando: String(f.creadoEn),
     }))
-    return agruparMetricas(filas)
+
+    return {
+      porSlot: agruparMetricas(filas),
+      porDia: agruparPorDia(filas),
+      total: filas.length,
+    }
   } catch (e) {
     console.error('[ia-metricas] BD:', e instanceof Error ? e.message : typeof e)
-    return []
+    return { porSlot: [], porDia: [], total: 0 }
   }
 }

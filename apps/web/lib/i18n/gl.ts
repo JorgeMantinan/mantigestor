@@ -1207,6 +1207,9 @@ export const gl = {
     valoradoMal: 'Anótamo para mellorar',
     confirmarBorrar: 'Seguro? Tamén se borrará no servidor',
     errorBorrar: 'Non se puido borrar o historial do servidor. Inténtao de novo.',
+    vencimientosTitulo: 'Facturas por vencer',
+    vencimientosVer: 'Ver facturas →',
+    cerrarAviso: 'Pechar aviso',
   },
 
   // Contas bancarias propias (as transferencias entre elas non contan)
@@ -1250,6 +1253,9 @@ export const gl = {
     volver: 'Voltar á configuración',
     refrescar: 'Actualizar',
     descargarCsv: 'Descargar CSV',
+    dias: 'días',
+    porDia: 'Chamadas por día',
+    totalLlamadas: 'total',
     usoMes: 'Uso do mes (o teu perfil)',
     sinLimite: 'Sen límite configurado',
     preguntasMes: 'preguntas este mes',

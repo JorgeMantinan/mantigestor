@@ -1209,6 +1209,9 @@ export const en: DeepTraducciones = {
     valoradoMal: 'We will note it to improve',
     confirmarBorrar: 'Are you sure? It will also be deleted on the server',
     errorBorrar: 'The server history could not be deleted. Please try again.',
+    vencimientosTitulo: 'Invoices due soon',
+    vencimientosVer: 'View invoices →',
+    cerrarAviso: 'Dismiss',
   },
 
   // Own bank accounts (transfers between them are not income/expenses)
@@ -1252,6 +1255,9 @@ export const en: DeepTraducciones = {
     volver: 'Back to settings',
     refrescar: 'Refresh',
     descargarCsv: 'Download CSV',
+    dias: 'days',
+    porDia: 'Calls per day',
+    totalLlamadas: 'total',
     usoMes: 'Monthly usage (your profile)',
     sinLimite: 'No limit configured',
     preguntasMes: 'questions this month',

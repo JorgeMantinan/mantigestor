@@ -112,6 +112,18 @@ export const HERRAMIENTAS: HerramientaDef[] = [
     },
   },
   {
+    nombre: 'consultar_resumen_mes',
+    descripcion: 'Resumen de UN mes: facturas emitidas/recibidas con importes, nóminas, movimientos de banco y documentos subidos. Ideal para "¿qué hice este mes?" o "resume diciembre".',
+    escritura: false,
+    parametros: {
+      type: 'object',
+      properties: {
+        anio: { type: 'integer', description: 'Ej:2026 (por defecto el actual)' },
+        mes: { type: 'integer', description: '1-12 (por defecto el mes en curso)' },
+      },
+    },
+  },
+  {
     nombre: 'consultar_documentos',
     descripcion: 'Lista los documentos que el usuario ha subido (PDFs y fotos de facturas, nóminas, alquileres…): id, tipo, nombre y fecha.',
     escritura: false,
@@ -315,6 +327,14 @@ export function validarArgumentos(nombre: string, args: Record<string, unknown>)
       const anio = anioDe(args.anio)
       if (args.anio !== undefined && anio === null) return { ok: false, error: 'anio no válido' }
       return { ok: true, args: anio ? { anio } : {} }
+    }
+    case 'consultar_resumen_mes': {
+      const anio = anioDe(args.anio) ?? new Date().getFullYear()
+      const mesCrudo = Number(args.mes)
+      const mes = Number.isFinite(mesCrudo) && args.mes !== undefined
+        ? Math.min(12, Math.max(1, Math.trunc(mesCrudo)))
+        : new Date().getMonth() + 1
+      return { ok: true, args: { anio, mes } }
     }
     case 'consultar_documentos': {
       const tipo = texto(args.tipo, 30)
@@ -664,6 +684,69 @@ export async function ejecutarHerramienta(
           ingresos: { cantidad: ingresos.length, total: euros(ingresos.reduce((s, f) => s + f.total, 0)) },
           gastos: { cantidad: gastos.length, total: euros(gastos.reduce((s, f) => s + f.total, 0)) },
           pendiente: { cantidad: pendiente.length, total: euros(pendiente.reduce((s, f) => s + f.total, 0)) },
+        })
+      }
+
+      case 'consultar_resumen_mes': {
+        const anio = Number(args.anio)
+        const mes = Number(args.mes)
+        const inicio = `${anio}-${String(mes).padStart(2, '0')}-01`
+        const finMes = mes === 12 ? `${anio + 1}-01-01` : `${anio}-${String(mes + 1).padStart(2, '0')}-01`
+
+        const [facturasRes, nominasRes, movRes, docsRes] = await Promise.all([
+          supabase.from('facturas')
+            .select('tipo, total, estado, fechaEmision')
+            .eq('perfilId', perfilId)
+            .gte('fechaEmision', inicio)
+            .lt('fechaEmision', finMes)
+            .limit(1000),
+          supabase.from('nominas')
+            .select('empleada, neto, mes, anyo')
+            .eq('perfilId', perfilId)
+            .eq('anyo', anio)
+            .eq('mes', mes)
+            .limit(100),
+          supabase.from('movimientos_banco')
+            .select('importe, categoria')
+            .eq('perfilId', perfilId)
+            .gte('fecha', inicio)
+            .lt('fecha', finMes)
+            .limit(1000),
+          supabase.from('documentos')
+            .select('id, nombre, tipo')
+            .eq('perfilId', perfilId)
+            .gte('subidoEn', inicio)
+            .lt('subidoEn', finMes)
+            .limit(200),
+        ])
+        if (facturasRes.error) return JSON.stringify({ ok: false, error: facturasRes.error.message })
+
+        const facturas = (facturasRes.data ?? []) as { tipo: string; total: number; estado: string }[]
+        const emitidas = facturas.filter(f => f.tipo === 'ingreso')
+        const recibidas = facturas.filter(f => f.tipo === 'gasto')
+        const pendientes = facturas.filter(f => f.estado === 'pendiente')
+        const movimientos = (movRes.data ?? []) as { importe: number; categoria: string | null }[]
+        const abonos = movimientos.filter(m => m.importe >= 0)
+        const cargos = movimientos.filter(m => m.importe < 0)
+
+        return JSON.stringify({
+          ok: true,
+          periodo: `${anio}-${String(mes).padStart(2, '0')}`,
+          facturas: {
+            emitidas: { cantidad: emitidas.length, total: euros(emitidas.reduce((s, f) => s + f.total, 0)) },
+            recibidas: { cantidad: recibidas.length, total: euros(recibidas.reduce((s, f) => s + f.total, 0)) },
+            pendientes: { cantidad: pendientes.length, total: euros(pendientes.reduce((s, f) => s + f.total, 0)) },
+          },
+          nominas: {
+            cantidad: ((nominasRes.data ?? []) as { neto: number }[]).length,
+            netoTotal: euros(((nominasRes.data ?? []) as { neto: number }[]).reduce((s, n) => s + n.neto, 0)),
+          },
+          movimientosBanco: {
+            cantidad: movimientos.length,
+            abonos: { cantidad: abonos.length, total: euros(abonos.reduce((s, m) => s + m.importe, 0)) },
+            cargos: { cantidad: cargos.length, total: euros(Math.abs(cargos.reduce((s, m) => s + m.importe, 0))) },
+          },
+          documentos: { cantidad: ((docsRes.data ?? []) as unknown[]).length },
         })
       }
 

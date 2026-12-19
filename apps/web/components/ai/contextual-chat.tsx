@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2, Paperclip, ThumbsUp, ThumbsDown, Check } from 'lucide-react'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
@@ -38,6 +39,18 @@ interface Mensaje {
 const TIPOS_IMAGEN_CHAT = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const TAMANO_IMAGEN_CHAT = 5 * 1024 * 1024
 
+interface VencimientoFactura {
+  id: string
+  numero: string
+  tipo: string
+  emisorReceptor: string
+  total: number // céntimos
+  fechaVencimiento: string
+}
+
+const formatEuros = (centimos: number) =>
+  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(centimos / 100)
+
 const STORAGE_KEY = 'mantigestor_chat_historial'
 /** Clave local del botón "opencode #1" (IA de pago la primera) */
 const CLAVE_PAGA_PRIMERO = 'mantigestor_opencode_primero'
@@ -58,6 +71,9 @@ export function ContextualChat() {
   const [errorImagen, setErrorImagen] = useState<string | null>(null)
   const [borrarPendiente, setBorrarPendiente] = useState(false)
   const [borrando, setBorrando] = useState(false)
+  /** Aviso proactivo de vencimientos (#j) */
+  const [vencimientos, setVencimientos] = useState<VencimientoFactura[]>([])
+  const [avisoDescartado, setAvisoDescartado] = useState(false)
   const inputFileRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const getSupabase = useCallback(() => createClient(), [])
@@ -102,6 +118,19 @@ export function ContextualChat() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [mensajes])
+
+  // Aviso proactivo (#j): próximos vencimientos al abrir el chat
+  useEffect(() => {
+    if (!abierto || !auth || avisoDescartado) return
+    let cancelado = false
+    fetch('/api/facturas/vencimientos')
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { data?: VencimientoFactura[] } | null) => {
+        if (!cancelado && Array.isArray(d?.data) && d.data.length > 0) setVencimientos(d.data)
+      })
+      .catch(() => undefined)
+    return () => { cancelado = true }
+  }, [abierto, auth, avisoDescartado])
 
   useEffect(() => {
     // Debounce: durante el streaming se emiten tokens a decenas por segundo
@@ -337,6 +366,45 @@ export function ContextualChat() {
 
       {!minimizado && (
         <>
+          {/* Aviso proactivo: facturas por vencer (#j) */}
+          {vencimientos.length > 0 && !avisoDescartado && (
+            <div className="m-3 mb-0 rounded-lg border border-amber-300/70 bg-amber-50 p-2 text-[10px] dark:border-amber-700/60 dark:bg-amber-950/40">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold text-amber-800 dark:text-amber-200">
+                  {t('chat.vencimientosTitulo')}
+                </p>
+                <button
+                  onClick={() => setAvisoDescartado(true)}
+                  className="text-amber-700 hover:text-amber-900 dark:text-amber-300"
+                  aria-label={t('chat.cerrarAviso')}
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </div>
+              <ul className="mt-1 space-y-0.5">
+                {vencimientos.slice(0, 3).map(v => (
+                  <li key={v.id} className="flex items-center justify-between gap-2">
+                    <Link
+                      href="/gestoria/facturas"
+                      className="truncate underline-offset-2 hover:underline"
+                    >
+                      {v.numero} · {v.emisorReceptor}
+                    </Link>
+                    <span className="shrink-0 font-medium">
+                      {formatEuros(v.total)} · {v.fechaVencimiento.slice(8)}/{v.fechaVencimiento.slice(5, 7)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/gestoria/facturas"
+                className="mt-1.5 block font-medium text-primary underline-offset-2 hover:underline"
+              >
+                {t('chat.vencimientosVer')}
+              </Link>
+            </div>
+          )}
+
           {/* Mensajes */}
           <div className="flex-1 overflow-y-auto p-3 space-y-3">
             {mensajes.length === 0 && (

@@ -1207,6 +1207,9 @@ export const ca = {
     valoradoMal: 'Ho anotem per millorar',
     confirmarBorrar: 'Segur? També es borrará al servidor',
     errorBorrar: 'No s\'ha pogut borrar l\'historial del servidor. Torna-ho a provar.',
+    vencimientosTitulo: 'Factures per vencer',
+    vencimientosVer: 'Veure factures →',
+    cerrarAviso: 'Tancar avís',
   },
 
   // Comptes bancàries pròpies (les transferències entre elles no compten)
@@ -1250,6 +1253,9 @@ export const ca = {
     volver: 'Tornar a la configuració',
     refrescar: 'Actualitzar',
     descargarCsv: 'Descarregar CSV',
+    dias: 'dies',
+    porDia: 'Crides per dia',
+    totalLlamadas: 'total',
     usoMes: 'Ús del mes (el teu perfil)',
     sinLimite: 'Sense límit configurat',
     preguntasMes: 'preguntes aquest mes',

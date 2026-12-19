@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { pagaPrimeroPermitido, cadenaIA } from '@/lib/ia'
-import { resumenMetricasIA, metricasDeBD } from '@/lib/ia-metricas'
+import { resumenMetricasIA, historicoMetricas } from '@/lib/ia-metricas'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { usoMensualIA, inicioDelMes, limiteMensualIA } from '@/lib/ia-presupuesto'
 import { esAdmin, ultimasValoraciones } from '@/lib/admin'
@@ -79,8 +79,12 @@ export async function GET(req: NextRequest) {
     }
 
     // ── Solo administrador ────────────────────────────────────────────────
+    // Rango del histórico: ?dias=7|30|90 (validado a1..90)
+    const diasCrudo = Number(req.nextUrl.searchParams.get('dias') ?? '7')
+    const dias = Number.isFinite(diasCrudo) ? Math.min(90, Math.max(1, Math.trunc(diasCrudo))) : 7
+
     let metricas: ReturnType<typeof resumenMetricasIA> | undefined
-    let metricas7d: ReturnType<typeof resumenMetricasIA> | undefined
+    let metricasHistorico: Awaited<ReturnType<typeof historicoMetricas>> | undefined
     let cadena: { slot: string; modelo: string; modeloChat?: string; formato: string; timeoutMs: number }[] | undefined
     let valoraciones: Awaited<ReturnType<typeof ultimasValoraciones>> | undefined
 
@@ -98,10 +102,10 @@ export async function GET(req: NextRequest) {
         const clienteAdmin = createAdminClient()
         valoraciones = await ultimasValoraciones(clienteAdmin)
         // Histórico persistido (ia_metricas): sobrevive a despliegues
-        metricas7d = await metricasDeBD(clienteAdmin, 7)
+        metricasHistorico = await historicoMetricas(clienteAdmin, dias)
       } catch {
         valoraciones = [] // sin SERVICE_ROLE_KEY no hay histórico
-        metricas7d = []
+        metricasHistorico = { porSlot: [], porDia: [], total: 0 }
       }
     }
 
@@ -111,7 +115,7 @@ export async function GET(req: NextRequest) {
       // De aquí en adelante, SOLO admin (uso, valoraciones, métricas, cadena
       // y valoraciones de todos los perfiles): a un usuario normal no le
       // interesan sus cifras de consumo ni las métricas de la plataforma.
-      ...(admin ? { uso, feedback, metricas, metricas7d, cadena, valoraciones } : {}),
+      ...(admin ? { uso, feedback, metricas, dias, metricasHistorico, cadena, valoraciones } : {}),
     })
   } catch (error) {
     return serverError(error)

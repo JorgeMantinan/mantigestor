@@ -33,13 +33,26 @@ interface Valoracion {
   cuando: string
   perfil: string
 }
+interface MetricaPorDia {
+  dia: string
+  llamadas: number
+  fallos: number
+  msMedio: number
+}
+interface HistoricoIA {
+  porSlot: MetricaSlot[]
+  porDia: MetricaPorDia[]
+  total: number
+}
 interface EstadoIA {
   admin?: boolean
   uso?: UsoIA | null
   feedback?: { util: number; noUtil: number } | null
   metricas?: MetricaSlot[]
-  /** Histórico persistido (ia_metricas), últimos7 días */
-  metricas7d?: MetricaSlot[]
+  /** Rango consultado (?dias=7|30|90) */
+  dias?: number
+  /** Histórico persistido (ia_metricas) del rango consultado */
+  metricasHistorico?: HistoricoIA
   cadena?: SlotCadena[]
   valoraciones?: Valoracion[]
 }
@@ -55,14 +68,15 @@ function fechaCorta(iso: string): string {
 export function EstadoIAPageClient() {
   const { t } = useLanguage()
   const [estado, setEstado] = useState<EstadoIA | null>(null)
+  const [dias, setDias] = useState(7)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const cargar = useCallback(async () => {
+  const cargar = useCallback(async (rango: number) => {
     setCargando(true)
     setError(null)
     try {
-      const res = await fetch('/api/ia/estado')
+      const res = await fetch(`/api/ia/estado?dias=${rango}`)
       if (!res.ok) throw new Error('Error cargando el estado')
       setEstado((await res.json()) as EstadoIA)
     } catch {
@@ -72,7 +86,7 @@ export function EstadoIAPageClient() {
     }
   }, [t])
 
-  useEffect(() => { void cargar() }, [cargar])
+  useEffect(() => { void cargar(dias) }, [cargar, dias])
 
   if (cargando) {
     return (
@@ -109,25 +123,30 @@ export function EstadoIAPageClient() {
   }
 
   const metricas = estado.metricas ?? []
-  const metricas7d = estado.metricas7d ?? []
+  const historico = estado.metricasHistorico ?? { porSlot: [], porDia: [], total: 0 }
+  const porDia = historico.porDia
   const cadena = estado.cadena ?? []
   const valoraciones = estado.valoraciones ?? []
 
-  /** Exporta el histórico de7 días a CSV (anti-fórmulas con celdaCsv) */
+  /** Exporta el rango consultado a CSV (anti-fórmulas con celdaCsv) */
   const descargarMetricas = () => {
-    descargarCsv([
+    const filas: string[][] = [
+      [`Por slot (${estado.dias ?? dias} días)`],
       ['slot', 'llamadas', 'fallos', 'msMedio', 'ultimoMs', 'ultimaOk', 'ultima'],
-      ...metricas7d.map(m => [
-        m.slot,
-        String(m.llamadas),
-        String(m.fallos),
-        String(m.msMedio),
-        String(m.ultimoMs),
-        m.ultimoOk ? 'si' : 'no',
-        m.ultimo,
+      ...historico.porSlot.map(m => [
+        m.slot, String(m.llamadas), String(m.fallos), String(m.msMedio), String(m.ultimoMs),
+        m.ultimoOk ? 'si' : 'no', m.ultimo,
       ]),
-    ], `estado-ia-${new Date().toISOString().slice(0, 10)}.csv`)
+      [],
+      ['Por día'],
+      ['dia', 'llamadas', 'fallos', 'msMedio'],
+      ...porDia.map(d => [d.dia, String(d.llamadas), String(d.fallos), String(d.msMedio)]),
+    ]
+    descargarCsv(filas, `estado-ia-${new Date().toISOString().slice(0, 10)}.csv`)
   }
+
+  // Gráfica: barras por día (verde = llamadas, rojo = proporción de fallos)
+  const maxDia = Math.max(1, ...porDia.map(d => d.llamadas))
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -142,13 +161,13 @@ export function EstadoIAPageClient() {
           </div>
         </div>
         <div className="flex gap-2">
-          {metricas7d.length > 0 && (
+          {historico.porSlot.length > 0 && (
             <Button variant="outline" onClick={descargarMetricas} className="gap-2">
               <Download className="h-4 w-4" aria-hidden="true" />
               {t('estadoIA.descargarCsv')}
             </Button>
           )}
-          <Button variant="outline" onClick={() => void cargar()} disabled={cargando} className="gap-2">
+          <Button variant="outline" onClick={() => void cargar(dias)} disabled={cargando} className="gap-2">
             <RefreshCw className={cn('h-4 w-4', cargando && 'animate-spin')} aria-hidden="true" />
             {t('estadoIA.refrescar')}
           </Button>
@@ -212,54 +231,108 @@ export function EstadoIAPageClient() {
         </CardContent>
       </Card>
 
-      {/* ── Métricas por slot (histórico persistido + instancia actual) ── */}
+      {/* ── Métricas: histórico persistido + gráfica + instancia actual ── */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">{t('estadoIA.metricas')}</CardTitle>
-          <CardDescription>{t('estadoIA.metricas7dDetalle')}</CardDescription>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base">{t('estadoIA.metricas')}</CardTitle>
+              <CardDescription>{t('estadoIA.metricas7dDetalle')}</CardDescription>
+            </div>
+            <div className="flex gap-1">
+              {[7, 30, 90].map(rango => (
+                <Button
+                  key={rango}
+                  size="sm"
+                  variant={dias === rango ? 'default' : 'outline'}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => setDias(rango)}
+                  aria-pressed={dias === rango}
+                >
+                  {rango} {t('estadoIA.dias')}
+                </Button>
+              ))}
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          {metricas7d.length === 0 ? (
+          {porDia.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {metricas.length === 0 ? t('estadoIA.sinMetricas') : t('estadoIA.sinMetricas7d')}
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                    <th className="py-2 pr-3">{t('estadoIA.slot')}</th>
-                    <th className="py-2 pr-3 text-right">{t('estadoIA.llamadas')}</th>
-                    <th className="py-2 pr-3 text-right">{t('estadoIA.fallos')}</th>
-                    <th className="py-2 pr-3 text-right">{t('estadoIA.msMedio')}</th>
-                    <th className="py-2 pr-3 text-right">{t('estadoIA.ultimo')}</th>
-                    <th className="py-2 text-right">{t('estadoIA.estado')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metricas7d.map(m => (
-                    <tr key={m.slot} className="border-b last:border-0">
-                      <td className="py-2 pr-3 font-medium">{m.slot}</td>
-                      <td className="py-2 pr-3 text-right">{m.llamadas}</td>
-                      <td className={cn('py-2 pr-3 text-right', m.fallos > 0 && 'text-red-600 dark:text-red-400')}>
-                        {m.fallos}
-                      </td>
-                      <td className="py-2 pr-3 text-right">{m.msMedio} ms</td>
-                      <td className="py-2 pr-3 text-right text-xs text-muted-foreground">{fechaCorta(m.ultimo)}</td>
-                      <td className="py-2 text-right">
-                        <span className={cn(
-                          'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
-                          m.ultimoOk ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300'
-                            : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
-                        )}>
-                          {m.ultimoOk ? t('estadoIA.ok') : t('estadoIA.fallo')}
-                        </span>
-                      </td>
+            <>
+              {/* Gráfica de llamadas por día (CSS puro, sin librería) */}
+              <div className="mb-4">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t('estadoIA.porDia')}
+                </p>
+                <div className="flex h-24 items-end gap-[3px]">
+                  {porDia.map(d => {
+                    const alto = Math.max(6, Math.round((d.llamadas / maxDia) * 100))
+                    const pctFallo = d.llamadas > 0 ? Math.round((d.fallos / d.llamadas) * 100) : 0
+                    return (
+                      <div
+                        key={d.dia}
+                        className="flex h-full flex-1 items-end"
+                        title={`${d.dia}: ${d.llamadas} llamadas, ${d.fallos} fallos, ${d.msMedio} ms`}
+                      >
+                        <div
+                          className="w-full overflow-hidden rounded-t bg-emerald-500/70"
+                          style={{ height: `${alto}%` }}
+                        >
+                          {pctFallo > 0 && (
+                            <div className="w-full bg-red-500" style={{ height: `${pctFallo}%` }} />
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+                <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+                  <span>{porDia[0]?.dia}</span>
+                  <span>{t('estadoIA.totalLlamadas')}: {historico.total}</span>
+                  <span>{porDia[porDia.length - 1]?.dia}</span>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                      <th className="py-2 pr-3">{t('estadoIA.slot')}</th>
+                      <th className="py-2 pr-3 text-right">{t('estadoIA.llamadas')}</th>
+                      <th className="py-2 pr-3 text-right">{t('estadoIA.fallos')}</th>
+                      <th className="py-2 pr-3 text-right">{t('estadoIA.msMedio')}</th>
+                      <th className="py-2 pr-3 text-right">{t('estadoIA.ultimo')}</th>
+                      <th className="py-2 text-right">{t('estadoIA.estado')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {historico.porSlot.map(m => (
+                      <tr key={m.slot} className="border-b last:border-0">
+                        <td className="py-2 pr-3 font-medium">{m.slot}</td>
+                        <td className="py-2 pr-3 text-right">{m.llamadas}</td>
+                        <td className={cn('py-2 pr-3 text-right', m.fallos > 0 && 'text-red-600 dark:text-red-400')}>
+                          {m.fallos}
+                        </td>
+                        <td className="py-2 pr-3 text-right">{m.msMedio} ms</td>
+                        <td className="py-2 pr-3 text-right text-xs text-muted-foreground">{fechaCorta(m.ultimo)}</td>
+                        <td className="py-2 text-right">
+                          <span className={cn(
+                            'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                            m.ultimoOk ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300'
+                              : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+                          )}>
+                            {m.ultimoOk ? t('estadoIA.ok') : t('estadoIA.fallo')}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
           <p className="mt-3 text-xs text-muted-foreground">
             <span className="font-medium">{t('estadoIA.instancia')}:</span>{' '}

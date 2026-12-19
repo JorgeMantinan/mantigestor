@@ -526,11 +526,12 @@ describe('herramientas del asistente', () => {
     expect(esEscritura('consultar_nominas')).toBe(false)
     expect(esEscritura('consultar_movimientos_banco')).toBe(false)
     expect(esEscritura('consultar_cuenta')).toBe(false)
+    expect(esEscritura('consultar_resumen_mes')).toBe(false)
     expect(esEscritura('consultar_documentos')).toBe(false)
     expect(esEscritura('leer_documento')).toBe(false)
     expect(esEscritura('no-existe')).toBe(false)
-    // Catálogo:13 herramientas con JSON Schema tipado (6 de lectura,7 de escritura)
-    expect(HERRAMIENTAS).toHaveLength(13)
+    // Catálogo:14 herramientas con JSON Schema tipado (7 de lectura,7 de escritura)
+    expect(HERRAMIENTAS).toHaveLength(14)
     expect(HERRAMIENTAS.filter(h => h.escritura)).toHaveLength(7)
     for (const h of HERRAMIENTAS) expect(h.parametros.type).toBe('object')
   })
@@ -547,6 +548,13 @@ describe('herramientas del asistente', () => {
   })
 
   it('valida las herramientas de documentos (solo lectura)', () => {
+    expect(validarArgumentos('consultar_resumen_mes', { anio: 2026, mes: 12 }))
+      .toEqual({ ok: true, args: { anio: 2026, mes: 12 } })
+    expect(validarArgumentos('consultar_resumen_mes', {})).toEqual({ ok: true, args: { anio: new Date().getFullYear(), mes: new Date().getMonth() + 1 } })
+    expect(validarArgumentos('consultar_resumen_mes', { mes: 13 }).ok).toBe(true) // se recorta a12
+    const mesRecortado = validarArgumentos('consultar_resumen_mes', { mes: 13 })
+    if (mesRecortado.ok) expect(mesRecortado.args.mes).toBe(12)
+
     expect(validarArgumentos('consultar_documentos', { tipo: 'nomina', limite: 5 }))
       .toEqual({ ok: true, args: { tipo: 'nomina', limite: 5 } })
     expect(validarArgumentos('consultar_documentos', {})).toEqual({ ok: true, args: { limite: 10 } })

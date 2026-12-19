@@ -265,6 +265,15 @@ export const swaggerSpec = {
         responses: { 201: { description: 'Factura creada' }, 400: { $ref: '#/components/responses/Invalido' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
       },
     },
+    '/api/facturas/vencimientos': {
+      get: {
+        tags: ['Facturas'],
+        summary: 'Próximas facturas por vencer (aviso proactivo del chat)',
+        description: 'Las5 próximas pendientes con vencimiento >= hoy, ordenadas por fecha. Rate limit:20/min.',
+        parameters: [{ $ref: '#/components/parameters/perfilActivo' }],
+        responses: { 200: { description: 'Lista de vencimientos + total en céntimos' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+    },
     '/api/facturas/{id}': {
       get: {
         tags: ['Facturas'], summary: 'Obtener factura por id',

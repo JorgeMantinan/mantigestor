@@ -1207,6 +1207,9 @@ export const es = {
     valoradoMal: 'Lo anotamos para mejorar',
     confirmarBorrar: '¿Seguro? Se borrará también en el servidor',
     errorBorrar: 'No se ha podido borrar el historial del servidor. Inténtalo de nuevo.',
+    vencimientosTitulo: 'Facturas por vencer',
+    vencimientosVer: 'Ver facturas →',
+    cerrarAviso: 'Cerrar aviso',
   },
 
   // Cuentas bancarias propias (no contar transferencias entre ellas)
@@ -1250,6 +1253,9 @@ export const es = {
     volver: 'Volver a ajustes',
     refrescar: 'Refrescar',
     descargarCsv: 'Descargar CSV',
+    dias: 'días',
+    porDia: 'Llamadas por día',
+    totalLlamadas: 'total',
     usoMes: 'Uso del mes (tu perfil)',
     sinLimite: 'Sin límite configurado',
     preguntasMes: 'preguntas este mes',
