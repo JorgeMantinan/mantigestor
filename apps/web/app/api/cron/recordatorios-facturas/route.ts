@@ -4,6 +4,7 @@ import { mapConcurrente } from '@/lib/concurrency'
 import { verificarCron } from '@/lib/cron-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notificarVencimientosProximos } from '@/lib/enviar-push'
+import { etiquetaVencimiento } from '@/lib/vencimientos'
 
 
 export const maxDuration = 300
@@ -34,23 +35,9 @@ interface FacturaVencimiento {
 }
 
 /**
- * Texto compartido entre la notificación in-app y el email.
+ * Texto compartido entre la notificación in-app y el email (lib/vencimientos).
  * Cubre las3 situaciones: vencida (diffDias<0), hoy y futuro.
  */
-function etiquetaVencimiento(f: FacturaVencimiento): string {
-  const importe = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(f.total / 100)
-  const fecha = new Date(f.fechaVencimiento).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
-  const cuando = f.diffDias < 0
-    ? `VENCIDA hace${Math.abs(f.diffDias)} días`
-    : f.diffDias === 0
-      ? 'vence HOY'
-      : f.diffDias === 1
-        ? 'vence MAÑANA'
-        : `vence en${f.diffDias} días`
-  const concepto = f.tipo === 'gasto' ? 'Gasto' : 'Factura'
-  return `${concepto} ${f.numero} — ${f.emisorReceptor} — ${importe} — ${cuando} (${fecha})`
-}
-
 export async function GET(req: NextRequest) {
     if (!verificarCron(req)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
