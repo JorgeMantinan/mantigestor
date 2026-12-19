@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getAuthenticatedUser, unauthorized, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { pagaPrimeroPermitido } from '@/lib/ia'
+import { resumenMetricasIA } from '@/lib/ia-metricas'
 
 /**
  * GET /api/ia/estado
@@ -19,7 +20,11 @@ export async function GET(req: NextRequest) {
     const user = await getAuthenticatedUser(req)
     if (!user) return unauthorized()
 
-    return NextResponse.json({ pagaPrimeroDisponible: pagaPrimeroPermitido(user.email) })
+    return NextResponse.json({
+      pagaPrimeroDisponible: pagaPrimeroPermitido(user.email),
+      // #19: latencia y fallos por slot de la cadena (solo para el propio usuario)
+      metricas: resumenMetricasIA(),
+    })
   } catch (error) {
     return serverError(error)
   }

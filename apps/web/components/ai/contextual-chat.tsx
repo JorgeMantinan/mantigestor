@@ -26,6 +26,8 @@ interface Mensaje {
   imagen?: string
   /** Acción de escritura pendiente de "Ejecutar" (marcar pagada, recordatorio…) */
   accion?: AccionPendiente
+  /** Preguntas de seguimiento propuestas al final de la respuesta */
+  sugerencias?: string[]
 }
 
 /** Mismos formatos y límite que el servidor (jpeg/png/webp/gif,5 MB) */
@@ -180,6 +182,8 @@ export function ContextualChat() {
         parcial: r.parcial,
         // El asistente pide ejecutar una acción → botones de confirmación
         ...(r.requiereConfirmacion && r.accion ? { accion: r.accion } : {}),
+        // Preguntas de seguimiento propuestas (#12)
+        ...(r.sugerencias && r.sugerencias.length > 0 ? { sugerencias: r.sugerencias } : {}),
       }))
     } catch {
       // Se retira el hueco vacío y se explica el error
@@ -351,6 +355,22 @@ export function ContextualChat() {
                     <span className="mt-1 block text-[9px] uppercase tracking-wide text-muted-foreground/70">
                       {nombreProveedor(msg.proveedor)}
                     </span>
+                  )}
+                  {msg.role === 'assistant' && msg.sugerencias && msg.sugerencias.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {msg.sugerencias.map((s, idx) => (
+                        <Button
+                          key={`${s}-${idx}`}
+                          size="sm"
+                          variant="outline"
+                          className="h-6 px-2 text-[10px]"
+                          onClick={() => void handleSend(s)}
+                          disabled={loading}
+                        >
+                          {s}
+                        </Button>
+                      ))}
+                    </div>
                   )}
                   {msg.role === 'assistant' && msg.accion && (
                     <div className="mt-1.5 rounded border border-border bg-background/70 p-1.5">

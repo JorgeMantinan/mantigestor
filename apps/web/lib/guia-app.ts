@@ -198,6 +198,66 @@ export function trozosConRutas(texto: string): TrozoTexto[] {
   return trozos.length > 0 ? trozos : [{ texto }]
 }
 
+// ============================================================
+// PREGUNTAS DE SEGUIMIENTO (#12)
+// El modelo termina la respuesta con una línea "SUGERENCIAS: a | b";
+// aquí se separa, se limpia del texto y se devuelve como chips.
+// ============================================================
+
+export interface RespuestaConSugerencias {
+  respuesta: string
+  sugerencias: string[]
+}
+
+const LINEA_SUGERENCIAS = /^\s*sugerencias?\s*[:：]\s*(.*)$/i
+const EMPIEZA_SUGERENCIAS = /^\s*sugerencias?\s*[:：]/i
+
+/** Parte el contenido de la línea (separado por |, · o ;) */
+function partirSugerencias(bruto: string): string[] {
+  return bruto
+    .split(/\s*[|·;]\s*/)
+    .map(s => s.replace(/^[-•*\d.)\s]+/, '').trim())
+    .filter(s => s.length >= 5 && s.length <= 140)
+    .slice(0, 3)
+}
+
+function sinLineaFinal(lineas: string[]): string {
+  const restantes = [...lineas]
+  while (restantes.length > 0 && restantes[restantes.length - 1]!.trim() === '') restantes.pop()
+  return restantes.join('\n')
+}
+
+/**
+ * Extrae las sugerencias de seguimiento que el modelo pone al final y
+ * devuelve la respuesta SIN esa línea. Si no las hay, la respuesta queda
+ * intacta: los modelos que no siguen la instrucción no rompen nada.
+ */
+export function extraerSugerencias(texto: string): RespuestaConSugerencias {
+  const lineas = texto.split('\n')
+  // Se miran las últimas4 líneas (puede haber una en blanco al final)
+  for (let i = lineas.length - 1; i >= Math.max(0, lineas.length - 4); i--) {
+    const coincide = LINEA_SUGERENCIAS.exec(lineas[i] ?? '')
+    if (!coincide) continue
+    const sugerencias = partirSugerencias(coincide[1] ?? '')
+    const restantes = [...lineas.slice(0, i), ...lineas.slice(i + 1)]
+    return { respuesta: sinLineaFinal(restantes), sugerencias }
+  }
+  return { respuesta: texto, sugerencias: [] }
+}
+
+/**
+ * Texto visible de una respuesta: sin la línea de sugerencias, aunque el
+ * servidor no la haya recortado (cubre también el trozo a mitad de
+ * escribir durante el streaming).
+ */
+export function textoSinSugerencias(texto: string): string {
+  const lineas = texto.split('\n')
+  if (EMPIEZA_SUGERENCIAS.exec(lineas[lineas.length - 1] ?? '')) {
+    return sinLineaFinal(lineas.slice(0, -1))
+  }
+  return extraerSugerencias(texto).respuesta
+}
+
 export interface ExtrasPromptIA {
   /** Sección real donde navega el usuario (ver seccionDeRuta) */
   seccion?: SeccionApp | null
@@ -250,6 +310,7 @@ REGLAS OBLIGATORIAS (más importantes que nada):
 - Responde en español, de forma directa y concisa (máximo ~120 palabras salvo que te pidan más detalle). Usa viñetas cuando haya pasos.
 - Recuerda que /ai (este chat) es Plan Pro; el resto de la app funciona con BASIC salvo que se indique lo contrario.
 - Aviso: tus respuestas son orientativas, no sustituyen a un asesor fiscal.
+- TERMINA cada respuesta con una línea aparte, al final y con esta forma exacta: SUGERENCIAS: <pregunta corta> | <pregunta corta> (dos preguntas de seguimiento naturales y concretas a partir de lo que acabas de responder; la palabra clave debe ser literalmente SUGERENCIAS y las dos van separadas por |). Si no tiene sentido sugerir nada, usa SUGERENCIAS: (vacío).
 ${parteIdioma}${parteHerramientas}
 SECCIONES REALES DE LA APP:
 ${secciones}

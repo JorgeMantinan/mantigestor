@@ -29,6 +29,8 @@ export interface RespuestaChat {
   /** El asistente pide ejecutar una acción: hay que confirmarla en la UI */
   requiereConfirmacion?: boolean
   accion?: AccionPendiente
+  /** Preguntas de seguimiento propuestas al final de la respuesta */
+  sugerencias?: string[]
 }
 
 export interface PeticionChat {
@@ -109,6 +111,9 @@ export async function enviarChat(
         truncado: json.truncado === true,
         parcial: json.parcial === true,
         requiereConfirmacion: json.requiereConfirmacion === true,
+        ...(Array.isArray(json.sugerencias)
+          ? { sugerencias: (json.sugerencias as unknown[]).filter((s): s is string => typeof s === 'string' && s.length > 0).slice(0, 3) }
+          : {}),
         ...(json.accion && typeof json.accion === 'object' ? { accion: json.accion as AccionPendiente } : {}),
       }
     }

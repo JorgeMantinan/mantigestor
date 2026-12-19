@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { SECCIONES_APP, TAREAS_APP, promptSistemaIA, seccionDeRuta, trozosConRutas, nombreProveedor, chipsParaRuta, detectarContexto } from '@/lib/guia-app'
+import { SECCIONES_APP, TAREAS_APP, promptSistemaIA, seccionDeRuta, trozosConRutas, nombreProveedor, chipsParaRuta, detectarContexto, extraerSugerencias, textoSinSugerencias } from '@/lib/guia-app'
 
 const RUTAS = SECCIONES_APP.map(s => s.ruta)
 
@@ -134,5 +134,30 @@ describe('guia-app — catálogo real para el asistente', () => {
     expect(detectarContexto('/nominas')).toBe('nominas')
     expect(detectarContexto('/alquiler')).toBe('alquiler')
     expect(detectarContexto('/ajustes')).toBe('general')
+  })
+
+  it('extrae las sugerencias de seguimiento y limpia la respuesta', () => {
+    const texto = 'Los plazos son el20 de abril.\n\nSUGERENCIAS: ¿Qué modelo presento? | ¿Cuánto tengo que pagar?'
+    const r = extraerSugerencias(texto)
+    expect(r.respuesta).toBe('Los plazos son el20 de abril.')
+    expect(r.sugerencias).toEqual(['¿Qué modelo presento?', '¿Cuánto tengo que pagar?'])
+
+    // Sin la línea → la respuesta queda intacta
+    expect(extraerSugerencias('Respuesta normal.')).toEqual({ respuesta: 'Respuesta normal.', sugerencias: [] })
+
+    // Línea vacía → se limpia igual y no aporta chips
+    expect(extraerSugerencias('Ok.\nSUGERENCIAS:')).toEqual({ respuesta: 'Ok.', sugerencias: [] })
+
+    // Línea mal formada (muy corta) → se ignora sin romper
+    const raro = extraerSugerencias('Ok.\nSUGERENCIAS: x')
+    expect(raro.sugerencias).toEqual([])
+  })
+
+  it('textoSinSugerencias oculta la línea aunque esté a mitad de escribir', () => {
+    // Streaming: el modelo está escribiendo la línea de sugerencias
+    expect(textoSinSugerencias('Hola\nSUGERENCIAS: ¿Qué mo')).toBe('Hola')
+    expect(textoSinSugerencias('Hola\n\nSUGERENCIAS: a | b')).toBe('Hola')
+    // Texto normal → sin cambios
+    expect(textoSinSugerencias('Hola\nqué tal')).toBe('Hola\nqué tal')
   })
 })

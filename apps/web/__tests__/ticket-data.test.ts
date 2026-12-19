@@ -7,7 +7,7 @@ import { HERRAMIENTAS, esEscritura, validarArgumentos, descripcionAccion } from 
 const CLAVES_IA = [
   'ANTHROPIC_API_KEY', 'IA_CADENA', 'IA_TIMEOUT_MS', 'IA_PAGA_PRIMERO_CORREOS',
   'IA_PAGA_URL', 'IA_PAGA_KEY', 'IA_PAGA_MODELO', 'IA_PAGA_FORMATO',
-  'IA_GRATIS_URL', 'IA_GRATIS_KEY', 'IA_GRATIS_MODELO',
+  'IA_GRATIS_URL', 'IA_GRATIS_KEY', 'IA_GRATIS_MODELO', 'IA_GRATIS_MODELO_CHAT',
   'IA_LOCAL_URL', 'IA_LOCAL_KEY', 'IA_LOCAL_MODELO',
   'IA_CLOUDFLARE_URL', 'IA_CLOUDFLARE_KEY', 'IA_CLOUDFLARE_MODELO', 'IA_CLOUDFLARE_TIMEOUT_MS',
 ]
@@ -302,6 +302,39 @@ describe('cadenaIA / hayIADisponible — proveedor configurable', () => {
       const r = await pedirIA({ mensajes: [{ rol: 'user', contenido: 'hola' }] })
       expect(r).toEqual({ texto: '{"total":10.5}', proveedor: 'local', truncado: false })
       expect(llamadas).toHaveLength(2)
+    } finally {
+      globalThis.fetch = original
+    }
+  })
+
+  it('el chat puede usar modelo propio (IA_<SLOT>_MODELO_CHAT)', async () => {
+    fijarEntorno({
+      IA_CADENA: 'gratis',
+      IA_GRATIS_URL: 'https://x.test/v1',
+      IA_GRATIS_KEY: 'k',
+      IA_GRATIS_MODELO: 'modelo-general',
+      IA_GRATIS_MODELO_CHAT: 'modelo-chat',
+    })
+
+    const bodies: string[] = []
+    const original = globalThis.fetch
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      bodies.push(String(init?.body ?? ''))
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: 'ok' } }] }),
+      } as Response
+    }) as typeof fetch
+
+    try {
+      const conChat = await pedirIA({ mensajes: [{ rol: 'user', contenido: 'hola' }], modeloChat: true })
+      expect(conChat?.texto).toBe('ok')
+      expect(JSON.parse(bodies[0]!).model).toBe('modelo-chat')
+
+      // Sin pedir modelo de chat → el general (OCR, FAQ, etc.)
+      await pedirIA({ mensajes: [{ rol: 'user', contenido: 'hola' }] })
+      expect(JSON.parse(bodies[1]!).model).toBe('modelo-general')
     } finally {
       globalThis.fetch = original
     }

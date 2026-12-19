@@ -25,6 +25,7 @@ export type FormatoIA = 'anthropic' | 'openai'
 export type SlotIA = string
 
 import type { HerramientaDef } from './ia-herramientas'
+import { registrarMetricaIA } from './ia-metricas'
 export type { HerramientaDef }
 
 export interface ProveedorIA {
@@ -33,6 +34,8 @@ export interface ProveedorIA {
   url: string
   clave: string
   modelo: string
+  /** Modelo alternativo para el chat (IA_<SLOT>_MODELO_CHAT), si existe */
+  modeloChat?: string
   formato: FormatoIA
   /** Timeout propio en ms (IA_<SLOT>_TIMEOUT_MS); si falta, el global */
   timeoutMs?: number
@@ -64,6 +67,8 @@ export interface PeticionIA {
   maxTokens?: number
   /** ID de sesión estable (OpenCode lo pide para enrutar y cachear) */
   sesion?: string
+  /** Usa IA_<SLOT>_MODELO_CHAT si está definido (solo el chat de asistente) */
+  modeloChat?: boolean
   /**
    * Herramientas disponibles (function calling). Solo viajan a los proveedores
    * en formato OpenAI; el formato Anthropic las ignora y responde sin ellas.
@@ -83,6 +88,8 @@ function entornoSlot(slot: SlotIA): Record<string, string | undefined> {
     url: process.env[`IA_${s}_URL`],
     clave: process.env[`IA_${s}_KEY`],
     modelo: process.env[`IA_${s}_MODELO`],
+    // Modelo SOLO para el chat (opcional): IA_<SLOT>_MODELO_CHAT
+    modeloChat: process.env[`IA_${s}_MODELO_CHAT`],
     formato: process.env[`IA_${s}_FORMATO`],
   }
 }
@@ -120,6 +127,7 @@ export function cadenaIA(opciones?: { pagaPrimero?: boolean }): ProveedorIA[] {
         url: 'https://api.anthropic.com/v1',
         clave: process.env.ANTHROPIC_API_KEY,
         modelo: cfg.modelo ?? 'claude-sonnet-4-20250514',
+        ...(cfg.modeloChat ? { modeloChat: cfg.modeloChat } : {}),
         formato: 'anthropic',
         timeoutMs: timeoutSlot(slot),
       })
@@ -135,6 +143,7 @@ export function cadenaIA(opciones?: { pagaPrimero?: boolean }): ProveedorIA[] {
       url: cfg.url.replace(/\/+$/, ''),
       clave,
       modelo: cfg.modelo,
+      ...(cfg.modeloChat ? { modeloChat: cfg.modeloChat } : {}),
       formato,
       timeoutMs: timeoutSlot(slot),
     })
@@ -201,6 +210,8 @@ function cabeceras(proveedor: ProveedorIA, sesion?: string): Record<string, stri
 
 function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false): unknown {
   const maxTokens = p.maxTokens ?? 1500
+  // #15: el chat puede usar un modelo propio (IA_<SLOT>_MODELO_CHAT)
+  const modelo = p.modeloChat && proveedor.modeloChat ? proveedor.modeloChat : proveedor.modelo
   const ultimoUser = [...p.mensajes].reverse().find(m => m.rol === 'user')
 
   if (proveedor.formato === 'anthropic') {
@@ -221,7 +232,7 @@ function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false): unknown 
       )
 
     return {
-      model: proveedor.modelo,
+      model: modelo,
       max_tokens: maxTokens,
       ...(stream ? { stream: true } : {}),
       ...(p.sistema ? { system: p.sistema } : {}),
@@ -261,7 +272,7 @@ function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false): unknown 
   })
 
   return {
-    model: proveedor.modelo,
+    model: modelo,
     max_tokens: maxTokens,
     ...(stream ? { stream: true } : {}),
     ...(p.herramientas?.length
@@ -322,6 +333,7 @@ export async function pedirIA(
     : TIMEOUT_POR_DEFECTO_MS
 
   for (const proveedor of proveedores) {
+    const inicio = Date.now()
     try {
       const respuesta = await fetch(endpoint(proveedor), {
         method: 'POST',
@@ -334,6 +346,7 @@ export async function pedirIA(
       if (!respuesta.ok) {
         // Solo el código: el cuerpo puede contener datos del usuario
         console.error(`IA[${proveedor.slot}]: HTTP ${respuesta.status}`)
+        registrarMetricaIA({ slot: proveedor.slot, modo: 'json', ms: Date.now() - inicio, trozos: 0, ok: false, error: `HTTP ${respuesta.status}` })
         continue
       }
 
@@ -341,12 +354,15 @@ export async function pedirIA(
       const texto = textoDeRespuesta(proveedor, json).trim()
       if (!texto) {
         console.error(`IA[${proveedor.slot}]: respuesta vacía`)
+        registrarMetricaIA({ slot: proveedor.slot, modo: 'json', ms: Date.now() - inicio, trozos: 0, ok: false, error: 'respuesta vacía' })
         continue
       }
+      registrarMetricaIA({ slot: proveedor.slot, modo: 'json', ms: Date.now() - inicio, trozos: 0, ok: true })
       return { texto, proveedor: proveedor.slot, truncado: estaTruncado(proveedor, json) }
     } catch (e) {
       // Sin red, timeout, Ollama apagado… → siguiente proveedor
       console.error(`IA[${proveedor.slot}]: fallo`, e instanceof Error ? e.name : typeof e)
+      registrarMetricaIA({ slot: proveedor.slot, modo: 'json', ms: Date.now() - inicio, trozos: 0, ok: false, error: e instanceof Error ? e.name : typeof e })
       continue
     }
   }
@@ -523,6 +539,7 @@ export async function pedirIACorriendo(
   for (const proveedor of proveedores) {
     const intentar = async (conHerramientas: boolean): Promise<Intento> => {
       let emitidos = 0
+      const inicio = Date.now()
       const peticion: PeticionIA = conHerramientas ? p : { ...p, herramientas: undefined }
       try {
         const respuesta = await fetch(endpoint(proveedor), {
@@ -534,10 +551,12 @@ export async function pedirIACorriendo(
 
         if (!respuesta.ok) {
           console.error(`IA[${proveedor.slot}]: HTTP ${respuesta.status}`)
+          registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: 0, ok: false, error: `HTTP ${respuesta.status}` })
           return { estado: 'fallo' }
         }
         if (!respuesta.body) {
           console.error(`IA[${proveedor.slot}]: sin cuerpo`)
+          registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: 0, ok: false, error: 'sin cuerpo' })
           return { estado: 'fallo' }
         }
 
@@ -549,8 +568,10 @@ export async function pedirIACorriendo(
         // Un modelo puede responder SOLO con tool_calls (sin texto): cuenta
         if (!leido.conTokens && !leido.toolCalls?.length) {
           console.error(`IA[${proveedor.slot}]: stream sin tokens`)
+          registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: emitidos, ok: false, error: 'stream sin tokens' })
           return { estado: 'sin-tokens' }
         }
+        registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: emitidos, ok: true })
         return {
           estado: 'hecho',
           res: {
@@ -562,9 +583,11 @@ export async function pedirIACorriendo(
       } catch (e) {
         if (emitidos > 0) {
           // Ya se ha mostrado parte de esta respuesta: no se cambia de proveedor
+          registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: emitidos, ok: false, error: 'corte a mitad' })
           return { estado: 'hecho', res: { proveedor: proveedor.slot, truncado: false, parcial: true } }
         }
         console.error(`IA[${proveedor.slot}]: fallo`, e instanceof Error ? e.name : typeof e)
+        registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: 0, ok: false, error: e instanceof Error ? e.name : typeof e })
         return { estado: 'fallo' }
       }
     }

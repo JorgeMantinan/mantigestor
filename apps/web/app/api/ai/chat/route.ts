@@ -6,7 +6,7 @@ import { resolvePerfilActivo, esSoloLectura } from '@/lib/resolve-perfil-activo'
 import { pedirIA, pedirIACorriendo, hayIADisponible, pagaPrimeroPermitido, pagaPrimeroSolicitado, validarImagenChat, type MensajeIA, type LlamadaHerramienta, type ResultadoStreaming } from '@/lib/ia'
 import { HERRAMIENTAS, esEscritura, validarArgumentos, ejecutarHerramienta, descripcionAccion } from '@/lib/ia-herramientas'
 import { tienePlanPro } from '@/lib/suscripcion-pro'
-import { promptSistemaIA, seccionDeRuta } from '@/lib/guia-app'
+import { promptSistemaIA, seccionDeRuta, extraerSugerencias } from '@/lib/guia-app'
 import { getCalendarioFiscal, proximosPlazos } from '@mantigestor/utils'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -252,6 +252,8 @@ export async function POST(req: NextRequest) {
       mensajes,
       maxTokens: 2048,
       sesion: `mantigestor-chat-${perfilId}`,
+      // #15: el chat puede usar modelo propio (IA_<SLOT>_MODELO_CHAT)
+      modeloChat: true,
       ...(imagenIA ? { imagen: imagenIA } : {}),
       ...(conHerramientas ? { herramientas: HERRAMIENTAS } : {}),
     }
@@ -377,13 +379,16 @@ export async function POST(req: NextRequest) {
               })
             } else {
               if (!generada && !respuesta) respuesta = mensajeError
-              await guardarRespuesta(respuesta)
+              // #12: se separa la línea SUGERENCIAS (pasa a ser chips en la UI)
+              const { respuesta: limpia, sugerencias } = extraerSugerencias(respuesta)
+              await guardarRespuesta(limpia)
               enviar({
                 fin: true,
-                respuesta,
+                respuesta: limpia,
                 proveedor: generada?.proveedor ?? null,
                 truncado: generada?.truncado ?? false,
                 parcial: generada?.parcial ?? false,
+                sugerencias,
               })
             }
           } catch (e) {
@@ -423,7 +428,8 @@ export async function POST(req: NextRequest) {
     }
     const generada = await pedirIA({ ...peticion, mensajes: listaFinal, herramientas: undefined }, { pagaPrimero })
 
-    const respuesta = generada?.texto || mensajeError
+    // #12: la línea SUGERENCIAS final se convierte en chips de seguimiento
+    const { respuesta, sugerencias } = extraerSugerencias(generada?.texto || mensajeError)
 
     await guardarRespuesta(respuesta)
 
@@ -433,6 +439,7 @@ export async function POST(req: NextRequest) {
       // Badge "quién ha respondido" y aviso si la respuesta se cortó por tokens
       proveedor: generada?.proveedor ?? null,
       truncado: generada?.truncado ?? false,
+      sugerencias,
     })
   } catch (error) {
     return serverError(error)
