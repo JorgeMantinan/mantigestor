@@ -1212,6 +1212,13 @@ export const en: DeepTraducciones = {
     vencimientosTitulo: 'Invoices due soon',
     vencimientosVer: 'View invoices →',
     cerrarAviso: 'Dismiss',
+    cargarHistorial: 'Load history',
+    cargandoHistorial: 'Loading...',
+    errorCargarHistorial: 'The server history could not be loaded.',
+    descargarCsv: 'Download CSV',
+    dictar: 'Dictate a message',
+    dejarDeDictar: 'Stop dictating',
+    errorDictado: 'Dictation failed: allow microphone access or try Chrome/Edge.',
   },
 
   // Own bank accounts (transfers between them are not income/expenses)

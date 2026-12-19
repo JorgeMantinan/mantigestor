@@ -41,7 +41,22 @@ export interface UseSpeechRecognitionReturn {
   limpiar: () => void
 }
 
-export function useSpeechRecognition(): UseSpeechRecognitionReturn {
+/** Idioma de la interfaz → locale de reconocimiento de voz (BCP47) */
+export const IDIOMAS_VOZ: Record<string, string> = {
+  es: 'es-ES',
+  en: 'en-US',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
+
+/**
+ * Reconocimiento de voz del navegador (Web Speech API, gratis y sin servidor).
+ * `lang` permite dictar en el idioma de la interfaz; por defecto español.
+ * No soportado en todos los navegantes → `soportado` decide si se pinta el botón.
+ */
+export function useSpeechRecognition(opciones?: { lang?: string }): UseSpeechRecognitionReturn {
+  const lang = opciones?.lang ?? 'es-ES'
   const [escuchando, setEscuchando] = useState(false)
   const [transcripcion, setTranscripcion] = useState('')
   const [transcripcionInterina, setTranscripcionInterina] = useState('')
@@ -67,7 +82,7 @@ export function useSpeechRecognition(): UseSpeechRecognitionReturn {
     recognitionRef.current?.abort()
 
     const recognition = new SpeechRecognition()
-    recognition.lang = 'es-ES'
+    recognition.lang = lang
     recognition.interimResults = true
     recognition.continuous = true
 
@@ -117,7 +132,7 @@ export function useSpeechRecognition(): UseSpeechRecognitionReturn {
     recognitionRef.current = recognition
     recognition.start()
     setEscuchando(true)
-  }, [soportado])
+  }, [soportado, lang])
 
   const parar = useCallback(() => {
     recognitionRef.current?.stop()

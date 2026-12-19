@@ -1210,6 +1210,13 @@ export const ca = {
     vencimientosTitulo: 'Factures per vencer',
     vencimientosVer: 'Veure factures →',
     cerrarAviso: 'Tancar avís',
+    cargarHistorial: 'Carregar historial',
+    cargandoHistorial: 'Carregant...',
+    errorCargarHistorial: 'No s\'ha pogut carregar l\'historial del servidor.',
+    descargarCsv: 'Descarregar CSV',
+    dictar: 'Dictar missatge',
+    dejarDeDictar: 'Deixar de dictar',
+    errorDictado: 'No s\'ha pogut dictar: permet el micròfon o prova amb Chrome o Edge.',
   },
 
   // Comptes bancàries pròpies (les transferències entre elles no compten)

@@ -1210,6 +1210,13 @@ export const es = {
     vencimientosTitulo: 'Facturas por vencer',
     vencimientosVer: 'Ver facturas →',
     cerrarAviso: 'Cerrar aviso',
+    cargarHistorial: 'Cargar historial',
+    cargandoHistorial: 'Cargando...',
+    errorCargarHistorial: 'No se ha podido cargar el historial del servidor.',
+    descargarCsv: 'Descargar CSV',
+    dictar: 'Dictar mensaje',
+    dejarDeDictar: 'Dejar de dictar',
+    errorDictado: 'No se ha podido dictar: permite el micrófono o prueba con Chrome o Edge.',
   },
 
   // Cuentas bancarias propias (no contar transferencias entre ellas)

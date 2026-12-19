@@ -14,6 +14,7 @@ import {
 } from '@/lib/chat-memoria'
 import { alcanzaLimiteIA, mensajeLimiteIA, usoMensualIA, inicioDelMes, limiteMensualIA } from '@/lib/ia-presupuesto'
 import { flushMetricasIA } from '@/lib/ia-metricas'
+import { detectarOportunidades, redactarOportunidades } from '@/lib/ia-oportunidades'
 import { getCalendarioFiscal, proximosPlazos } from '@mantigestor/utils'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -351,15 +352,26 @@ export async function POST(req: NextRequest) {
     // Las herramientas (consulta de datos y acciones) solo en streaming:
     // la FAQ y otros llamadores siguen en JSON puro sin tocar la BD.
     const conHerramientas = Boolean(stream)
+
+    // Resumen de cifras + situaciones abiertas para proponer (#k), en paralelo
+    const [resumenDatos, oportunidades] = await Promise.all([
+      resumenParaElAsistente(supabase, perfilId),
+      conHerramientas
+        ? detectarOportunidades(supabase, perfilId).then(redactarOportunidades)
+        : Promise.resolve(''),
+    ])
+
     const peticion = {
       sistema: promptSistemaIA(contexto, {
         seccion: seccionDeRuta(ruta),
-        resumen: await resumenParaElAsistente(supabase, perfilId),
+        resumen: resumenDatos,
         idioma,
         herramientas: conHerramientas,
         memoria,
         // #17: guía fiscal de la app (campos y conceptos verificados)
         normativa: resumenNormativa(),
+        // #K: movimientos sin conciliar, facturas vencidas, cobros de la semana
+        oportunidades,
       }),
       mensajes,
       maxTokens: 2048,
@@ -434,6 +446,8 @@ export async function POST(req: NextRequest) {
           try {
             let generada: ResultadoStreaming | null = null
             let accion: { herramienta: string; argumentos: Record<string, unknown>; descripcion: string } | null = null
+            /** CSV preparado por exportar_facturas (#n): va al botón de descarga */
+            let descarga: { nombre: string; filas: string[][] } | null = null
 
             if (confirmarAccion) {
               // El usuario ha pulsado "Ejecutar": se ejecuta y se responde
@@ -475,9 +489,24 @@ export async function POST(req: NextRequest) {
                 const mensajesB: MensajeIA[] = [...peticion.mensajes, mensajeAsistente]
                 for (const llamada of lecturas) {
                   const validado = validarArgumentos(llamada.nombre, argsDeLlamada(llamada))
-                  const salida = validado.ok
+                  let salida = validado.ok
                     ? await ejecutarHerramienta(supabase, perfilId, llamada.nombre, validado.args)
                     : JSON.stringify({ ok: false, error: validado.error })
+
+                  // #n: si preparó un CSV, las filas NO se las pasamos al modelo
+                  // (llevaría1000 líneas en el contexto) → van al botón de descarga
+                  try {
+                    const parse = JSON.parse(salida) as { filas?: string[][] }
+                    if (Array.isArray(parse.filas) && parse.filas.length > 0) {
+                      descarga = {
+                        nombre: `facturas-${new Date().toISOString().slice(0, 10)}.csv`,
+                        filas: parse.filas,
+                      }
+                      delete parse.filas
+                      salida = JSON.stringify(parse)
+                    }
+                  } catch { /* no traía filas: se pasa tal cual */ }
+
                   mensajesB.push({ rol: 'tool', contenido: salida, toolCallId: llamada.id })
                 }
                 generada = await rondaFinal(mensajesB, porToken)
@@ -508,6 +537,8 @@ export async function POST(req: NextRequest) {
                 sugerencias,
                 // #18: id de la fila para poder valorar (👍/👎) la respuesta
                 ...(mensajeId ? { mensajeId } : {}),
+                // #n: CSV listo para descargar desde el chat
+                ...(descarga ? { descarga } : {}),
               })
             }
           } catch (e) {

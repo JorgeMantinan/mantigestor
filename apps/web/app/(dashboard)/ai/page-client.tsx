@@ -7,11 +7,13 @@ import { useLanguage } from '@/contexts/language-context'
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Send, Sparkles, AlertCircle, Paperclip, X, ThumbsUp, ThumbsDown, Check } from 'lucide-react'
+import { Send, Sparkles, AlertCircle, Paperclip, X, ThumbsUp, ThumbsDown, Check, Download, Mic } from 'lucide-react'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor } from '@/lib/guia-app'
-import { enviarChat, enviarFeedback, borrarHistorialChat, type AccionPendiente } from '@/lib/ai-chat-client'
+import { enviarChat, enviarFeedback, borrarHistorialChat, cargarHistorialChat, type AccionPendiente } from '@/lib/ai-chat-client'
 import { cn } from '@/lib/utils'
+import { descargarCsv } from '@/lib/descargar-csv'
+import { useSpeechRecognition, IDIOMAS_VOZ } from '@/hooks/use-speech-recognition'
 
 interface Mensaje {
   role: 'user' | 'assistant'
@@ -32,6 +34,8 @@ interface Mensaje {
   mensajeId?: string
   /** Valoración dada por el usuario a esta respuesta */
   feedback?: 'util' | 'no_util'
+  /** CSV preparado por el asistente (#n) para descargarlo */
+  descarga?: { nombre: string; filas: string[][] }
 }
 
 /** Mismos formatos y límite que el servidor (jpeg/png/webp/gif,5 MB) */
@@ -48,6 +52,10 @@ export default function AiPage() {
   const [errorImagen, setErrorImagen] = useState<string | null>(null)
   const [borrarPendiente, setBorrarPendiente] = useState(false)
   const [borrando, setBorrando] = useState(false)
+  const [cargandoHistorial, setCargandoHistorial] = useState(false)
+  /** Dictado por voz (#m): Web Speech API en el idioma de la interfaz */
+  const speech = useSpeechRecognition({ lang: IDIOMAS_VOZ[idioma] ?? 'es-ES' })
+  const dictadoActivoRef = useRef(false)
   const inputFileRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const getSupabase = useCallback(() => createClient(), [])
@@ -66,6 +74,18 @@ export default function AiPage() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [mensajes])
+
+  // Dictado (#m): mientras se escucha, el texto va al input; al parar se
+  // queda el definitivo (si el usuario escribe a mano, no se le toca)
+  useEffect(() => {
+    if (speech.escuchando) {
+      dictadoActivoRef.current = true
+      setInput(speech.transcripcion + speech.transcripcionInterina)
+    } else if (dictadoActivoRef.current) {
+      dictadoActivoRef.current = false
+      if (speech.transcripcion) setInput(speech.transcripcion)
+    }
+  }, [speech.escuchando, speech.transcripcion, speech.transcripcionInterina])
 
   /** Valida y lee una foto del usuario como data URL (mismo criterio que el servidor) */
   const adjuntarImagen = (file?: File | null) => {
@@ -139,6 +159,8 @@ export default function AiPage() {
         ...(r.sugerencias && r.sugerencias.length > 0 ? { sugerencias: r.sugerencias } : {}),
         // id de la fila para poder valorar la respuesta (#18)
         ...(r.mensajeId ? { mensajeId: r.mensajeId } : {}),
+        // CSV listo para descargar (#n)
+        ...(r.descarga ? { descarga: r.descarga } : {}),
       }))
     } catch (e) {
       // Si el servidor manda un error concreto (límite mensual, rate limit…)
@@ -204,6 +226,29 @@ export default function AiPage() {
     }
   }
 
+  /**
+   * Reanuda la conversación desde el servidor (#l): añade por delante los
+   * mensajes que aún no están en pantalla (útil al abrir /ai en otro
+   * navegador o tras limpiar el historial local).
+   */
+  const cargarHistorial = async () => {
+    setCargandoHistorial(true)
+    try {
+      const servidor = await cargarHistorialChat(50)
+      setMensajes(prev => {
+        const claves = new Set(prev.map(m => `${m.role}|${m.content}`))
+        const antiguos = servidor
+          .filter(m => !claves.has(`${m.role}|${m.content}`))
+          .map(m => ({ role: m.role, content: m.content }))
+        return [...antiguos, ...prev]
+      })
+    } catch {
+      setMensajes(prev => [...prev, { role: 'assistant', content: t('chat.errorCargarHistorial') }])
+    } finally {
+      setCargandoHistorial(false)
+    }
+  }
+
   // "Pensando..." solo hasta que llega el primer token
   const ultimoMensaje = mensajes[mensajes.length - 1]
   const esperandoRespuesta = loading
@@ -226,6 +271,17 @@ export default function AiPage() {
               <CardTitle className="text-base">MantiBot</CardTitle>
               <CardDescription>— {t('ai.asistenteConIA')}</CardDescription>
             </div>
+            {mensajes.length === 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void cargarHistorial()}
+                disabled={cargandoHistorial}
+                className="text-xs text-muted-foreground"
+              >
+                {cargandoHistorial ? t('chat.cargandoHistorial') : t('chat.cargarHistorial')}
+              </Button>
+            )}
             {mensajes.length > 0 && (
               <Button
                 variant="ghost"
@@ -318,6 +374,19 @@ export default function AiPage() {
                           {s}
                         </Button>
                       ))}
+                    </div>
+                  )}
+                  {msg.role === 'assistant' && msg.descarga && (
+                    <div className="mt-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 gap-1.5 px-2.5 text-xs"
+                        onClick={() => descargarCsv(msg.descarga!.filas, msg.descarga!.nombre)}
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('chat.descargarCsv')}
+                      </Button>
                     </div>
                   )}
                   {msg.role === 'assistant' && msg.mensajeId && (
@@ -421,6 +490,23 @@ export default function AiPage() {
                   e.target.value = ''
                 }}
               />
+              {speech.soportado && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn('h-10 w-10 shrink-0', speech.escuchando && 'text-destructive')}
+                  onClick={() => (speech.escuchando ? speech.parar() : speech.iniciar())}
+                  disabled={loading || !auth}
+                  aria-label={speech.escuchando ? t('chat.dejarDeDictar') : t('chat.dictar')}
+                  title={speech.escuchando ? t('chat.dejarDeDictar') : t('chat.dictar')}
+                >
+                  {speech.escuchando ? (
+                    <span className="h-3 w-3 animate-pulse rounded-full bg-destructive" aria-hidden="true" />
+                  ) : (
+                    <Mic className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
@@ -442,6 +528,9 @@ export default function AiPage() {
                 <Send className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
+            {speech.error && (
+              <p className="mt-2 text-xs text-destructive">{t('chat.errorDictado')}</p>
+            )}
             {!auth && (
               <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
                 <AlertCircle className="h-3 w-3" />

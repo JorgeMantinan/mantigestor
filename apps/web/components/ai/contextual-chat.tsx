@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2, Paperclip, ThumbsUp, ThumbsDown, Check } from 'lucide-react'
+import { MessageCircle, Send, X, Minimize2, Sparkles, Loader2, Paperclip, ThumbsUp, ThumbsDown, Check, Download, Mic } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLanguage } from '@/contexts/language-context'
@@ -13,6 +13,8 @@ import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor, detectarContexto, CLAVE_CONTEXTO, chipsParaRuta } from '@/lib/guia-app'
 import { enviarChat, enviarFeedback, borrarHistorialChat, type AccionPendiente } from '@/lib/ai-chat-client'
 import { cn } from '@/lib/utils'
+import { descargarCsv } from '@/lib/descargar-csv'
+import { useSpeechRecognition, IDIOMAS_VOZ } from '@/hooks/use-speech-recognition'
 
 interface Mensaje {
   role: 'user' | 'assistant'
@@ -33,6 +35,8 @@ interface Mensaje {
   mensajeId?: string
   /** Valoración dada por el usuario a esta respuesta */
   feedback?: 'util' | 'no_util'
+  /** CSV preparado por el asistente (#n) para descargarlo */
+  descarga?: { nombre: string; filas: string[][] }
 }
 
 /** Mismos formatos y límite que el servidor (jpeg/png/webp/gif,5 MB) */
@@ -74,6 +78,9 @@ export function ContextualChat() {
   /** Aviso proactivo de vencimientos (#j) */
   const [vencimientos, setVencimientos] = useState<VencimientoFactura[]>([])
   const [avisoDescartado, setAvisoDescartado] = useState(false)
+  /** Dictado por voz (#m): Web Speech API en el idioma de la interfaz */
+  const speech = useSpeechRecognition({ lang: IDIOMAS_VOZ[idioma] ?? 'es-ES' })
+  const dictadoActivoRef = useRef(false)
   const inputFileRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const getSupabase = useCallback(() => createClient(), [])
@@ -119,6 +126,18 @@ export function ContextualChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [mensajes])
 
+  // Dictado (#m): mientras se escucha, el texto va al input; al parar se
+  // queda el definitivo (si el usuario escribe a mano, no se le toca)
+  useEffect(() => {
+    if (speech.escuchando) {
+      dictadoActivoRef.current = true
+      setInput(speech.transcripcion + speech.transcripcionInterina)
+    } else if (dictadoActivoRef.current) {
+      dictadoActivoRef.current = false
+      if (speech.transcripcion) setInput(speech.transcripcion)
+    }
+  }, [speech.escuchando, speech.transcripcion, speech.transcripcionInterina])
+
   // Aviso proactivo (#j): próximos vencimientos al abrir el chat
   useEffect(() => {
     if (!abierto || !auth || avisoDescartado) return
@@ -136,9 +155,10 @@ export function ContextualChat() {
     // Debounce: durante el streaming se emiten tokens a decenas por segundo
     const guardado = setTimeout(() => {
       if (mensajes.length === 0) return
-      // Las fotos no se guardan en localStorage (pesan MB y no caben en la cuota)
+      // Las fotos y los CSV no se guardan en localStorage (pesan MB y no
+      // caben en la cuota): la foto se recupera del servidor, el CSV no)
       const paraGuardar = mensajes.slice(-50).map(m =>
-        m.imagen ? { ...m, imagen: undefined } : m
+        m.imagen || m.descarga ? { ...m, imagen: undefined, descarga: undefined } : m
       )
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(paraGuardar))
@@ -221,6 +241,8 @@ export function ContextualChat() {
         ...(r.sugerencias && r.sugerencias.length > 0 ? { sugerencias: r.sugerencias } : {}),
         // id de la fila para poder valorar la respuesta (#18)
         ...(r.mensajeId ? { mensajeId: r.mensajeId } : {}),
+        // CSV listo para descargar (#n)
+        ...(r.descarga ? { descarga: r.descarga } : {}),
       }))
     } catch (e) {
       // Se retira el hueco vacío y se explica el error (si el servidor manda
@@ -480,6 +502,19 @@ export function ContextualChat() {
                       ))}
                     </div>
                   )}
+                  {msg.role === 'assistant' && msg.descarga && (
+                    <div className="mt-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 gap-1 px-2 text-[10px]"
+                        onClick={() => descargarCsv(msg.descarga!.filas, msg.descarga!.nombre)}
+                      >
+                        <Download className="h-3 w-3" aria-hidden="true" />
+                        {t('chat.descargarCsv')}
+                      </Button>
+                    </div>
+                  )}
                   {msg.role === 'assistant' && msg.mensajeId && (
                     <div className="mt-1.5 flex items-center gap-1">
                       <button
@@ -609,6 +644,23 @@ export function ContextualChat() {
                   e.target.value = ''
                 }}
               />
+              {speech.soportado && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn('h-8 w-8 shrink-0', speech.escuchando && 'text-destructive')}
+                  onClick={() => (speech.escuchando ? speech.parar() : speech.iniciar())}
+                  disabled={loading || !auth}
+                  aria-label={speech.escuchando ? t('chat.dejarDeDictar') : t('chat.dictar')}
+                  title={speech.escuchando ? t('chat.dejarDeDictar') : t('chat.dictar')}
+                >
+                  {speech.escuchando ? (
+                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-destructive" aria-hidden="true" />
+                  ) : (
+                    <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
@@ -619,8 +671,7 @@ export function ContextualChat() {
                 title={t('ai.adjuntarFoto')}
               >
                 <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-              <Input
+              </Button>              <Input
                 placeholder={auth ? t('ai.placeholder') : t('chat.iniciaSesion')}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -638,6 +689,9 @@ export function ContextualChat() {
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </div>
+            {speech.error && (
+              <p className="mt-1 text-[10px] text-destructive">{t('chat.errorDictado')}</p>
+            )}
             {mensajes.length > 0 && (
               <button
                 onClick={() => void handleClear()}

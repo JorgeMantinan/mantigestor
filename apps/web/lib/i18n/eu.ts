@@ -1210,6 +1210,13 @@ export const eu = {
     vencimientosTitulo: 'Irteera-mugako fakturak',
     vencimientosVer: 'Ikusi fakturak →',
     cerrarAviso: 'Oharra itxi',
+    cargarHistorial: 'Historiala kargatu',
+    cargandoHistorial: 'Kargatzen...',
+    errorCargarHistorial: 'Ezin izan da zerbitzariaren historiala kargatu.',
+    descargarCsv: 'CSV deskargatu',
+    dictar: 'Mezua dikatu',
+    dejarDeDictar: 'Dikatzea gelditu',
+    errorDictado: 'Ezin izan da dikatu: baimena eman mikrofonoa edo saiatu Chrome edo Edge.',
   },
 
   // Zure banku-kontu propioak (arteko transferentziak ez dira sarrera/gasto)

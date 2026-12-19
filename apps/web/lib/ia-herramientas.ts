@@ -148,6 +148,20 @@ export const HERRAMIENTAS: HerramientaDef[] = [
     },
   },
   {
+    nombre: 'exportar_facturas',
+    descripcion: 'Prepara un CSV con sus facturas para que el usuario lo descargue (se abre en Excel). El recuento va en tu respuesta; las filas van directas al botón de descarga. NO cambia nada: no necesita confirmación.',
+    escritura: false,
+    parametros: {
+      type: 'object',
+      properties: {
+        desde: ES_FECHA,
+        hasta: ES_FECHA,
+        tipo: { type: 'string', enum: ['ingreso', 'gasto'] },
+        limite: { type: 'integer', description: 'Máximo1000, por defecto500' },
+      },
+    },
+  },
+  {
     nombre: 'crear_recordatorio',
     descripcion: 'Crea un recordatorio en la app (aparece en el icono de notificaciones del usuario). REQUIERE CONFIRMACIÓN del usuario.',
     escritura: true,
@@ -345,6 +359,19 @@ export function validarArgumentos(nombre: string, args: Record<string, unknown>)
       const documentoId = texto(args.documentoId, 60)
       if (!documentoId) return { ok: false, error: 'documentoId requerido' }
       return { ok: true, args: { documentoId } }
+    }
+    case 'exportar_facturas': {
+      const out: Record<string, unknown> = {}
+      for (const clave of ['desde', 'hasta'] as const) {
+        const f = fecha(args[clave])
+        if (args[clave] !== undefined && !f) return { ok: false, error: `${clave} no válida` }
+        if (f) out[clave] = f
+      }
+      const tipo = texto(args.tipo, 10)
+      if (tipo && tipo !== 'ingreso' && tipo !== 'gasto') return { ok: false, error: 'tipo no válido' }
+      if (tipo) out.tipo = tipo
+      out.limite = entero(args.limite, 500, 1, 1000)
+      return { ok: true, args: out }
     }
     case 'crear_recordatorio': {
       const f = fecha(args.fecha)
@@ -684,6 +711,45 @@ export async function ejecutarHerramienta(
           ingresos: { cantidad: ingresos.length, total: euros(ingresos.reduce((s, f) => s + f.total, 0)) },
           gastos: { cantidad: gastos.length, total: euros(gastos.reduce((s, f) => s + f.total, 0)) },
           pendiente: { cantidad: pendiente.length, total: euros(pendiente.reduce((s, f) => s + f.total, 0)) },
+        })
+      }
+
+      case 'exportar_facturas': {
+        let consulta = supabase
+          .from('facturas')
+          .select('numero, tipo, emisorReceptor, fechaEmision, fechaVencimiento, baseImponible, iva, total, estado')
+          .eq('perfilId', perfilId)
+          .order('fechaEmision', { ascending: false })
+          .limit(Number(args.limite ?? 500))
+        if (typeof args.desde === 'string') consulta = consulta.gte('fechaEmision', args.desde)
+        if (typeof args.hasta === 'string') consulta = consulta.lte('fechaEmision', args.hasta)
+        if (typeof args.tipo === 'string' && args.tipo) consulta = consulta.eq('tipo', args.tipo)
+
+        const { data, error } = await consulta
+        if (error) return JSON.stringify({ ok: false, error: error.message })
+
+        const filas: string[][] = [
+          ['numero', 'tipo', 'cliente_proveedor', 'fechaEmision', 'vencimiento', 'base', 'iva_pct', 'total', 'estado'],
+          ...(data ?? []).map(f => [
+            String(f.numero),
+            String(f.tipo),
+            String(f.emisorReceptor),
+            String(f.fechaEmision).slice(0, 10),
+            f.fechaVencimiento ? String(f.fechaVencimiento).slice(0, 10) : '',
+            euros(f.baseImponible).toFixed(2),
+            String(f.iva),
+            euros(f.total).toFixed(2),
+            String(f.estado),
+          ]),
+        ]
+
+        // `filas` solo lo consume la ruta para el botón de descarga: al modelo
+        // se le pasa únicamente el recuento (para no llenarle el contexto)
+        return JSON.stringify({
+          ok: true,
+          total: (data ?? []).length,
+          filas,
+          nota: 'CSV preparado: el usuario verá un botón para descargarlo',
         })
       }
 

@@ -33,6 +33,8 @@ export interface RespuestaChat {
   sugerencias?: string[]
   /** id de la fila en chat_historial (para el 👍/👎, #18) */
   mensajeId?: string
+  /** CSV preparado por exportar_facturas (#n): nombre y filas para descargarlo */
+  descarga?: { nombre: string; filas: string[][] }
 }
 
 export interface PeticionChat {
@@ -118,6 +120,14 @@ export async function enviarChat(
           : {}),
         ...(json.accion && typeof json.accion === 'object' ? { accion: json.accion as AccionPendiente } : {}),
         ...(typeof json.mensajeId === 'string' && json.mensajeId ? { mensajeId: json.mensajeId } : {}),
+        ...(json.descarga && typeof json.descarga === 'object'
+          ? (() => {
+              const d = json.descarga as { nombre?: unknown; filas?: unknown }
+              return typeof d.nombre === 'string' && Array.isArray(d.filas)
+                ? { descarga: { nombre: d.nombre, filas: d.filas as string[][] } }
+                : {}
+            })()
+          : {}),
       }
     }
   }
@@ -158,10 +168,24 @@ export async function enviarFeedback(
   if (!res.ok) throw new Error('No se ha podido guardar tu valoración')
 }
 
-/** Borra TODO el historial de chat del perfil en el servidor (#22, RGPD) */
+  /** Borra TODO el historial de chat del perfil en el servidor (#22, RGPD) */
 export async function borrarHistorialChat(): Promise<number> {
   const res = await fetch('/api/ai/chat', { method: 'DELETE' })
   if (!res.ok) throw new Error('No se ha podido borrar el historial')
   const data = await res.json() as { mensajes?: number }
   return Number(data.mensajes ?? 0)
+}
+
+/** Últimos mensajes guardados en el servidor (para reanudar el chat, #l) */
+export interface MensajeHistorial {
+  role: 'user' | 'assistant'
+  content: string
+  creadoEn: string
+}
+
+export async function cargarHistorialChat(limite = 50): Promise<MensajeHistorial[]> {
+  const res = await fetch(`/api/ai/historial?limite=${limite}`)
+  if (!res.ok) throw new Error('No se ha podido cargar el historial')
+  const data = await res.json() as { data?: MensajeHistorial[] }
+  return Array.isArray(data.data) ? data.data : []
 }

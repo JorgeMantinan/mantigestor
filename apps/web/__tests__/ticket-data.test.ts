@@ -529,9 +529,10 @@ describe('herramientas del asistente', () => {
     expect(esEscritura('consultar_resumen_mes')).toBe(false)
     expect(esEscritura('consultar_documentos')).toBe(false)
     expect(esEscritura('leer_documento')).toBe(false)
+    expect(esEscritura('exportar_facturas')).toBe(false)
     expect(esEscritura('no-existe')).toBe(false)
-    // Catálogo:14 herramientas con JSON Schema tipado (7 de lectura,7 de escritura)
-    expect(HERRAMIENTAS).toHaveLength(14)
+    // Catálogo:15 herramientas con JSON Schema tipado (8 de lectura,7 de escritura)
+    expect(HERRAMIENTAS).toHaveLength(15)
     expect(HERRAMIENTAS.filter(h => h.escritura)).toHaveLength(7)
     for (const h of HERRAMIENTAS) expect(h.parametros.type).toBe('object')
   })
@@ -565,6 +566,15 @@ describe('herramientas del asistente', () => {
     expect(validarArgumentos('leer_documento', { documentoId: 'doc123' }))
       .toEqual({ ok: true, args: { documentoId: 'doc123' } })
     expect(validarArgumentos('leer_documento', {}).ok).toBe(false)
+
+    // exportar_facturas: filtros opcionales validados
+    expect(validarArgumentos('exportar_facturas', { desde: '2026-01-01', hasta: '2026-12-31', tipo: 'gasto', limite: 100 }))
+      .toEqual({ ok: true, args: { desde: '2026-01-01', hasta: '2026-12-31', tipo: 'gasto', limite: 100 } })
+    expect(validarArgumentos('exportar_facturas', {})).toEqual({ ok: true, args: { limite: 500 } })
+    expect(validarArgumentos('exportar_facturas', { desde: 'ayer' }).ok).toBe(false)
+    expect(validarArgumentos('exportar_facturas', { tipo: 'proforma' }).ok).toBe(false)
+    const limitado = validarArgumentos('exportar_facturas', { limite: 9999 })
+    if (limitado.ok) expect(limitado.args.limite).toBe(1000)
   })
 
   it('valida las acciones de escritura (las que cambian datos)', () => {

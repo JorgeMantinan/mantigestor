@@ -743,6 +743,18 @@ export const swaggerSpec = {
         responses: { 200: { description: 'Mensajes borrados' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
       },
     },
+    '/api/ai/historial': {
+      get: {
+        tags: ['IA'],
+        summary: 'Últimos mensajes de la conversación (para reanudar el chat)',
+        description: 'Devuelve los mensajes del perfil activo en orden cronológico. Rate limit:10/min.',
+        parameters: [
+          { name: 'limite', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 }, description: 'Por defecto50' },
+          { $ref: '#/components/parameters/perfilActivo' },
+        ],
+        responses: { 200: { description: 'Mensajes (rol, contenido, fecha)' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+    },
     '/api/ai/feedback': {
       post: {
         tags: ['IA'],
