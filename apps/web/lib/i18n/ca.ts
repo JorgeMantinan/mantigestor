@@ -1249,6 +1249,7 @@ export const ca = {
     soloAdminDetalle: 'L\'estat de la IA (mètriques, cadena i valoracions de tots els perfils) només el pot veure l\'administrador de la web.',
     volver: 'Tornar a la configuració',
     refrescar: 'Actualitzar',
+    descargarCsv: 'Descarregar CSV',
     usoMes: 'Ús del mes (el teu perfil)',
     sinLimite: 'Sense límit configurat',
     preguntasMes: 'preguntes aquest mes',

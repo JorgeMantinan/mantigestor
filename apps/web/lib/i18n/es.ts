@@ -1249,6 +1249,7 @@ export const es = {
     soloAdminDetalle: 'El estado de la IA (métricas, cadena y valoraciones de todos los perfiles) solo lo puede ver el administrador de la web.',
     volver: 'Volver a ajustes',
     refrescar: 'Refrescar',
+    descargarCsv: 'Descargar CSV',
     usoMes: 'Uso del mes (tu perfil)',
     sinLimite: 'Sin límite configurado',
     preguntasMes: 'preguntas este mes',

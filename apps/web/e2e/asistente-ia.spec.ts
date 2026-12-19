@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 // ============================================================
 // E2E del ASISTENTE (#21)
@@ -15,6 +15,15 @@ import { test, expect } from '@playwright/test'
 const EMAIL = process.env.E2E_EMAIL
 const PASSWORD = process.env.E2E_PASSWORD
 const CON_CREDENCIALES = Boolean(EMAIL && PASSWORD)
+
+/** Login real (el layout del dashboard valida la sesión contra Supabase) */
+async function login(page: Page) {
+  await page.goto('/login')
+  await page.getByLabel('Email').fill(EMAIL!)
+  await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD!)
+  await page.getByRole('button', { name: /iniciar sesión/i }).click()
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 })
+}
 
 test.describe('API del asistente — contrato de sesión', () => {
   test('POST /api/ai/chat sin sesión →401', async ({ request }) => {
@@ -75,12 +84,7 @@ test.describe('Asistente — flujo de UI', () => {
       return route.fulfill({ json: { ok: true, valor: 'util' } })
     })
 
-    //── login real (sesión válida para el layout del dashboard) ──
-    await page.goto('/login')
-    await page.getByLabel('Email').fill(EMAIL!)
-    await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD!)
-    await page.getByRole('button', { name: /iniciar sesión/i }).click()
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 })
+    await login(page)
 
     //── abrir el chat flotante y preguntar ──
     await page.getByRole('button', { name: 'Abrir chat contextual' }).click()
@@ -123,11 +127,7 @@ test.describe('Asistente — flujo de UI', () => {
         'data: {"fin":true,"respuesta":"Respuesta incompleta","proveedor":"gratis","truncado":true,"parcial":false,"sugerencias":[]}\n\n',
     }))
 
-    await page.goto('/login')
-    await page.getByLabel('Email').fill(EMAIL!)
-    await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD!)
-    await page.getByRole('button', { name: /iniciar sesión/i }).click()
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 })
+    await login(page)
 
     await page.getByRole('button', { name: 'Abrir chat contextual' }).click()
     const caja = page.getByPlaceholder('Escribe tu pregunta...')
@@ -135,5 +135,120 @@ test.describe('Asistente — flujo de UI', () => {
     await caja.press('Enter')
 
     await expect(page.getByText(/Respuesta cortada por el límite de tokens/)).toBeVisible({ timeout: 15000 })
+  })
+
+  test('acción → tarjeta de confirmación → Ejecutar envía confirmarAccion', async ({ page }) => {
+    await page.route('**/api/ia/estado', route => route.fulfill({
+      json: { pagaPrimeroDisponible: false, admin: false },
+    }))
+
+    const peticiones: unknown[] = []
+    await page.route('**/api/ai/chat', route => {
+      if (route.request().method() === 'DELETE') return route.fulfill({ json: { ok: true, mensajes: 0 } })
+      peticiones.push(route.request().postDataJSON())
+
+      //1ª llamada: el asistente pide crear una factura (nunca se ejecuta sola)
+      if (peticiones.length === 1) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            respuesta: 'Voy a crearla.',
+            proveedor: 'cloudflare',
+            truncado: false,
+            sugerencias: [],
+            requiereConfirmacion: true,
+            accion: {
+              herramienta: 'crear_factura',
+              argumentos: { tipo: 'gasto', emisorReceptor: 'ACME SL', fechaEmision: '2026-12-01', baseImponible: 100, iva: 21 },
+              descripcion: 'Crear factura de gasto de 121 € a ACME SL',
+            },
+          }),
+        })
+      }
+      //2ª llamada: confirmada → respuesta normal
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream; charset=utf-8',
+        body:
+          'data: {"token":"Factura F-2026-001 creada."}\n\n' +
+          'data: {"fin":true,"respuesta":"Factura F-2026-001 creada.","proveedor":"cloudflare","truncado":false,"parcial":false,"sugerencias":[]}\n\n',
+      })
+    })
+
+    await login(page)
+    await page.getByRole('button', { name: 'Abrir chat contextual' }).click()
+    const caja = page.getByPlaceholder('Escribe tu pregunta...')
+    await caja.fill('Crea una factura de gasto a ACME SL por100 € más IVA')
+    await caja.press('Enter')
+
+    // Tarjeta de confirmación con lo que quiere hacer
+    await expect(page.getByText('El asistente quiere:')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText('Crear factura de gasto de 121 € a ACME SL')).toBeVisible()
+
+    // Ejecutar →2ª petición CON la acción confirmada
+    await page.getByRole('button', { name: 'Ejecutar' }).click()
+    await expect(page.getByText('Factura F-2026-001 creada.')).toBeVisible({ timeout: 15000 })
+
+    expect(peticiones).toHaveLength(2)
+    const segunda = peticiones[1] as { confirmarAccion?: { herramienta: string; argumentos: Record<string, unknown> } }
+    expect(segunda.confirmarAccion?.herramienta).toBe('crear_factura')
+    expect(segunda.confirmarAccion?.argumentos).toMatchObject({ tipo: 'gasto', emisorReceptor: 'ACME SL' })
+  })
+
+  test('acción → Cancelar avisa al asistente y NO ejecuta nada', async ({ page }) => {
+    await page.route('**/api/ia/estado', route => route.fulfill({
+      json: { pagaPrimeroDisponible: false, admin: false },
+    }))
+
+    const peticiones: unknown[] = []
+    await page.route('**/api/ai/chat', route => {
+      if (route.request().method() === 'DELETE') return route.fulfill({ json: { ok: true, mensajes: 0 } })
+      peticiones.push(route.request().postDataJSON())
+
+      if (peticiones.length === 1) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            respuesta: 'Voy a marcarla como pagada.',
+            proveedor: 'cloudflare',
+            truncado: false,
+            sugerencias: [],
+            requiereConfirmacion: true,
+            accion: {
+              herramienta: 'marcar_factura_pagada',
+              argumentos: { numero: '2026/15', buscar: 'ACME' },
+              descripcion: 'Marcar la factura 2026/15 (ACME) como pagada',
+            },
+          }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream; charset=utf-8',
+        body:
+          'data: {"token":"Entendido, no la marco."}\n\n' +
+          'data: {"fin":true,"respuesta":"Entendido, no la marco.","proveedor":"cloudflare","truncado":false,"parcial":false,"sugerencias":[]}\n\n',
+      })
+    })
+
+    await login(page)
+    await page.getByRole('button', { name: 'Abrir chat contextual' }).click()
+    const caja = page.getByPlaceholder('Escribe tu pregunta...')
+    await caja.fill('Marca como pagada la factura2026/15 de ACME')
+    await caja.press('Enter')
+
+    await expect(page.getByText('El asistente quiere:')).toBeVisible({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Cancelar' }).click()
+
+    // El asistente recibe el aviso de cancelación y NO hay confirmarAccion
+    await expect(page.getByText('Entendido, no la marco.')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText('El asistente quiere:')).toHaveCount(0)
+
+    expect(peticiones).toHaveLength(2)
+    const segunda = peticiones[1] as { mensaje: string; confirmarAccion?: unknown }
+    expect(segunda.mensaje).toContain('cancelado')
+    expect(segunda.confirmarAccion).toBeUndefined()
   })
 })

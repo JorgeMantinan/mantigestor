@@ -1,19 +1,45 @@
+// ============================================================
+// DECISIONES DE ENVÍO DE EMAIL (crons)
+//
+// · esEmailEnviable: dominios de prueba/reservados NO se envían (rebotarían
+//   y dañarían la reputación del remitente). Cubre también las cuentas de
+//   testing del proyecto: DEMO_EMAIL (`demo@mantigestor.local`) y las de E2E
+//   (`…@test.mantigestor.dev`), que así quedan fuera de TODOS los crons.
+//   La env `EMAILS_DE_PRUEBA` (coma-separated) permite recibir de todas
+//   formas en una bandeja real para probar plantillas.
+// · puedeEnviarResumen: respeta las preferencias de notificación del usuario.
+// ============================================================
+
+/** Etiquetas de dominio reservadas por la RFC2606 o típicas de testing */
+const ETIQUETAS_PROHIBIDAS = ['test', 'local', 'invalid', 'example', 'localhost']
+
+/** Emails que SIEMPRE reciben, aunque su dominio sea de prueba (testing) */
+function emailsDePrueba(): string[] {
+  return (process.env.EMAILS_DE_PRUEBA ?? '')
+    .split(',')
+    .map(x => x.trim().toLowerCase())
+    .filter(Boolean)
+}
+
 /**
  * ¿Se puede enviar un email a esta dirección?
- * Se rechazan los dominios de prueba/reservados (RFC2606: .test, .local,
- * .invalid, example.com…, localhost): no existen, rebotarían y dañarían la
- * reputación del remitente (Resend marca el dominio). Compartido por todos
- * los crons que envían correo.
+ * Reglas (en orden):
+ * 1. Lista blanca `EMAILS_DE_PRUEBA` → siempre sí.
+ * 2. Sin '@' o dominio sin punto → no (user@localhost, "no-email").
+ * 3. Cualquier etiqueta del dominio reservada (test, local, invalid,
+ *    example, localhost) → no. Cubre `foo.test`, `demo@mantigestor.local`,
+ *    `example.com` y `e2e-…@test.mantigestor.dev`.
  */
 export function esEmailEnviable(email: string | null | undefined): boolean {
   if (!email) return false
-  const dominio = email.trim().split('@').pop()?.toLowerCase() ?? ''
-  // Sin punto no es un dominio real (user@localhost, user@local, "no-email")
-  if (!dominio.includes('.')) return false
-  const ultimaEtiqueta = dominio.split('.').pop() ?? ''
-  if (['test', 'local', 'invalid', 'example', 'localhost'].includes(ultimaEtiqueta)) return false
-  if (dominio.startsWith('example.') || dominio.endsWith('.localhost')) return false
-  return true
+  const limpio = email.trim().toLowerCase()
+  if (emailsDePrueba().includes(limpio)) return true
+
+  const dominio = limpio.split('@').pop() ?? ''
+  if (!limpio.includes('@') || !dominio.includes('.')) return false
+
+  const etiquetas = dominio.split('.')
+  return !etiquetas.some(l => ETIQUETAS_PROHIBIDAS.includes(l))
 }
 
 export interface PreferenciaNotificacion {

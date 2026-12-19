@@ -1249,6 +1249,7 @@ export const gl = {
     soloAdminDetalle: 'O estado da IA (métricas, cadea e valoracións de todos os perfils) só o pode ver o administrador da web.',
     volver: 'Voltar á configuración',
     refrescar: 'Actualizar',
+    descargarCsv: 'Descargar CSV',
     usoMes: 'Uso do mes (o teu perfil)',
     sinLimite: 'Sen límite configurado',
     preguntasMes: 'preguntas este mes',

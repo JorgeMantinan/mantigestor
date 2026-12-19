@@ -1251,6 +1251,7 @@ export const en: DeepTraducciones = {
     soloAdminDetalle: 'The AI status (metrics, chain and ratings from every profile) can only be seen by the web administrator.',
     volver: 'Back to settings',
     refrescar: 'Refresh',
+    descargarCsv: 'Download CSV',
     usoMes: 'Monthly usage (your profile)',
     sinLimite: 'No limit configured',
     preguntasMes: 'questions this month',

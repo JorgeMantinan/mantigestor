@@ -4,8 +4,9 @@ import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Activity, ShieldAlert, RefreshCw, ThumbsUp, ThumbsDown, ArrowLeft } from 'lucide-react'
+import { Activity, ShieldAlert, RefreshCw, ThumbsUp, ThumbsDown, ArrowLeft, Download } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
+import { descargarCsv } from '@/lib/descargar-csv'
 import { cn } from '@/lib/utils'
 
 interface UsoIA { usados: number; limite: number; restantes: number | null }
@@ -112,6 +113,22 @@ export function EstadoIAPageClient() {
   const cadena = estado.cadena ?? []
   const valoraciones = estado.valoraciones ?? []
 
+  /** Exporta el histórico de7 días a CSV (anti-fórmulas con celdaCsv) */
+  const descargarMetricas = () => {
+    descargarCsv([
+      ['slot', 'llamadas', 'fallos', 'msMedio', 'ultimoMs', 'ultimaOk', 'ultima'],
+      ...metricas7d.map(m => [
+        m.slot,
+        String(m.llamadas),
+        String(m.fallos),
+        String(m.msMedio),
+        String(m.ultimoMs),
+        m.ultimoOk ? 'si' : 'no',
+        m.ultimo,
+      ]),
+    ], `estado-ia-${new Date().toISOString().slice(0, 10)}.csv`)
+  }
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center justify-between gap-4">
@@ -124,10 +141,18 @@ export function EstadoIAPageClient() {
             <p className="text-muted-foreground">{t('estadoIA.subtitulo')}</p>
           </div>
         </div>
-        <Button variant="outline" onClick={() => void cargar()} disabled={cargando} className="gap-2">
-          <RefreshCw className={cn('h-4 w-4', cargando && 'animate-spin')} aria-hidden="true" />
-          {t('estadoIA.refrescar')}
-        </Button>
+        <div className="flex gap-2">
+          {metricas7d.length > 0 && (
+            <Button variant="outline" onClick={descargarMetricas} className="gap-2">
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('estadoIA.descargarCsv')}
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => void cargar()} disabled={cargando} className="gap-2">
+            <RefreshCw className={cn('h-4 w-4', cargando && 'animate-spin')} aria-hidden="true" />
+            {t('estadoIA.refrescar')}
+          </Button>
+        </div>
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}

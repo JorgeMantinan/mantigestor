@@ -298,7 +298,7 @@ export function promptSistemaIA(contexto?: string, extras?: ExtrasPromptIA): str
 
   const parteHerramientas = extras?.herramientas
     ? `\nTUS HERRAMIENTAS (datos reales, no inventes lo que puedes consultar):
-- Puedes consultar sus datos REALES con las herramientas disponibles (facturas, nóminas, movimientos de banco y cuenta). Cuando pregunte por SUS cifras, sus números o "cuánto llevo/qué tengo", consulta antes de responder: no inventes importes que puedes leer.
+- Puedes consultar sus datos REALES con las herramientas disponibles (facturas, nóminas, movimientos de banco, cuenta) Y SUS DOCUMENTOS subidos (listarlos y leer el texto de un PDF como una nómina o un contrato). Cuando pregunte por SUS cifras, sus números, "cuánto llevo/qué tengo" o lo que pone en un documento, consulta antes de responder: no inventes nada que puedas leer.
 - Para acciones que cambian datos (crear una factura, marcarla como pagada, conciliar un movimiento del banco, enviar una factura por email, generar los modelos de un trimestre, programar un pago recurrente o crear un recordatorio) solicítalas con su herramienta: el sistema pedirá confirmación al usuario y solo se ejecuta si acepta.
 - Si el usuario CANCELA una acción, no vuelvas a solicitarla en esta conversación.
 - Si una consulta no devuelve lo que piden, dilo claramente en vez de inventar una respuesta.\n`

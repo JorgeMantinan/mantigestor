@@ -1249,6 +1249,7 @@ export const eu = {
     soloAdminDetalle: 'IAren egoerak (metrikak, katea eta guztien balorazioak) web administratzaileak bakarrik ikus ditzake.',
     volver: 'Ezarpenetara itzuli',
     refrescar: 'Freskatu',
+    descargarCsv: 'CSV deskargatu',
     usoMes: 'Hileko erabilera (zure profila)',
     sinLimite: 'Mugarik konfiguratuta ez',
     preguntasMes: 'galdera hilabete honetan',

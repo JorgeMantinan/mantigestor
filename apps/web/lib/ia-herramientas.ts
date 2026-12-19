@@ -19,6 +19,8 @@ import { generarSiguienteNumeroFactura } from '@mantigestor/utils'
 import { escapeHtml } from '@/lib/escape-html'
 import { regenerarModelosPeriodo } from '@/lib/fiscal/modelos-generados'
 import type { Trimestre } from '@/lib/fiscal/generador-modelos'
+import { esUrlStorageSegura, extraerTextoPdfBuffer } from '@/lib/ocr'
+import { firmarUrlAdmin, carpetaDeUrlStorage } from '@/lib/storage-server'
 
 export interface HerramientaDef {
   nombre: string
@@ -107,6 +109,30 @@ export const HERRAMIENTAS: HerramientaDef[] = [
     parametros: {
       type: 'object',
       properties: { anio: { type: 'integer' } },
+    },
+  },
+  {
+    nombre: 'consultar_documentos',
+    descripcion: 'Lista los documentos que el usuario ha subido (PDFs y fotos de facturas, nóminas, alquileres…): id, tipo, nombre y fecha.',
+    escritura: false,
+    parametros: {
+      type: 'object',
+      properties: {
+        tipo: { type: 'string', description: 'Filtro: factura | nomina | alquiler | trimestre | alumno | otro' },
+        limite: { type: 'integer', description: `Máximo ${LIMITE_CONSULTA}, por defecto10` },
+      },
+    },
+  },
+  {
+    nombre: 'leer_documento',
+    descripcion: 'Lee el TEXTO de un PDF subido por el usuario (nómina, factura, contrato…). Devuelve el contenido truncado; si el PDF está escaneado sin capa de texto, lo dice. NO cambia nada: no necesita confirmación.',
+    escritura: false,
+    parametros: {
+      type: 'object',
+      properties: {
+        documentoId: { type: 'string', description: 'id del documento (de consultar_documentos)' },
+      },
+      required: ['documentoId'],
     },
   },
   {
@@ -289,6 +315,16 @@ export function validarArgumentos(nombre: string, args: Record<string, unknown>)
       const anio = anioDe(args.anio)
       if (args.anio !== undefined && anio === null) return { ok: false, error: 'anio no válido' }
       return { ok: true, args: anio ? { anio } : {} }
+    }
+    case 'consultar_documentos': {
+      const tipo = texto(args.tipo, 30)
+      const limite = entero(args.limite, 10, 1, LIMITE_CONSULTA)
+      return { ok: true, args: { ...(tipo ? { tipo } : {}), limite } }
+    }
+    case 'leer_documento': {
+      const documentoId = texto(args.documentoId, 60)
+      if (!documentoId) return { ok: false, error: 'documentoId requerido' }
+      return { ok: true, args: { documentoId } }
     }
     case 'crear_recordatorio': {
       const f = fecha(args.fecha)
@@ -628,6 +664,64 @@ export async function ejecutarHerramienta(
           ingresos: { cantidad: ingresos.length, total: euros(ingresos.reduce((s, f) => s + f.total, 0)) },
           gastos: { cantidad: gastos.length, total: euros(gastos.reduce((s, f) => s + f.total, 0)) },
           pendiente: { cantidad: pendiente.length, total: euros(pendiente.reduce((s, f) => s + f.total, 0)) },
+        })
+      }
+
+      case 'consultar_documentos': {
+        let consulta = supabase
+          .from('documentos')
+          .select('id, tipo, nombre, tamanoBytes, subidoEn')
+          .eq('perfilId', perfilId)
+          .order('subidoEn', { ascending: false })
+          .limit(Number(args.limite ?? 10))
+        if (typeof args.tipo === 'string' && args.tipo) consulta = consulta.eq('tipo', args.tipo)
+        const { data, error } = await consulta
+        if (error) return JSON.stringify({ ok: false, error: error.message })
+
+        const documentos = (data ?? []).map(d => ({
+          id: d.id,
+          tipo: d.tipo,
+          nombre: d.nombre,
+          tamanoKb: d.tamanoBytes ? Math.round(d.tamanoBytes / 1024) : null,
+          subidoEn: String(d.subidoEn).slice(0, 10),
+        }))
+        return JSON.stringify({ ok: true, total: documentos.length, documentos })
+      }
+
+      case 'leer_documento': {
+        const documentoId = String(args.documentoId)
+        const { data: doc } = await supabase
+          .from('documentos')
+          .select('id, tipo, nombre, url')
+          .eq('id', documentoId)
+          .eq('perfilId', perfilId)
+          .maybeSingle()
+        if (!doc) return JSON.stringify({ ok: false, error: 'Documento no encontrado' })
+
+        // Mismas barreras que /api/fiscal/clasificar-documento:
+        // URL del propio Supabase y carpeta = perfil activo (bucket privado)
+        if (!esUrlStorageSegura(doc.url)) return JSON.stringify({ ok: false, error: 'URL de documento no permitida' })
+        if (carpetaDeUrlStorage(doc.url) !== perfilId) return JSON.stringify({ ok: false, error: 'URL de documento no permitida' })
+
+        const response = await fetch(await firmarUrlAdmin(doc.url))
+        if (!response.ok) return JSON.stringify({ ok: false, error: 'No se ha podido descargar el documento' })
+        const buffer = Buffer.from(await response.arrayBuffer())
+        const texto = await extraerTextoPdfBuffer(buffer)
+
+        if (texto.replace(/\s/g, '').length < 20) {
+          return JSON.stringify({
+            ok: false,
+            error: `«${doc.nombre}» no tiene capa de texto (parece escaneado): léelo con el OCR de /herramientas/escanear-ticket o sube una foto legible`,
+          })
+        }
+
+        const cortado = texto.length > 8000
+        return JSON.stringify({
+          ok: true,
+          documento: { id: doc.id, tipo: doc.tipo, nombre: doc.nombre },
+          truncado: cortado,
+          texto: texto.slice(0, 8000),
+          ...(cortado ? { aviso: 'Texto truncado a8.000 caracteres' } : {}),
         })
       }
 

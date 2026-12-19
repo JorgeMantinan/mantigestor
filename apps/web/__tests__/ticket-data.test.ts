@@ -526,9 +526,11 @@ describe('herramientas del asistente', () => {
     expect(esEscritura('consultar_nominas')).toBe(false)
     expect(esEscritura('consultar_movimientos_banco')).toBe(false)
     expect(esEscritura('consultar_cuenta')).toBe(false)
+    expect(esEscritura('consultar_documentos')).toBe(false)
+    expect(esEscritura('leer_documento')).toBe(false)
     expect(esEscritura('no-existe')).toBe(false)
-    // Catálogo:11 herramientas con JSON Schema tipado (4 de lectura,7 de escritura)
-    expect(HERRAMIENTAS).toHaveLength(11)
+    // Catálogo:13 herramientas con JSON Schema tipado (6 de lectura,7 de escritura)
+    expect(HERRAMIENTAS).toHaveLength(13)
     expect(HERRAMIENTAS.filter(h => h.escritura)).toHaveLength(7)
     for (const h of HERRAMIENTAS) expect(h.parametros.type).toBe('object')
   })
@@ -542,6 +544,19 @@ describe('herramientas del asistente', () => {
     expect(validarArgumentos('consultar_movimientos_banco', { categoria: 'otra' }).ok).toBe(false)
     expect(validarArgumentos('consultar_cuenta', {})).toEqual({ ok: true, args: {} })
     expect(validarArgumentos('herramienta-fantasma', {}).ok).toBe(false)
+  })
+
+  it('valida las herramientas de documentos (solo lectura)', () => {
+    expect(validarArgumentos('consultar_documentos', { tipo: 'nomina', limite: 5 }))
+      .toEqual({ ok: true, args: { tipo: 'nomina', limite: 5 } })
+    expect(validarArgumentos('consultar_documentos', {})).toEqual({ ok: true, args: { limite: 10 } })
+    expect(validarArgumentos('consultar_documentos', { limite: 999 }).ok).toBe(true) // se recorta a50
+    const recortado = validarArgumentos('consultar_documentos', { limite: 999 })
+    if (recortado.ok) expect(recortado.args.limite).toBe(50)
+
+    expect(validarArgumentos('leer_documento', { documentoId: 'doc123' }))
+      .toEqual({ ok: true, args: { documentoId: 'doc123' } })
+    expect(validarArgumentos('leer_documento', {}).ok).toBe(false)
   })
 
   it('valida las acciones de escritura (las que cambian datos)', () => {
