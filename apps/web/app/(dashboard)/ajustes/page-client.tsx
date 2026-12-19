@@ -5,7 +5,7 @@ import { useTheme } from 'next-themes'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { Users, Upload, Trash2, Share2, Copy, Check, PenTool, Landmark } from 'lucide-react'
+import { Users, Upload, Trash2, Share2, Copy, Check, PenTool, Landmark, Activity } from 'lucide-react'
 import { FirmaCanvas } from '@/components/firma-canvas'
 import { guardarFirma, eliminarFirma, obtenerFirma, type FirmaDigital } from '@/lib/firma-digital'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
@@ -22,7 +22,16 @@ type Tab = 'perfil' | 'suscripcion' | 'apariencia'
 
 export default function AjustesPage() {
   const [tab, setTab] = useState<Tab>('perfil')
+  const [esAdmin, setEsAdmin] = useState(false)
   const { t } = useLanguage()
+
+  useEffect(() => {
+    // El servidor decide quién es admin (env ADMIN_CORREOS); aquí solo se refleja
+    fetch('/api/ia/estado')
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { admin?: boolean } | null) => { if (d?.admin) setEsAdmin(true) })
+      .catch(() => undefined)
+  }, [])
 
   const tabs: { value: Tab; label: string }[] = [
     { value: 'perfil', label: t('ajustes.perfil') },
@@ -89,6 +98,24 @@ export default function AjustesPage() {
           </Link>
         </CardHeader>
       </Card>
+
+      {/* Solo para el administrador de la web (ADMIN_CORREOS) */}
+      {esAdmin && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle>{t('ajustes.estadoIATitulo')}</CardTitle>
+              <CardDescription>{t('ajustes.estadoIADescripcion')}</CardDescription>
+            </div>
+            <Link href="/ajustes/estado-ia">
+              <Button variant="outline" size="sm" className="gap-2">
+                <Activity className="h-4 w-4" />
+                {t('ajustes.verEstadoIA')}
+              </Button>
+            </Link>
+          </CardHeader>
+        </Card>
+      )}
     </div>
   )
 }

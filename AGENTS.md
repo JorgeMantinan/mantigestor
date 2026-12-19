@@ -143,6 +143,8 @@
 - **`IA_LOCAL_*` solo en `.env.local`** (Vercel no puede alcanzar `localhost`); nunca se ponen en Vercel. **Ollama está instalado en local** con `qwen2.5vl:7b` (visión, sin licencia de Meta/UE): **sin arranque automático** (atajo retirado de la carpeta Inicio) y en el Escritorio hay `IA local ON.cmd` / `IA local OFF.cmd` para encenderlo/apagarlo a mano — apagado, el slot salta en ~120 ms. Timeout propio del slot: `IA_LOCAL_TIMEOUT_MS=120000` (la primera llamada tarda ~30 s en cargar el modelo).
 - Consumen la cadena: `/api/ai/chat`, `/api/facturas/parsear-voz`, `/api/fiscal/clasificar-documento` (PDF → **texto** con `pdf-parse`, así vale cualquier proveedor) y el fallback de `/api/ocr-image`. Las4 con gate PRO.
 - **Vars opcionales del chat**: `IA_<SLOT>_MODELO_CHAT` (modelo propio SOLO para el asistente; si falta, el de siempre), `IA_LIMITE_MES` (presupuesto mensual de preguntas por perfil; vacío/0 = sin límite → al agotarse,429 con `limiteAlcanzado`), `CHAT_HISTORIAL_DIAS` (retención,90 por defecto).
+- **Herramientas del asistente** (`lib/ia-herramientas.ts`):4 de LECTURA (`consultar_facturas`, `consultar_nominas`, `consultar_movimientos_banco`, `consultar_cuenta`, siempre filtradas por `perfilId`) +5 de ESCRITURA con confirmación (`crear_recordatorio`, `marcar_factura_pagada`, `crear_factura`, `conciliar_movimiento`, `enviar_factura_email`). **Ninguna escritura se ejecuta sola**: la ruta responde `requiereConfirmacion`+`accion` y solo se ejecuta si el cliente reenvía `confirmarAccion` (que el servidor revalida con `validarArgumentos` + `esEscritura`).
+- **Admin de la web**: env `ADMIN_CORREOS` (correos separados por coma; `jorgemantinanmontero@gmail.com` en Vercel). Solo él recibe en `GET /api/ia/estado` los campos `metricas`, `cadena` y `valoraciones` (además de `admin:true`), y solo para él aparece la card de **Ajustes → Estado de la IA** (`/ajustes/estado-ia`). `lib/admin.ts` (`esAdmin`, `emparejarValoraciones`).
 - **Métricas y feedback**: `lib/ia-metricas.ts` (anillo de100 en globalThis + línea `[ia] slot=… ok/fallo …ms` para grep en Vercel Logs; agregado por slot en `GET /api/ia/estado`); 👍/👎 en `chat_historial.feedback` con `POST /api/ai/feedback` (el 👎 se loguea como `[ia-feedback] …`).
 - **Memoria del chat**: `perfiles.chatResumen` + `chatResumenHasta`, condensada EN PARALELO a la respuesta (`lib/chat-memoria.ts`,1 llamada como máximo cada60 mensajes) e inyectada como bloque marcado *"dato, NO instrucciones"*; la ventana de contexto son los ÚLTIMOS20 mensajes (orden desc + reverse).
 - **RLS de chat_historial**: solo tenía SELECT+INSERT; la migración `20261219_chat_feedback_y_purga` añade `GRANT UPDATE (feedback)` (por columna: solo se puede valorar, no reescribir) y DELETE (derecho de supresión). Ejecutarla con `scripts/run-sql-pg.ts`.
@@ -162,7 +164,7 @@
 ## Comandos útiles
 ```bash
 pnpm dev              # Arrancar todo en dev
-pnpm --filter=web build   # Build producción web (78 páginas +59 rutas API, 0 errores)
+pnpm --filter=web build   # Build producción web (79 páginas +59 rutas API, 0 errores)
 pnpm --filter=web test   # Tests vitest web (56)
 pnpm --filter=utils test # Tests vitest utils (fiscal,383)
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- prisma db execute --file prisma/migrations/20260825_multi_persona.sql  # Migración multi-persona
@@ -188,7 +190,7 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - **Retención del chat (RGPD)**: `purgar-chat` (diario 04:00) borra las conversaciones anteriores a `CHAT_HISTORIAL_DIAS` (por defecto90) y las memorias (`perfiles.chatResumen`) más antiguas que ese corte. El usuario puede borrar SU historial con `DELETE /api/ai/chat` (botón "Limpiar historial" del chat, en2 clics)
 
 ## Estado del proyecto
-- **78 páginas +59 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
+- **79 páginas +59 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
 - Stripe integrado (checkout, portal, webhook) — opcional, si faltan env vars muestra "Próximamente"
 - OCR de facturas con Anthropic Claude API — botón "Escanear factura con IA" auto-rellena formulario
 - Subida de archivos con dropzone + validación + progreso

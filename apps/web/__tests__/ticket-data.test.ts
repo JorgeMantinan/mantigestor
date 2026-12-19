@@ -517,13 +517,17 @@ describe('herramientas del asistente', () => {
   it('solo las de escritura exigen confirmación', () => {
     expect(esEscritura('crear_recordatorio')).toBe(true)
     expect(esEscritura('marcar_factura_pagada')).toBe(true)
+    expect(esEscritura('crear_factura')).toBe(true)
+    expect(esEscritura('conciliar_movimiento')).toBe(true)
+    expect(esEscritura('enviar_factura_email')).toBe(true)
     expect(esEscritura('consultar_facturas')).toBe(false)
     expect(esEscritura('consultar_nominas')).toBe(false)
     expect(esEscritura('consultar_movimientos_banco')).toBe(false)
     expect(esEscritura('consultar_cuenta')).toBe(false)
     expect(esEscritura('no-existe')).toBe(false)
-    // Catálogo:6 herramientas con JSON Schema tipado
-    expect(HERRAMIENTAS).toHaveLength(6)
+    // Catálogo:9 herramientas con JSON Schema tipado (4 de lectura,5 de escritura)
+    expect(HERRAMIENTAS).toHaveLength(9)
+    expect(HERRAMIENTAS.filter(h => h.escritura)).toHaveLength(5)
     for (const h of HERRAMIENTAS) expect(h.parametros.type).toBe('object')
   })
 
@@ -546,6 +550,54 @@ describe('herramientas del asistente', () => {
     expect(validarArgumentos('marcar_factura_pagada', { numero: '2026/15', buscar: 'ACME' }))
       .toEqual({ ok: true, args: { numero: '2026/15', buscar: 'ACME' } })
     expect(validarArgumentos('marcar_factura_pagada', {}).ok).toBe(false)
+  })
+
+  it('valida las nuevas acciones: crear factura, conciliar y enviar email', () => {
+    // crear_factura: todo correcto → args normalizados
+    const base = {
+      tipo: 'gasto',
+      emisorReceptor: 'ACME SL',
+      fechaEmision: '2026-12-01',
+      baseImponible: 100,
+      iva: 21,
+      estado: 'pagada',
+    }
+    expect(validarArgumentos('crear_factura', base)).toEqual({
+      ok: true,
+      args: { tipo: 'gasto', emisorReceptor: 'ACME SL', fechaEmision: '2026-12-01', baseImponible: 100, iva: 21, estado: 'pagada' },
+    })
+
+    expect(validarArgumentos('crear_factura', { ...base, tipo: 'inventado' }).ok).toBe(false)
+    expect(validarArgumentos('crear_factura', { ...base, fechaEmision: 'ayer' }).ok).toBe(false)
+    expect(validarArgumentos('crear_factura', { ...base, baseImponible: -5 }).ok).toBe(false)
+    expect(validarArgumentos('crear_factura', { ...base, iva: 300 }).ok).toBe(false)
+    expect(validarArgumentos('crear_factura', { ...base, emisorReceptor: '' }).ok).toBe(false)
+    // total opcional pero validado
+    expect(validarArgumentos('crear_factura', { ...base, total: 121 }).ok).toBe(true)
+    expect(validarArgumentos('crear_factura', { ...base, total: -1 }).ok).toBe(false)
+
+    // conciliar_movimiento: ambos ids obligatorios
+    expect(validarArgumentos('conciliar_movimiento', { movimientoId: 'm1', facturaId: 'f1' }))
+      .toEqual({ ok: true, args: { movimientoId: 'm1', facturaId: 'f1' } })
+    expect(validarArgumentos('conciliar_movimiento', { movimientoId: 'm1' }).ok).toBe(false)
+
+    // enviar_factura_email: email real
+    expect(validarArgumentos('enviar_factura_email', { facturaId: 'f1', email: 'cliente@acme.es' }))
+      .toEqual({ ok: true, args: { facturaId: 'f1', email: 'cliente@acme.es' } })
+    expect(validarArgumentos('enviar_factura_email', { facturaId: 'f1', email: 'no-es-email' }).ok).toBe(false)
+    expect(validarArgumentos('enviar_factura_email', { email: 'cliente@acme.es' }).ok).toBe(false)
+  })
+
+  it('describe las nuevas acciones en el idioma de la interfaz', () => {
+    // El formato numérico depende del ICU del entorno: se comprueba la forma
+    const crear = descripcionAccion('crear_factura', { tipo: 'gasto', emisorReceptor: 'ACME SL', baseImponible: 1234.5 })
+    expect(crear).toMatch(/^Crear factura de gasto de [\d.,]+ € a ACME SL$/)
+    expect(descripcionAccion('crear_factura', { tipo: 'ingreso', emisorReceptor: 'ACME', total: 100 }, 'en'))
+      .toBe('Create an invoice (income) for 100 € to ACME')
+    expect(descripcionAccion('conciliar_movimiento', { movimientoId: 'abcdef1234', facturaId: 'zz99887766' }))
+      .toBe('Vincular un movimiento bancario con una factura (abcdef12 → zz998877)')
+    expect(descripcionAccion('enviar_factura_email', { facturaId: 'f-2026-001', email: 'a@b.es' }, 'gl'))
+      .toBe('Enviar a factura f-2026-0 por email a a@b.es') // el id se recorta a8
   })
 
   describe('descripcionAccion — lo que ve el usuario en el diálogo', () => {

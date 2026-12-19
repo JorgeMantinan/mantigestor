@@ -15,6 +15,8 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { generarSiguienteNumeroFactura } from '@mantigestor/utils'
+import { escapeHtml } from '@/lib/escape-html'
 
 export interface HerramientaDef {
   nombre: string
@@ -132,6 +134,52 @@ export const HERRAMIENTAS: HerramientaDef[] = [
       },
     },
   },
+  {
+    nombre: 'crear_factura',
+    descripcion: 'Crea una factura (ingreso o gasto) con numeración automática del año. REQUIERE CONFIRMACIÓN del usuario.',
+    escritura: true,
+    parametros: {
+      type: 'object',
+      properties: {
+        tipo: { type: 'string', enum: ['ingreso', 'gasto'], description: 'ingreso = factura emitida a un cliente; gasto = factura recibida de un proveedor' },
+        emisorReceptor: { type: 'string', description: 'Nombre del cliente (ingreso) o del proveedor (gasto)' },
+        nifContraparte: { type: 'string', description: 'NIF/CIF de la contraparte (opcional)' },
+        fechaEmision: ES_FECHA,
+        baseImponible: { type: 'number', description: 'Base imponible en EUROS (sin IVA)' },
+        iva: { type: 'number', description: 'Tipo de IVA en % (0, 4, 10, 21…)' },
+        total: { type: 'number', description: 'Total en EUROS; si no lo das, se calcula base + IVA' },
+        estado: { type: 'string', enum: ['pendiente', 'pagada'], description: 'Por defecto pendiente' },
+        notas: { type: 'string', description: 'Notas internas (opcional)' },
+      },
+      required: ['tipo', 'emisorReceptor', 'fechaEmision', 'baseImponible', 'iva'],
+    },
+  },
+  {
+    nombre: 'conciliar_movimiento',
+    descripcion: 'Vincula un movimiento del extracto bancario con una factura (evita el doble cómputo en el dashboard). REQUIERE CONFIRMACIÓN del usuario.',
+    escritura: true,
+    parametros: {
+      type: 'object',
+      properties: {
+        movimientoId: { type: 'string', description: 'id del movimiento (de consultar_movimientos_banco)' },
+        facturaId: { type: 'string', description: 'id de la factura (de consultar_facturas)' },
+      },
+      required: ['movimientoId', 'facturaId'],
+    },
+  },
+  {
+    nombre: 'enviar_factura_email',
+    descripcion: 'Envía una factura por email al cliente/proveedor. REQUIERE CONFIRMACIÓN del usuario.',
+    escritura: true,
+    parametros: {
+      type: 'object',
+      properties: {
+        facturaId: { type: 'string', description: 'id de la factura (de consultar_facturas)' },
+        email: { type: 'string', description: 'Dirección de email del destinatario' },
+      },
+      required: ['facturaId', 'email'],
+    },
+  },
 ]
 
 export function herramientaPorNombre(nombre: string): HerramientaDef | null {
@@ -227,6 +275,54 @@ export function validarArgumentos(nombre: string, args: Record<string, unknown>)
       if (buscar) out.buscar = buscar
       return { ok: true, args: out }
     }
+    case 'crear_factura': {
+      const tipo = texto(args.tipo, 10)
+      if (tipo !== 'ingreso' && tipo !== 'gasto') return { ok: false, error: 'tipo debe ser ingreso o gasto' }
+      const quien = texto(args.emisorReceptor, 100)
+      if (!quien) return { ok: false, error: 'emisorReceptor requerido' }
+      const f = fecha(args.fechaEmision)
+      if (!f) return { ok: false, error: 'fechaEmision en formato AAAA-MM-DD' }
+      const base = Number(args.baseImponible)
+      if (!Number.isFinite(base) || base <= 0 || base > 1_000_000) return { ok: false, error: 'baseImponible no válida' }
+      const iva = Number(args.iva)
+      if (!Number.isFinite(iva) || iva < 0 || iva > 100) return { ok: false, error: 'iva entre0 y100' }
+      const totalCrudo = args.total
+      const total = totalCrudo === undefined || totalCrudo === null ? undefined : Number(totalCrudo)
+      if (total !== undefined && (!Number.isFinite(total) || total <= 0 || total > 2_000_000)) {
+        return { ok: false, error: 'total no válido' }
+      }
+      const estado = texto(args.estado, 12) || 'pendiente'
+      if (estado !== 'pendiente' && estado !== 'pagada') return { ok: false, error: 'estado no válido' }
+      const nif = texto(args.nifContraparte, 20)
+      const notas = texto(args.notas, 300)
+      return {
+        ok: true,
+        args: {
+          tipo,
+          emisorReceptor: quien,
+          fechaEmision: f,
+          baseImponible: base,
+          iva,
+          estado,
+          ...(total !== undefined ? { total } : {}),
+          ...(nif ? { nifContraparte: nif } : {}),
+          ...(notas ? { notas } : {}),
+        },
+      }
+    }
+    case 'conciliar_movimiento': {
+      const movimientoId = texto(args.movimientoId, 60)
+      const facturaId = texto(args.facturaId, 60)
+      if (!movimientoId || !facturaId) return { ok: false, error: 'movimientoId y facturaId son obligatorios' }
+      return { ok: true, args: { movimientoId, facturaId } }
+    }
+    case 'enviar_factura_email': {
+      const facturaId = texto(args.facturaId, 60)
+      const email = texto(args.email, 254)
+      if (!facturaId) return { ok: false, error: 'facturaId requerido' }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'email no válido' }
+      return { ok: true, args: { facturaId, email } }
+    }
     default:
       return { ok: false, error: `Herramienta no soportada: ${nombre}` }
   }
@@ -252,6 +348,25 @@ export function descripcionAccion(
     if (!factura) return MARCAR[idioma] ?? MARCAR.es!
     return (MARCAR[idioma] ?? MARCAR.es!).replace('{x}', factura)
   }
+  if (nombre === 'crear_factura') {
+    const etiquetas = ETIQUETAS_TIPO[idioma] ?? ETIQUETAS_TIPO.es!
+    const tipo = etiquetas[args.tipo === 'gasto' ? 'gasto' : 'ingreso']
+    const quien = texto(args.emisorReceptor, 60)
+    const euros = Number(args.total ?? args.baseImponible ?? 0)
+      .toLocaleString('es-ES', { maximumFractionDigits: 2 })
+    const plantilla = CREAR_FACTURA[idioma] ?? CREAR_FACTURA.es!
+    return plantilla(tipo, quien, euros)
+  }
+  if (nombre === 'conciliar_movimiento') {
+    const mov = texto(args.movimientoId, 8)
+    const fac = texto(args.facturaId, 8)
+    const plantilla = CONCILIAR[idioma] ?? CONCILIAR.es!
+    return plantilla.replace('{x}', `${mov} → ${fac}`)
+  }
+  if (nombre === 'enviar_factura_email') {
+    const plantilla = ENVIAR_EMAIL[idioma] ?? ENVIAR_EMAIL.es!
+    return plantilla(texto(args.facturaId, 8), texto(args.email, 60))
+  }
   return nombre
 }
 
@@ -271,6 +386,42 @@ const MARCAR: Record<string, string> = {
   ca: 'Marcar la factura {x} com a pagada',
   gl: 'Marcar a factura {x} como pagada',
   eu: 'Markatu {x} faktura ordainduta',
+}
+
+/** Etiqueta del tipo de factura por idioma */
+const ETIQUETAS_TIPO: Record<string, { ingreso: string; gasto: string }> = {
+  es: { ingreso: 'ingreso', gasto: 'gasto' },
+  en: { ingreso: 'income', gasto: 'expense' },
+  ca: { ingreso: 'ingrés', gasto: 'despesa' },
+  gl: { ingreso: 'ingreso', gasto: 'gasto' },
+  eu: { ingreso: 'sarrera', gasto: 'gasto' },
+}
+
+/** Plantilla de "crear factura" por idioma */
+const CREAR_FACTURA: Record<string, (tipo: string, quien: string, euros: string) => string> = {
+  es: (tipo, quien, euros) => `Crear factura de ${tipo} de ${euros} € a ${quien}`,
+  en: (tipo, quien, euros) => `Create an invoice (${tipo}) for ${euros} € to ${quien}`,
+  ca: (tipo, quien, euros) => `Crear factura de ${tipo} de ${euros} € a ${quien}`,
+  gl: (tipo, quien, euros) => `Crear factura de ${tipo} de ${euros} € a ${quien}`,
+  eu: (tipo, quien, euros) => `${quien}(r)en ${euros} €-ko ${tipo} faktura sortu`,
+}
+
+/** Plantilla de "conciliar movimiento" por idioma ({x} = mov → factura) */
+const CONCILIAR: Record<string, string> = {
+  es: 'Vincular un movimiento bancario con una factura ({x})',
+  en: 'Match a bank movement with an invoice ({x})',
+  ca: 'Vincular un moviment bancari amb una factura ({x})',
+  gl: 'Vincular un movemento bancario cunha factura ({x})',
+  eu: 'Banku-mugimendua faktura batekin lotu ({x})',
+}
+
+/** Plantilla de "enviar factura por email" por idioma */
+const ENVIAR_EMAIL: Record<string, (factura: string, email: string) => string> = {
+  es: (f, e) => `Enviar la factura ${f} por email a ${e}`,
+  en: (f, e) => `Email invoice ${f} to ${e}`,
+  ca: (f, e) => `Enviar la factura ${f} per email a ${e}`,
+  gl: (f, e) => `Enviar a factura ${f} por email a ${e}`,
+  eu: (f, e) => `${f} faktura ${e} helbidera bidali`,
 }
 
 const euros = (centimos: number) => Math.round(centimos) / 100
@@ -420,6 +571,152 @@ export async function ejecutarHerramienta(
           mensaje: `Factura ${factura.numero} (${factura.emisorReceptor}) marcada como pagada`,
           factura: { id: factura.id, numero: factura.numero, clienteProveedor: factura.emisorReceptor, total: euros(factura.total), estado: 'pagada' },
         })
+      }
+
+      case 'crear_factura': {
+        const anio = new Date().getFullYear()
+        const { data: existentes, error: errNum } = await supabase
+          .from('facturas')
+          .select('numero')
+          .eq('perfilId', perfilId)
+          .like('numero', `F-${anio}-%`)
+          .limit(1000)
+        if (errNum) return JSON.stringify({ ok: false, error: errNum.message })
+        const numero = generarSiguienteNumeroFactura((existentes ?? []).map(f => String(f.numero)))
+
+        const tipo = String(args.tipo)
+        const base = Math.round(Number(args.baseImponible) * 100)
+        const iva = Number(args.iva)
+        const total = args.total !== undefined
+          ? Math.round(Number(args.total) * 100)
+          : Math.round(base * (1 + iva / 100))
+        const id = crypto.randomUUID()
+        const ahora = new Date().toISOString()
+        // Mediodía UTC para que el día no se desplace por la zona horaria
+        const fechaEmision = new Date(`${String(args.fechaEmision)}T12:00:00.000Z`).toISOString()
+
+        const { error } = await supabase.from('facturas').insert({
+          id,
+          perfilId,
+          numero,
+          tipo,
+          emisorReceptor: String(args.emisorReceptor),
+          nifContraparte: args.nifContraparte ? String(args.nifContraparte) : null,
+          fechaEmision,
+          fechaVencimiento: null,
+          baseImponible: base,
+          iva,
+          total,
+          estado: String(args.estado ?? 'pendiente'),
+          descuentoPorcentaje: 0,
+          categoriaGasto: null,
+          notas: args.notas ? String(args.notas) : null,
+          notasPrivadas: null,
+          tags: null,
+          deducible: tipo === 'gasto' ? true : null,
+          moneda: 'EUR',
+          tipoCambio: 1,
+          pagosParciales: null,
+          createdAt: ahora,
+        })
+        if (error) return JSON.stringify({ ok: false, error: error.message })
+
+        return JSON.stringify({
+          ok: true,
+          mensaje: `Factura ${numero} creada (${tipo}) a ${args.emisorReceptor} por ${euros(total)} €`,
+          factura: {
+            id,
+            numero,
+            tipo,
+            emisorReceptor: args.emisorReceptor,
+            fechaEmision: String(args.fechaEmision),
+            baseImponible: euros(base),
+            iva,
+            total: euros(total),
+            estado: String(args.estado ?? 'pendiente'),
+          },
+        })
+      }
+
+      case 'conciliar_movimiento': {
+        const movId = String(args.movimientoId)
+        const facId = String(args.facturaId)
+        const { data: mov } = await supabase
+          .from('movimientos_banco')
+          .select('id, conciliado')
+          .eq('id', movId)
+          .eq('perfilId', perfilId)
+          .maybeSingle()
+        if (!mov) return JSON.stringify({ ok: false, error: 'Movimiento no encontrado' })
+        const { data: fac } = await supabase
+          .from('facturas')
+          .select('id, numero, emisorReceptor')
+          .eq('id', facId)
+          .eq('perfilId', perfilId)
+          .maybeSingle()
+        if (!fac) return JSON.stringify({ ok: false, error: 'Factura no encontrada' })
+
+        const { error } = await supabase
+          .from('movimientos_banco')
+          .update({ conciliado: true, facturaId: fac.id })
+          .eq('id', mov.id)
+          .eq('perfilId', perfilId)
+        if (error) return JSON.stringify({ ok: false, error: error.message })
+
+        return JSON.stringify({
+          ok: true,
+          mensaje: `Movimiento vinculado a la factura ${fac.numero} (${fac.emisorReceptor}): ya no se cuenta dos veces en el dashboard`,
+          movimientoId: mov.id,
+          facturaId: fac.id,
+        })
+      }
+
+      case 'enviar_factura_email': {
+        const facId = String(args.facturaId)
+        const email = String(args.email)
+        const { data: fac } = await supabase
+          .from('facturas')
+          .select('id, numero, emisorReceptor, fechaEmision, baseImponible, iva, total, tipo')
+          .eq('id', facId)
+          .eq('perfilId', perfilId)
+          .maybeSingle()
+        if (!fac) return JSON.stringify({ ok: false, error: 'Factura no encontrada' })
+        if (!process.env.RESEND_API_KEY) {
+          return JSON.stringify({ ok: false, error: 'El envío de email no está configurado en este despliegue' })
+        }
+
+        const { Resend } = await import('resend')
+        const resend = new Resend(process.env.RESEND_API_KEY)
+        const titulo = fac.tipo === 'gasto' ? 'FACTURA RECIBIDA' : 'FACTURA EMITIDA'
+        const html = `
+<div style="font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;padding:32px;max-width:560px">
+  <h1 style="font-size:24px;font-weight:800;margin:0 0 4px">${titulo}</h1>
+  <p style="color:#6b7280;margin:0 0 24px">Nº ${escapeHtml(String(fac.numero))}</p>
+  <table style="width:100%;border-collapse:collapse;font-size:14px">
+    <tr><td style="padding:6px 0;color:#6b7280">${fac.tipo === 'gasto' ? 'Proveedor' : 'Cliente'}</td>
+        <td style="padding:6px 0;text-align:right;font-weight:600">${escapeHtml(String(fac.emisorReceptor))}</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280">Fecha</td>
+        <td style="padding:6px 0;text-align:right">${String(fac.fechaEmision).slice(0, 10)}</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280">Base</td>
+        <td style="padding:6px 0;text-align:right">${euros(fac.baseImponible).toFixed(2)} €</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280">IVA (${fac.iva}%)</td>
+        <td style="padding:6px 0;text-align:right">${euros(Math.round(fac.baseImponible * (fac.iva / 100))).toFixed(2)} €</td></tr>
+    <tr><td style="padding:10px 0;border-top:2px solid #1a1a1a;font-weight:800">TOTAL</td>
+        <td style="padding:10px 0;border-top:2px solid #1a1a1a;text-align:right;font-weight:800">${euros(fac.total).toFixed(2)} €</td></tr>
+  </table>
+  <p style="color:#6b7280;font-size:12px;margin-top:24px">Enviado desde MantiGestor</p>
+</div>`
+
+        const { error } = await resend.emails.send({
+          from: process.env.EMAIL_FROM || 'onboarding@resend.dev',
+          to: [email],
+          subject: `Factura ${fac.numero} — ${fac.emisorReceptor}`,
+          html,
+        })
+        if (error) {
+          return JSON.stringify({ ok: false, error: String((error as { message?: string }).message ?? 'Error enviando el email') })
+        }
+        return JSON.stringify({ ok: true, mensaje: `Factura ${fac.numero} enviada a ${email}` })
       }
 
       default:

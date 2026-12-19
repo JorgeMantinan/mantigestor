@@ -2,18 +2,22 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { getAuthenticatedUser, unauthorized, serverError } from '@/lib/api-helpers'
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
-import { pagaPrimeroPermitido } from '@/lib/ia'
+import { pagaPrimeroPermitido, cadenaIA } from '@/lib/ia'
 import { resumenMetricasIA } from '@/lib/ia-metricas'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { usoMensualIA, inicioDelMes, limiteMensualIA } from '@/lib/ia-presupuesto'
+import { esAdmin, ultimasValoraciones } from '@/lib/admin'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
  * GET /api/ia/estado
  * Estado de la IA para el usuario actual:
  * · puede usar "opencode #1"? (la lista de correos vive en env, solo sale un booleano)
- * · métricas por slot (latencia/fallos, #19)
- * · consumo del mes vs. presupuesto (#20)
- * · valoraciones 👍/👎 recibidas (#18)
+ * · consumo del mes vs. presupuesto (#20) y valoraciones 👍/👎 propias (#18)
+ *
+ * SOLO ADMIN (`ADMIN_CORREOS`) recibe además:
+ * · métricas por slot (latencia/fallos, #19) y la cadena configurada
+ * · las últimas valoraciones de todos los perfiles (qué preguntas fallan)
  */
 export async function GET(req: NextRequest) {
   try {
@@ -25,6 +29,7 @@ export async function GET(req: NextRequest) {
     const user = await getAuthenticatedUser(req)
     if (!user) return unauthorized()
 
+    const admin = esAdmin(user.email)
     let uso: ReturnType<typeof usoMensualIA> | null = null
     let feedback: { util: number; noUtil: number } | null = null
 
@@ -67,14 +72,37 @@ export async function GET(req: NextRequest) {
       // Sin perfil resuelto se devuelve el resto igual (degradación graceful)
     }
 
+    // ── Solo administrador ────────────────────────────────────────────────
+    let metricas: ReturnType<typeof resumenMetricasIA> | undefined
+    let cadena: { slot: string; modelo: string; modeloChat?: string; formato: string; timeoutMs: number }[] | undefined
+    let valoraciones: Awaited<ReturnType<typeof ultimasValoraciones>> | undefined
+
+    if (admin) {
+      metricas = resumenMetricasIA()
+      // Nunca salen claves ni URLs: solo slot, modelo y tiempos
+      cadena = cadenaIA().map(p => ({
+        slot: p.slot,
+        modelo: p.modelo,
+        ...(p.modeloChat ? { modeloChat: p.modeloChat } : {}),
+        formato: p.formato,
+        timeoutMs: p.timeoutMs ?? 0,
+      }))
+      try {
+        valoraciones = await ultimasValoraciones(createAdminClient())
+      } catch {
+        valoraciones = [] // sin SERVICE_ROLE_KEY no se ven las de otros perfiles
+      }
+    }
+
     return NextResponse.json({
       pagaPrimeroDisponible: pagaPrimeroPermitido(user.email),
-      // #19: latencia y fallos por slot de la cadena (solo para el propio usuario)
-      metricas: resumenMetricasIA(),
+      admin,
       // #20: consumo del mes (null si no hay límite configurado)
       uso,
       // #18: valoraciones de sus respuestas
       feedback,
+      // De aquí en adelante, SOLO admin:
+      ...(admin ? { metricas, cadena, valoraciones } : {}),
     })
   } catch (error) {
     return serverError(error)

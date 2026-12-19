@@ -1,0 +1,269 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Activity, ShieldAlert, RefreshCw, ThumbsUp, ThumbsDown, ArrowLeft } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
+import { cn } from '@/lib/utils'
+
+interface UsoIA { usados: number; limite: number; restantes: number | null }
+interface MetricaSlot {
+  slot: string
+  llamadas: number
+  fallos: number
+  msMedio: number
+  ultimoMs: number
+  ultimoOk: boolean
+  ultimo: string
+}
+interface SlotCadena {
+  slot: string
+  modelo: string
+  modeloChat?: string
+  formato: string
+  timeoutMs: number
+}
+interface Valoracion {
+  valor: 'util' | 'no_util'
+  pregunta: string
+  respuesta: string
+  cuando: string
+  perfil: string
+}
+interface EstadoIA {
+  admin?: boolean
+  uso?: UsoIA | null
+  feedback?: { util: number; noUtil: number } | null
+  metricas?: MetricaSlot[]
+  cadena?: SlotCadena[]
+  valoraciones?: Valoracion[]
+}
+
+function fechaCorta(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })
+  } catch {
+    return iso
+  }
+}
+
+export function EstadoIAPageClient() {
+  const { t } = useLanguage()
+  const [estado, setEstado] = useState<EstadoIA | null>(null)
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const cargar = useCallback(async () => {
+    setCargando(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/ia/estado')
+      if (!res.ok) throw new Error('Error cargando el estado')
+      setEstado((await res.json()) as EstadoIA)
+    } catch {
+      setError(t('estadoIA.errorCargar'))
+    } finally {
+      setCargando(false)
+    }
+  }, [t])
+
+  useEffect(() => { void cargar() }, [cargar])
+
+  if (cargando) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-4">
+        <h1 className="text-3xl font-heading font-bold tracking-tight">{t('estadoIA.titulo')}</h1>
+        <p className="text-muted-foreground">{t('estadoIA.cargando')}</p>
+      </div>
+    )
+  }
+
+  // ── Sin admin: ni datos, ni tablas ──────────────────────────────────────
+  if (!estado?.admin) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ShieldAlert className="h-5 w-5 text-destructive" aria-hidden="true" />
+              {t('estadoIA.soloAdmin')}
+            </CardTitle>
+            <CardDescription>{t('estadoIA.soloAdminDetalle')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/ajustes">
+              <Button variant="outline" className="gap-2">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                {t('estadoIA.volver')}
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const metricas = estado.metricas ?? []
+  const cadena = estado.cadena ?? []
+  const valoraciones = estado.valoraciones ?? []
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
+            <Activity className="h-7 w-7 text-primary" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-heading font-bold tracking-tight">{t('estadoIA.titulo')}</h1>
+            <p className="text-muted-foreground">{t('estadoIA.subtitulo')}</p>
+          </div>
+        </div>
+        <Button variant="outline" onClick={() => void cargar()} disabled={cargando} className="gap-2">
+          <RefreshCw className={cn('h-4 w-4', cargando && 'animate-spin')} aria-hidden="true" />
+          {t('estadoIA.refrescar')}
+        </Button>
+      </div>
+
+      {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {/* ── Uso y valoraciones del propio usuario ── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('estadoIA.usoMes')}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-6 text-sm">
+          <div>
+            <p className="text-2xl font-bold">
+              {estado.uso ? `${estado.uso.usados}${estado.uso.limite > 0 ? ` / ${estado.uso.limite}` : ''}` : '—'}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {estado.uso && estado.uso.limite === 0 ? t('estadoIA.sinLimite') : t('estadoIA.preguntasMes')}
+            </p>
+          </div>
+          <div>
+            <p className="text-2xl font-bold text-green-600 dark:text-green-400">{estado.feedback?.util ?? 0}</p>
+            <p className="text-xs text-muted-foreground">{t('estadoIA.util')}</p>
+          </div>
+          <div>
+            <p className="text-2xl font-bold text-red-600 dark:text-red-400">{estado.feedback?.noUtil ?? 0}</p>
+            <p className="text-xs text-muted-foreground">{t('estadoIA.noUtil')}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ── Cadena configurada ── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('estadoIA.cadena')}</CardTitle>
+          <CardDescription>{t('estadoIA.cadenaDetalle')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {cadena.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('estadoIA.sinCadena')}</p>
+          ) : (
+            <div className="space-y-2">
+              {cadena.map(s => (
+                <div key={s.slot} className="flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm">
+                  <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold uppercase">{s.slot}</span>
+                  <span className="font-mono text-xs">{s.modelo}</span>
+                  {s.modeloChat && (
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px]">
+                      {t('estadoIA.modeloChat')}: <span className="font-mono">{s.modeloChat}</span>
+                    </span>
+                  )}
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {s.formato} · {s.timeoutMs} ms
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ── Métricas por slot ── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('estadoIA.metricas')}</CardTitle>
+          <CardDescription>{t('estadoIA.metricasDetalle')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {metricas.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('estadoIA.sinMetricas')}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                    <th className="py-2 pr-3">{t('estadoIA.slot')}</th>
+                    <th className="py-2 pr-3 text-right">{t('estadoIA.llamadas')}</th>
+                    <th className="py-2 pr-3 text-right">{t('estadoIA.fallos')}</th>
+                    <th className="py-2 pr-3 text-right">{t('estadoIA.msMedio')}</th>
+                    <th className="py-2 pr-3 text-right">{t('estadoIA.ultimo')}</th>
+                    <th className="py-2 text-right">{t('estadoIA.estado')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {metricas.map(m => (
+                    <tr key={m.slot} className="border-b last:border-0">
+                      <td className="py-2 pr-3 font-medium">{m.slot}</td>
+                      <td className="py-2 pr-3 text-right">{m.llamadas}</td>
+                      <td className={cn('py-2 pr-3 text-right', m.fallos > 0 && 'text-red-600 dark:text-red-400')}>
+                        {m.fallos}
+                      </td>
+                      <td className="py-2 pr-3 text-right">{m.msMedio} ms</td>
+                      <td className="py-2 pr-3 text-right text-xs text-muted-foreground">{fechaCorta(m.ultimo)}</td>
+                      <td className="py-2 text-right">
+                        <span className={cn(
+                          'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                          m.ultimoOk ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300'
+                            : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+                        )}>
+                          {m.ultimoOk ? t('estadoIA.ok') : t('estadoIA.fallo')}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">{t('estadoIA.notaInstancia')}</p>
+        </CardContent>
+      </Card>
+
+      {/* ── Últimas valoraciones (todos los perfiles) ── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('estadoIA.valoracionesRecientes')}</CardTitle>
+          <CardDescription>{t('estadoIA.valoracionesDetalle')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {valoraciones.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('estadoIA.sinValoraciones')}</p>
+          ) : (
+            <ul className="space-y-3">
+              {valoraciones.map((v, i) => (
+                <li key={`${v.cuando}-${i}`} className="rounded-lg border p-3 text-sm">
+                  <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
+                    {v.valor === 'util'
+                      ? <ThumbsUp className="h-3.5 w-3.5 text-green-600" aria-hidden="true" />
+                      : <ThumbsDown className="h-3.5 w-3.5 text-red-600" aria-hidden="true" />}
+                    <span>{fechaCorta(v.cuando)}</span>
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">{v.perfil}</span>
+                    <span className="ml-auto uppercase">{v.valor === 'util' ? t('estadoIA.util') : t('estadoIA.noUtil')}</span>
+                  </div>
+                  <p className="font-medium">{v.pregunta || '—'}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{v.respuesta}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
