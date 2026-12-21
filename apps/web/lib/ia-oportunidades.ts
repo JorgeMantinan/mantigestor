@@ -8,6 +8,7 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { detectarDuplicados } from '@mantigestor/utils'
 
 export interface DatosOportunidades {
   /** movimientos del extracto todavía sin vincular a una factura */
@@ -16,6 +17,8 @@ export interface DatosOportunidades {
   vencidas: { cantidad: number; totalEuros: number }
   /** facturas pendientes que vencen en los próximos7 días (EUROS) */
   porVencer: { cantidad: number; totalEuros: number }
+  /** pares de facturas con pinta de estar duplicadas (#v) */
+  duplicados: number
 }
 
 /**
@@ -41,6 +44,11 @@ export function redactarOportunidades(datos: DatosOportunidades): string {
       `- Tienes ${datos.porVencer.cantidad} facturas que VENCEN ESTA SEMANA por ${datos.porVencer.totalEuros} €.`
     )
   }
+  if (datos.duplicados > 0) {
+    lineas.push(
+      `- Detectas ${datos.duplicados} posible(s) FACTURA(S) DUPLICADA(S) (misma contraparte e importe). Revisa con consultar_duplicados y ofrece ayudar a eliminar la repetida (indica que borrar una factura es una acción que el usuario debe confirmar).`
+    )
+  }
 
   return lineas.join('\n')
 }
@@ -57,13 +65,14 @@ export async function detectarOportunidades(
     movimientosSinConciliar: 0,
     vencidas: { cantidad: 0, totalEuros: 0 },
     porVencer: { cantidad: 0, totalEuros: 0 },
+    duplicados: 0,
   }
 
   try {
     const hoy = new Date().toISOString().slice(0, 10)
     const enUnaSemana = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
-    const [sinConciliar, vencidas, porVencer] = await Promise.all([
+    const [sinConciliar, vencidas, porVencer, facturas] = await Promise.all([
       supabase.from('movimientos_banco')
         .select('id', { count: 'exact', head: true })
         .eq('perfilId', perfilId)
@@ -83,6 +92,13 @@ export async function detectarOportunidades(
         .gte('fechaVencimiento', hoy)
         .lte('fechaVencimiento', enUnaSemana)
         .limit(500),
+      // Duplicados (#v): misma contraparte + mismo importe + fecha cercana
+      supabase.from('facturas')
+        .select('id, numero, emisorReceptor, total, fechaEmision')
+        .eq('perfilId', perfilId)
+        .gte('fechaEmision', `${new Date().getFullYear() - 1}-01-01`)
+        .order('fechaEmision', { ascending: false })
+        .limit(500),
     ])
 
     const totalDe = (r: { data: { total: number }[] | null }) =>
@@ -92,6 +108,15 @@ export async function detectarOportunidades(
       movimientosSinConciliar: sinConciliar.count ?? 0,
       vencidas: { cantidad: vencidas.count ?? 0, totalEuros: totalDe(vencidas) },
       porVencer: { cantidad: porVencer.count ?? 0, totalEuros: totalDe(porVencer) },
+      duplicados: detectarDuplicados(
+        (facturas.data ?? []).map(f => ({
+          id: String(f.id),
+          numero: String(f.numero),
+          emisorReceptor: String(f.emisorReceptor),
+          total: Number(f.total),
+          fechaEmision: String(f.fechaEmision),
+        }))
+      ).length,
     }
   } catch {
     return vacio

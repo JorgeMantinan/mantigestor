@@ -608,6 +608,9 @@ export const eu = {
     configExportada: 'Ezarpenak deskargatu dira',
     configImportada: 'Ezarpenak inportatu dira ({n} eremu eta {p} aukera)',
     errorConfig: 'Ezin izan dira ezarpenak kargatu (JSON baliozkoa?).',
+    accionesTitulo: 'Laguntzailearen ekintzak',
+    accionesDescripcion: 'Zer sortu edo aldatu duen laguntzaileak zure baieztapenarekin, eta desegiteko aukera',
+    verAcciones: 'Ikusi ekintzak',
     informacionPersonal: 'Información personal',
     actualizaDatos: 'Actualiza tus datos fiscales y de contacto',
     cargandoPerfil: 'Cargando perfil...',
@@ -1256,6 +1259,20 @@ export const eu = {
     reclasificando: 'Berrklasifikatzen...',
     reclasificado: '{n} mugimendu transferentzia gisa markatu dira eta {m} zuzendu.',
     nota: 'Lehenago inportatutako mugimenduak «Berrklasifikatu gordetako mugimenduak»rekin doitzen dira; berriak inportatzean sailkatzen dira automatikoki.',
+  },
+
+  // Laguntzaileak exekutatutako ekintzak (#x)
+  acciones: {
+    titulo: 'Laguntzailearen ekintzak',
+    detalle: 'Zure baieztapenaren ondoren exekutatutako ekintza bakoitza. Alderanzkorra desegiteko aukera.',
+    cargando: 'Ekintzak kargatzen...',
+    errorCargar: 'Ezin izan dira ekintzak kargatu.',
+    vacio: 'Oraindik ez duzu laguntzailearen ekintza baieztatu.',
+    ejecutada: 'Exekutatuta',
+    deshecha: 'Deseginda',
+    deshacer: 'Desegin',
+    confirma: 'Ziur?',
+    errorDeshacer: 'Ezin izan da ekintza desegin.',
   },
 
   // IAren egoera (administratzaileentzat soilik)
@@ -1929,6 +1946,7 @@ export const eu = {
     gastos: 'Despeses',
     transferencias: 'Transferentziak',
     entreCuentas: 'zure kontuen artean (ez dira zenbatzen)',
+    duplicadosNota: '{n} mugimenduak datu-basean zeuden jada: alde batera utzi dira bikoizteko.',
     guardar: 'Gorde datu-basean',
     guardando: 'Gordetzen...',
     csvGenerico: 'CSV Genérico',

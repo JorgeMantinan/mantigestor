@@ -15,7 +15,7 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { generarSiguienteNumeroFactura } from '@mantigestor/utils'
+import { generarSiguienteNumeroFactura, detectarDuplicados } from '@mantigestor/utils'
 import { escapeHtml } from '@/lib/escape-html'
 import { regenerarModelosPeriodo } from '@/lib/fiscal/modelos-generados'
 import type { Trimestre } from '@/lib/fiscal/generador-modelos'
@@ -264,6 +264,15 @@ export const HERRAMIENTAS: HerramientaDef[] = [
         notas: { type: 'string' },
       },
       required: ['tipo', 'emisorReceptor', 'baseImponible', 'iva', 'diaGeneracion'],
+    },
+  },
+  {
+    nombre: 'consultar_duplicados',
+    descripcion: 'Lista facturas que parecen DUPLICADAS (misma contraparte, mismo importe y fechas cercanas) para que el usuario decida cuál borrar. Solo lectura.',
+    escritura: false,
+    parametros: {
+      type: 'object',
+      properties: {},
     },
   },
   {
@@ -909,14 +918,16 @@ export async function ejecutarHerramienta(
 
       case 'crear_recordatorio': {
         const contenido = `${args.fecha} · ${args.titulo}${args.detalle ? ` — ${args.detalle}` : ''}`
+        const id = crypto.randomUUID()
         const { error } = await supabase.from('notificaciones').insert({
-          id: crypto.randomUUID(),
+          id,
           perfilId,
           tipo: 'recordatorio',
           contenido,
         })
         if (error) return JSON.stringify({ ok: false, error: error.message })
-        return JSON.stringify({ ok: true, mensaje: `Recordatorio creado: ${contenido}` })
+        // `id` permite deshacer (borrar la notificación)
+        return JSON.stringify({ ok: true, id, mensaje: `Recordatorio creado: ${contenido}` })
       }
 
       case 'marcar_factura_pagada': {
@@ -946,6 +957,8 @@ export async function ejecutarHerramienta(
           ok: true,
           mensaje: `Factura ${factura.numero} (${factura.emisorReceptor}) marcada como pagada`,
           factura: { id: factura.id, numero: factura.numero, clienteProveedor: factura.emisorReceptor, total: euros(factura.total), estado: 'pagada' },
+          // para deshacer: devolver al estado anterior
+          estadoAnterior: factura.estado,
         })
       }
 
@@ -1019,7 +1032,7 @@ export async function ejecutarHerramienta(
         const facId = String(args.facturaId)
         const { data: mov } = await supabase
           .from('movimientos_banco')
-          .select('id, conciliado')
+          .select('id, conciliado, facturaId')
           .eq('id', movId)
           .eq('perfilId', perfilId)
           .maybeSingle()
@@ -1044,6 +1057,8 @@ export async function ejecutarHerramienta(
           mensaje: `Movimiento vinculado a la factura ${fac.numero} (${fac.emisorReceptor}): ya no se cuenta dos veces en el dashboard`,
           movimientoId: mov.id,
           facturaId: fac.id,
+          // para deshacer: devolver el movimiento a como estaba
+          anterior: { conciliado: mov.conciliado, facturaId: mov.facturaId ?? null },
         })
       }
 
@@ -1154,6 +1169,40 @@ export async function ejecutarHerramienta(
         })
       }
 
+      case 'consultar_duplicados': {
+        const { data, error } = await supabase
+          .from('facturas')
+          .select('id, numero, emisorReceptor, total, fechaEmision, estado')
+          .eq('perfilId', perfilId)
+          .gte('fechaEmision', `${new Date().getFullYear() - 1}-01-01`)
+          .order('fechaEmision', { ascending: false })
+          .limit(500)
+        if (error) return JSON.stringify({ ok: false, error: error.message })
+
+        const pares = detectarDuplicados(
+          (data ?? []).map(f => ({
+            id: String(f.id),
+            numero: String(f.numero),
+            emisorReceptor: String(f.emisorReceptor),
+            total: Number(f.total),
+            fechaEmision: String(f.fechaEmision),
+          }))
+        )
+
+        return JSON.stringify({
+          ok: true,
+          total: pares.length,
+          nota: pares.length > 0
+            ? 'Son candidatas a duplicado: ofrece ayudar a eliminar la repetida (borrar es una acción que el usuario debe confirmar)'
+            : 'No he encontrado facturas duplicadas',
+          duplicados: pares.map(p => ({
+            factura1: { id: p.factura1.id, numero: p.factura1.numero, fecha: String(p.factura1.fechaEmision).slice(0, 10), total: euros(p.factura1.total) },
+            factura2: { id: p.factura2.id, numero: p.factura2.numero, fecha: String(p.factura2.fechaEmision).slice(0, 10), total: euros(p.factura2.total) },
+            razon: p.razon,
+          })),
+        })
+      }
+
       case 'gestionar_preferencia': {
         const accion = String(args.accion)
         const pref = String(args.texto).trim().slice(0, 200)
@@ -1169,6 +1218,8 @@ export async function ejecutarHerramienta(
           const json: unknown = JSON.parse(String(data?.chatPreferencias ?? '[]'))
           if (Array.isArray(json)) lista = json.filter((x): x is string => typeof x === 'string')
         } catch { /* sin preferencias previas */ }
+
+        const antes = [...lista] // para poder deshacer
 
         if (accion === 'guardar') {
           if (lista.length >= 10) {
@@ -1195,6 +1246,8 @@ export async function ejecutarHerramienta(
             ? `Preferencia guardada: «${pref}» (van${lista.length} en total)`
             : `Preferencia borrada; quedan${lista.length}`,
           preferencias: lista,
+          // para deshacer: la lista anterior
+          antes,
         })
       }
 

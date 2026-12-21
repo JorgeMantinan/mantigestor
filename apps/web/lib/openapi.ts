@@ -484,6 +484,26 @@ export const swaggerSpec = {
         responses: { 200: { description: '{ ok, camposActualizados, preferencias }' }, 400: { $ref: '#/components/responses/Invalido' }, 401: { $ref: '#/components/responses/SinSesion' }, 403: { description: 'Perfil en modo solo lectura' } },
       },
     },
+    '/api/ia/acciones': {
+      get: {
+        tags: ['IA'], summary: 'Acciones ejecutadas por el asistente (auditoría)',
+        description: 'Últimas50 acciones confirmadas por el usuario, con descripción legible y si son reversibles. Rate limit:20/min.',
+        parameters: [
+          { name: 'idioma', in: 'query', schema: { type: 'string', maxLength: 10 }, description: 'Idioma de la descripción (por defecto es)' },
+          { $ref: '#/components/parameters/perfilActivo' },
+        ],
+        responses: { 200: { description: '{ data[] }' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+    },
+    '/api/ia/acciones/deshacer': {
+      post: {
+        tags: ['IA'], summary: 'Deshacer una acción del asistente',
+        description: 'Ejecuta la inversa de la acción (borrar factura, devolver estado, quitar conciliación…) y la marca como deshecha. Rate limit:10/min.',
+        parameters: [{ $ref: '#/components/parameters/perfilActivo' }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['accionId'], properties: { accionId: { type: 'string' } } } } } },
+        responses: { 200: { description: '{ ok, mensaje }' }, 400: { description: 'Acción no deshacible, ya deshecha o inválida' }, 401: { $ref: '#/components/responses/SinSesion' }, 404: { description: 'Acción no encontrada' }, 403: { description: 'Perfil en modo solo lectura' } },
+      },
+    },
     '/api/fiscal/datos': {
       get: {
         tags: ['Fiscal'],
@@ -966,6 +986,7 @@ export const swaggerSpec = {
     '/api/cron/resumen-semanal': { get: { tags: ['Crons'], summary: 'Resumen semanal por email (lunes06:30)', description: 'Facturas de los últimos7 días, próximos vencimientos y plazos fiscales. Respeta preferencias de notificación, omite emails de prueba y no envía perfiles sin nada que contar.', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Enviados / omitidos' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/iva-umbral': { get: { tags: ['Crons'], summary: 'Aviso de umbral de IVA (07:45)', description: 'Calcula el IVA neto del trimestre de cada perfil y avisa (notificación in-app + email opcional) una sola vez por trimestre cuando supera IVA_AVISO_EUR (por defecto500 €).', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Avisos / emails enviados' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/ia-aprendizaje': { get: { tags: ['Crons'], summary: 'El asistente analiza sus 👍/👎 (lunes05:30)', description: 'Analiza las valoraciones de los últimos30 días (mínimo3) y guarda un informe de mejora en ia_aprendizajes; el chat lo inyecta en su prompt. Conserva las últimas10.', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Informe guardado o motivo por el que no procede' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
+    '/api/cron/resumen-diario': { get: { tags: ['Crons'], summary: 'Resumen diario por email (07:15)', description: 'A los correos de RESUMEN_DIARIO_CORREOS (lista blanca, vacío = desactivado): facturas de hoy, vencimientos de hoy y plazos de hoy/mañana. No envía nada si no hay novedades.', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Enviados / sin novedades' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/backup-semanal': { get: { tags: ['Crons'], summary: 'Backup semanal con email (dom02:00)', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Backups + emails' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/generar-facturas-recurrentes': { get: { tags: ['Crons'], summary: 'Generar facturas de las plantillas recurrentes', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Facturas generadas' }, 401: { description: 'CRON_SECRET incorrecto' } } } },
     '/api/cron/generar-modelos-trimestrales': { get: { tags: ['Crons'], summary: 'Regenerar modelos del trimestre cerrado', parameters: [{ $ref: '#/components/parameters/cronSecret' }], security: [], responses: { 200: { description: 'Modelos regenerados' }, 401: { description: 'CRON_SECRET incorrecto' } } } },

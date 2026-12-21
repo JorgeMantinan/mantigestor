@@ -610,6 +610,9 @@ export const en: DeepTraducciones = {
     configExportada: 'Settings downloaded',
     configImportada: 'Settings imported ({n} fields and {p} preferences)',
     errorConfig: 'Settings could not be loaded (valid JSON?).',
+    accionesTitulo: 'Assistant actions',
+    accionesDescripcion: 'What the assistant created or changed with your confirmation, and the option to undo it',
+    verAcciones: 'View actions',
     informacionPersonal: 'Personal information',
     actualizaDatos: 'Update your tax and contact details',
     cargandoPerfil: 'Loading profile...',
@@ -1258,6 +1261,20 @@ export const en: DeepTraducciones = {
     reclasificando: 'Reclassifying...',
     reclasificado: '{n} movements marked as transfers and {m} corrected.',
     nota: 'Already imported movements are fixed with "Reclassify saved movements"; new ones are classified automatically when imported.',
+  },
+
+  // Assistant actions (#x)
+  acciones: {
+    titulo: 'Assistant actions',
+    detalle: 'Each action executed after your confirmation. Reversible ones can be undone.',
+    cargando: 'Loading actions...',
+    errorCargar: 'Actions could not be loaded.',
+    vacio: 'You have not confirmed any assistant action yet.',
+    ejecutada: 'Executed',
+    deshecha: 'Undone',
+    deshacer: 'Undo',
+    confirma: 'Sure?',
+    errorDeshacer: 'The action could not be undone.',
   },
 
   // AI status (administrators only)
@@ -1931,6 +1948,7 @@ export const en: DeepTraducciones = {
     gastos: 'Expenses',
     transferencias: 'Transfers',
     entreCuentas: 'between your own accounts (not counted)',
+    duplicadosNota: '{n} movements already exist in your database: skipped to avoid duplicates.',
     guardar: 'Save to database',
     guardando: 'Saving...',
     csvGenerico: 'Generic CSV',

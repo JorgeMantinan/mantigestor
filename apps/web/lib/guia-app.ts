@@ -46,6 +46,7 @@ export const SECCIONES_APP: SeccionApp[] = [
   { ruta: '/ajustes', titulo: 'Ajustes', que: 'Perfil, idioma y preferencias' },
   { ruta: '/ajustes/notificaciones', titulo: 'Notificaciones', que: 'Canales y avisos' },
   { ruta: '/ajustes/cuentas', titulo: 'Cuentas bancarias propias', que: 'Tus IBAN para que las transferencias entre tus cuentas no cuenten como ingreso ni gasto; incluye reclasificar movimientos ya importados' },
+  { ruta: '/ajustes/acciones', titulo: 'Acciones del asistente', que: 'Historial de lo que el asistente creó o cambió con tu confirmación (facturas, recordatorios, conciliaciones…) y botón para deshacerlo' },
   { ruta: '/ajustes/personas', titulo: 'Personas', que: 'Gestionar otras personas (cónyuge, madre…) y sus roles' },
   { ruta: '/gestoria/backup', titulo: 'Backup', que: 'Descargar copia de seguridad de tus datos' },
   { ruta: '/gestoria/audit-log', titulo: 'Registro de actividad', que: 'Historial de cambios' },

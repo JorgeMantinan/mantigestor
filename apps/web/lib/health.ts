@@ -30,6 +30,7 @@ export const CRONS_ESPERADOS: string[] = [
   '/api/cron/recordatorios-cobro',
   '/api/cron/recordatorios-facturas',
   '/api/cron/recordatorios-plazos',
+  '/api/cron/resumen-diario',
   '/api/cron/resumen-semanal',
 ]
 

@@ -608,6 +608,9 @@ export const es = {
     configExportada: 'Configuración descargada',
     configImportada: 'Configuración importada ({n} campos y {p} preferencias)',
     errorConfig: 'No se ha podido cargar la configuración (¿JSON válido?).',
+    accionesTitulo: 'Acciones del asistente',
+    accionesDescripcion: 'Qué ha creado o cambiado el asistente con tu confirmación, y opción de deshacerlo',
+    verAcciones: 'Ver acciones',
     informacionPersonal: 'Información personal',
     actualizaDatos: 'Actualiza tus datos fiscales y de contacto',
     cargandoPerfil: 'Cargando perfil...',
@@ -1256,6 +1259,20 @@ export const es = {
     reclasificando: 'Reclasificando...',
     reclasificado: '{n} movimientos marcados como transferencias y {m} corregidos.',
     nota: 'Los movimientos ya importados se ajustan con «Reclasificar movimientos guardados»; los nuevos se clasifican solos al importarlos.',
+  },
+
+  // Acciones ejecutadas por el asistente (#x)
+  acciones: {
+    titulo: 'Acciones del asistente',
+    detalle: 'Cada acción que ejecutó tras tu confirmación. Las reversibles se pueden deshacer.',
+    cargando: 'Cargando acciones...',
+    errorCargar: 'No se han podido cargar las acciones.',
+    vacio: 'Todavía no has confirmado ninguna acción del asistente.',
+    ejecutada: 'Ejecutada',
+    deshecha: 'Deshecha',
+    deshacer: 'Deshacer',
+    confirma: '¿Seguro?',
+    errorDeshacer: 'No se ha podido deshacer la acción.',
   },
 
   // Estado de la IA (solo administradores)
@@ -1929,6 +1946,7 @@ export const es = {
     gastos: 'Gastos',
     transferencias: 'Transferencias',
     entreCuentas: 'entre tus cuentas (no suman)',
+    duplicadosNota: '{n} movimientos ya existían en tu base de datos: se omiten para no duplicarlos.',
     guardar: 'Guardar en base de datos',
     guardando: 'Guardando...',
     csvGenerico: 'CSV Genérico',

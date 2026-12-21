@@ -26,6 +26,8 @@ interface Movimiento {
   tipo: 'ingreso' | 'gasto' | 'transferencia'
   saldo: number
   referencia: string | null
+  /** Ya existe en la BD: no se vuelve a importar (#v) */
+  duplicado?: boolean
 }
 
 interface ResultadoImportacion {
@@ -35,6 +37,8 @@ interface ResultadoImportacion {
   gastos: number
   /** Movimientos detectados como transferencias entre cuentas propias */
   transferencias?: number
+  /** Movimientos que ya existen en la BD (se omiten al guardar) */
+  duplicados?: number
   /** Cuentas propias declaradas en Ajustes → Cuentas bancarias */
   cuentasPropias?: number
 }
@@ -109,7 +113,10 @@ export function ImportarExtractoPageClient() {
     if (!resultado?.movimientos) return
     setSaving(true)
     try {
-      const movimientos = resultado.movimientos.map(m => ({
+      // #v: lo que ya está en la BD no se vuelve a importar (evita duplicados)
+      const movimientos = resultado.movimientos
+        .filter(m => !m.duplicado)
+        .map(m => ({
         fecha: m.fecha,
         concepto: m.concepto,
         importe: m.importe / 100,
@@ -251,6 +258,12 @@ export function ImportarExtractoPageClient() {
                 {(resultado.transferencias ?? 0) > 0 && (
                   <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
                     {t('importarExtracto.entreCuentas')}
+                  </p>
+                )}
+
+                {(resultado.duplicados ?? 0) > 0 && (
+                  <p className="rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    {t('importarExtracto.duplicadosNota').replace('{n}', String(resultado.duplicados))}
                   </p>
                 )}
 

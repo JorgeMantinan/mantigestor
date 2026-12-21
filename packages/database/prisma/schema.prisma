@@ -987,6 +987,21 @@ model ChatHistorial {
   @@map("chat_historial")
 }
 
+// Acciones que el asistente ejecutó tras confirmación del usuario (#x):
+// auditoría + posibilidad de deshacer. Solo el propio perfil (o su gestor).
+model IaAccion {
+  id          String   @id @default(cuid())
+  perfilId    String
+  herramienta String
+  argumentos  String // JSON
+  resultado   String   // JSON (incluye los datos necesarios para deshacer)
+  deshacidaEn DateTime? // cuando el usuario la revirtió (la auditoría se conserva)
+  creadoEn    DateTime @default(now())
+
+  @@index([perfilId, creadoEn])
+  @@map("ia_acciones")
+}
+
 // Latido de los crons (#s): qué cron se ha ejecutado y cuándo → el panel de
 // salud ve de un vistazo si alguno lleva muerto (o jamás ha corrido).
 // Lo marca `verificarCron` al validar la petición, sin tocar cada cron.

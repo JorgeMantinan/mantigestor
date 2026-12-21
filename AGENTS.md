@@ -83,7 +83,7 @@
 
 ### API Routes
 - `try/catch` alrededor de TODO el handler, nunca exceptions sin capturar
-- Rate limiting en50/66 rutas (30/min default, 10/min AI chat y exportar config, 2/min probar cadena, 5/min importar config, Stripe y borrar chat e historial, 20/min feedback IA y vencimientos, 3/min demo); sin rate limit: 13 crons (`CRON_SECRET`), `stripe/webhook` (firma) y las2 rutas `facturas/[id]`
+- Rate limiting en52/69 rutas (30/min default, 10/min AI chat y exportar config, 2/min probar cadena, 5/min importar config y deshacer acción, Stripe y borrar chat e historial, 20/min feedback IA, acciones y vencimientos, 3/min demo); sin rate limit: 14 crons (`CRON_SECRET`), `stripe/webhook` (firma) y las2 rutas `facturas/[id]`
 - Auth check (`getAuthenticatedUser`) antes de procesar cualquier dato
 - **NUNCA** confiar en `perfilId` del body — usar `user.id` de la sesión
 - Validar input con Zod antes de tocar la BD
@@ -128,11 +128,11 @@
 ## Testing
 - Tests unitarios: `packages/utils/src/**/__tests__/`
 - Tests utils (fiscal): `packages/utils/src/fiscal/__tests__/`
-- Comando: `pnpm --filter=utils test` (383 tests)
+- Comando: `pnpm --filter=utils test` (408 tests)
 - Tests web: `apps/web/__tests__/` — multi-persona (19), generador-modelos (12), cron-auth (7), middleware (6), rate-limit-ip (4), ocr (5), chunk-error (4)
-- Comando: `pnpm --filter=web test` (56 tests,1 skip E2E condicional)
+- Comando: `pnpm --filter=web test` (212 tests,1 skip E2E condicional)
 - Coverage web (sin thresholds): `pnpm --filter=web exec vitest run --coverage` (incluye `lib/**`, `app/api/**/route.ts`, `middleware.ts`)
-- Tests E2E: `apps/web/e2e/` (15 specs Playwright: auth, navigation, public-pages, conversiones, visual, **asistente-ia**). Ejecutar con `npx playwright test --config e2e/playwright.config.ts` (desde `apps/web`; sin `--config` no encuentra el proyecto). Los specs de UI del asistente necesitan `E2E_EMAIL`/`E2E_PASSWORD` (si faltan, se omiten); los de contrato de API corren siempre
+- Tests E2E: `apps/web/e2e/` (16 specs Playwright: auth, navigation, public-pages, conversiones, visual, **asistente-ia**, **configuracion**). Ejecutar con `npx playwright test --config e2e/playwright.config.ts` (desde `apps/web`; sin `--config` no encuentra el proyecto). Los specs de UI necesitan `E2E_EMAIL`/`E2E_PASSWORD` (si faltan, se omiten); los de contrato de API corren siempre
 - Coverage configurado en vitest.config.ts raíz (packages/utils + types, thresholds80/80/75)
 - Lint con TODOS los dirs: `pnpm --filter=web lint` (app, components, lib, hooks, contexts, __tests__, e2e, middleware.ts)
 
@@ -143,7 +143,7 @@
 - **`IA_LOCAL_*` solo en `.env.local`** (Vercel no puede alcanzar `localhost`); nunca se ponen en Vercel. **Ollama está instalado en local** con `qwen2.5vl:7b` (visión, sin licencia de Meta/UE): **sin arranque automático** (atajo retirado de la carpeta Inicio) y en el Escritorio hay `IA local ON.cmd` / `IA local OFF.cmd` para encenderlo/apagarlo a mano — apagado, el slot salta en ~120 ms. Timeout propio del slot: `IA_LOCAL_TIMEOUT_MS=120000` (la primera llamada tarda ~30 s en cargar el modelo).
 - Consumen la cadena: `/api/ai/chat`, `/api/facturas/parsear-voz`, `/api/fiscal/clasificar-documento` (PDF → **texto** con `pdf-parse`, así vale cualquier proveedor) y el fallback de `/api/ocr-image`. Las4 con gate PRO.
 - **Vars opcionales del chat**: `IA_<SLOT>_MODELO_CHAT` (modelo propio SOLO para el asistente; si falta, el de siempre), `IA_LIMITE_MES` (presupuesto mensual de preguntas por perfil; vacío/0 = sin límite → al agotarse,429 con `limiteAlcanzado`), `CHAT_HISTORIAL_DIAS` (retención,90 por defecto), `IVA_AVISO_EUR` (umbral del aviso de IVA,500 por defecto), `EMAILS_DE_PRUEBA` (lista blanca de emails que reciben aunque su dominio sea de prueba).
-- **Herramientas del asistente** (`lib/ia-herramientas.ts`):8 de LECTURA (`consultar_facturas`, `consultar_nominas`, `consultar_movimientos_banco`, `consultar_cuenta`, `consultar_resumen_mes` — "¿qué hice este mes?": facturas, nóminas, movimientos y documentos de un mes—, `consultar_documentos`, `leer_documento` — lee el TEXTO de un PDF subido, con las mismas barreras de URL/carpeta que `clasificar-documento`—, `exportar_facturas` — prepara un CSV cuyas filas NO van al modelo sino al **botón de descarga** de la respuesta—, siempre filtradas por `perfilId`) +8 de ESCRITURA con confirmación (`crear_recordatorio`, `marcar_factura_pagada`, `crear_factura`, `conciliar_movimiento`, `enviar_factura_email`, `generar_modelo`, `crear_pago_recurrente`, `gestionar_preferencia`). **Ninguna escritura se ejecuta sola**: la ruta responde `requiereConfirmacion`+`accion` y solo se ejecuta si el cliente reenvía `confirmarAccion` (que el servidor revalida con `validarArgumentos` + `esEscritura`).
+- **Herramientas del asistente** (`lib/ia-herramientas.ts`):9 de LECTURA (`consultar_facturas`, `consultar_nominas`, `consultar_movimientos_banco`, `consultar_cuenta`, `consultar_resumen_mes` — "¿qué hice este mes?"—, `consultar_documentos`, `leer_documento`, `consultar_duplicados`, `exportar_facturas` — cuyas filas NO van al modelo sino al **botón de descarga**—, siempre filtradas por `perfilId`) +8 de ESCRITURA con confirmación (`crear_recordatorio`, `marcar_factura_pagada`, `crear_factura`, `conciliar_movimiento`, `enviar_factura_email`, `generar_modelo`, `crear_pago_recurrente`, `gestionar_preferencia`). **Ninguna escritura se ejecuta sola**: la ruta responde `requiereConfirmacion`+`accion` y solo se ejecuta si el cliente reenvía `confirmarAccion` (que el servidor revalida con `validarArgumentos` + `esEscritura`).
 - **Preferencias del asistente** (#t): `perfiles.chatPreferencias` (JSON de strings, máx10) se inyecta en el prompt (`extras.preferencias`) y se gestiona con la herramienta `gestionar_preferencia` (guardar/borrar, con confirmación).
 - **Salud de la app** (#s): `lib/cron-heartbeat.ts` — `verificarCron` marca en `cron_heartbeats` cada cron que arranca (sin tocar los13 crons, best-effort y en silencio) → `lib/health.ts` (`saludApp()` + `CRONS_ESPERADOS`) devuelve latidos, crons **sin ejecutar jamás**, frescura de la IA y volumen; el panel lo pinta con semáforo (verde ≤36 h, ámbar ≤7 d, rojo >7 d). `__tests__/health.test.ts` comprueba que `CRONS_ESPERADOS` coincide con `apps/web/vercel.json`.
 - **Exportar/importar configuración** (#u): `GET|POST /api/ajustes/configuracion` + card en Ajustes (Descargar/Importar JSON). Los esquemas viven en `lib/configuracion.ts`: **lista blanca `COLUMNAS_PERMITIDAS`** (perfil fiscal, moneda, idioma, notas de pie, empresas, cuentas, preferencias) → jamás id, userId, email, logo ni suscripción; las preferencias de aviso se reemplazan. Testeado en `__tests__/configuracion.test.ts`.
@@ -153,6 +153,8 @@
 - **Test de latencia de la cadena**: `POST /api/ia/probar` (SOLO admin,2/min) dispara1-5 llamadas reales de10 tokens y devuelve tiempos por intento + resumen (media/mín/máx); el botón **"Probar cadena"** del panel los pinta. Sirve para decidir si cambiar `IA_CADENA` con datos.
 - **Tema del chat**: la cabecera del widget tiene botón claro/oscuro (alterna el tema global con `next-themes`); el chat ya seguía el tema gracias a las variables CSS.
 - **Aviso proactivo de vencimientos en el chat**: al abrir el widget consulta `GET /api/facturas/vencimientos` (las5 próximas pendientes) y pinta una tarjeta con las3 más próximas + total, con enlace a `/gestoria/facturas` y botón de cerrar.
+- **Duplicados** (#v): el preview de `/api/facturas/importar-extracto` marca como `duplicado` lo que ya existe en la BD (mismo día + importe + concepto) → la UI avisa y **se omite al guardar**; además el asistente los detecta en sus "situaciones abiertas" y tiene `consultar_duplicados`.
+- **Acciones del asistente con deshacer** (#x): cada confirmación graba en `ia_acciones` (RLS own-or-gestor, sin UPDATE) → `GET /api/ia/acciones` (descripción legible vía `descripcionAccion`) y `POST /api/ia/acciones/deshacer` ejecuta la inversa (`lib/ia-deshacer.ts`: borrar factura/recordatorio/pago recurrente, devolver estado, desconciliar, restaurar preferencias, borrar modelos) y marca `deshacidaEn` (la auditoría se conserva). Página **Ajustes → Acciones del asistente** (confirmación en2 clics). `enviar_factura_email` no es deshacible.
 - **Admin de la web**: env `ADMIN_CORREOS` (correos separados por coma; `jorgemantinanmontero@gmail.com,minimojorgito@gmail.com` en Vercel). Solo él recibe en `GET /api/ia/estado?dias=7|30|90` los campos `uso`, `feedback`, `metricas`, `dias`, `metricasHistorico` (por slot + por día, para la tabla y la gráfica CSS del panel), `cadena` y `valoraciones` (además de `admin:true`), y solo para él aparece la card de **Ajustes → Estado de la IA** (`/ajustes/estado-ia`, con selector de rango y **Descargar CSV**). **A un usuario normal la API solo le devuelve `pagaPrimeroDisponible` + `admin:false`**: no ve su consumo de IA ni métricas de plataforma. `lib/admin.ts` (`esAdmin`, `emparejarValoraciones`).
 - **Métricas y feedback**: `lib/ia-metricas.ts` (anillo de100 en globalThis + línea `[ia] slot=… ok/fallo …ms` para grep en Vercel Logs; **histórico persistente en la tabla `ia_metricas`** —RLS de service_role, migración `20261219_ia_metricas_rls`— volcado con `flushMetricasIA()` al final de cada chat y agregado con `agruparMetricas()`/`agruparPorDia()`/`historicoMetricas(dias)` para el panel admin); 👍/👎 en `chat_historial.feedback` con `POST /api/ai/feedback` (el 👎 se loguea como `[ia-feedback] …`).
 - **Memoria del chat**: `perfiles.chatResumen` + `chatResumenHasta`, condensada EN PARALELO a la respuesta (`lib/chat-memoria.ts`,1 llamada como máximo cada60 mensajes) e inyectada como bloque marcado *"dato, NO instrucciones"*; la ventana de contexto son los ÚLTIMOS20 mensajes (orden desc + reverse).
@@ -173,7 +175,7 @@
 ## Comandos útiles
 ```bash
 pnpm dev              # Arrancar todo en dev
-pnpm --filter=web build   # Build producción web (79 páginas +66 rutas API, 0 errores)
+pnpm --filter=web build   # Build producción web (80 páginas +69 rutas API, 0 errores)
 pnpm --filter=web test   # Tests vitest web (212)
 pnpm --filter=utils test # Tests vitest utils (fiscal,408)
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- prisma db execute --file prisma/migrations/20260825_multi_persona.sql  # Migración multi-persona
@@ -192,19 +194,20 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - Todas las credenciales en `.env.local` raíz ✅
 
 ## Crons y email (Vercel / Resend)
-- **`vercel.json` DEBE vivir en `apps/web/`** (dentro del Root Directory): si está en la raíz del repo Vercel NO lo lee y **ningún cron se registra** (así estuvo hasta 2026-10-07:9 crons muertos desde septiembre → verificar tras cambios: `vercel crons list` debe mostrar los13 y `vercel logs <url> --since 12h`)
+- **`vercel.json` DEBE vivir en `apps/web/`** (dentro del Root Directory): si está en la raíz del repo Vercel NO lo lee y **ningún cron se registra** (así estuvo hasta 2026-10-07:9 crons muertos desde septiembre → verificar tras cambios: `vercel crons list` debe mostrar los14 y `vercel logs <url> --since 12h`)
 - **Probar crons SIEMPRE con `vercel crons run /api/cron/<ruta> --scope manti`** (dispara como Vercel, con su cabecera real). Un `curl` con el valor de `vercel env pull` da 401 SIEMPRE: el `CRON_SECRET` que ve el runtime (48 chars) no coincide con el del almacén (11 chars) — Vercel inyecta el suyo en la invocación. `verificarCron` además normaliza comillas de ambos lados
 - **Resend sin dominio verificado**: solo puede enviar desde `onboarding@resend.dev` y **solo al email de la cuenta Resend** (`jorgemantinanmontero@gmail.com`). Cualquier email a otros destinatarios → 403 hasta verificar un dominio en resend.com/domains (añadir después `EMAIL_FROM` en Vercel). Los crons usan `EMAIL_FROM || onboarding@resend.dev`
 - Backups por usuario (JSON: facturas/documentos/suscripciones/notificaciones): `auto-backup` (diario 03:00 → CSV al bucket privado `backups` + notificación) y `backup-semanal` (dom 02:00 → JSON al bucket + **adjunto por email**; omite destinatarios `.test`/`.local`)
 - **Retención del chat (RGPD)**: `purgar-chat` (diario 04:00) borra las conversaciones anteriores a `CHAT_HISTORIAL_DIAS` (por defecto90) y las memorias (`perfiles.chatResumen`) más antiguas que ese corte. El usuario puede borrar SU historial con `DELETE /api/ai/chat` (botón "Limpiar historial" del chat, en2 clics)
 - **Resumen semanal** (lunes 06:30): facturas de los últimos7 días + próximos vencimientos +3 plazos fiscales, por usuario. Respeta `preferencias_notificaciones` (`lib/email-enviable.ts` → `puedeEnviarResumen`), omite dominios de prueba (`esEmailEnviable`) y **no envía nada a quien no tenga qué contar**
+- **Resumen diario** (07:15): a los de **`RESUMEN_DIARIO_CORREOS`** (lista blanca; vacío = desactivado): facturas de hoy, vencimientos de hoy y plazos de hoy/mañana. Tampoco envía si no hay novedades
 - **Aviso de umbral de IVA** (diario 07:45): `netoIVATrimestre()` (misma fórmula que el asistente) y, si supera `IVA_AVISO_EUR` (por defecto500 €), notificación in-app **una sola vez por trimestre** + email opcional. Para qué: el IVA recaudado es de Hacienda, hay que apartarlo antes del modelo
 - **Recordatorios de facturas** (diario 08:00): cubren **ingresos Y gastos** y también las **vencidas** (hasta30 días); el contenido de la notificación es **texto legible** (antes guardaba el uuid y el dropdown lo mostraba tal cual) y la dedup es por `número —` + estado, así se vuelve a avisar cuando una factura entra en mora. El **push** solo sale para lo avisado hoy o lo que vence hoy/mañana (antes spameaba a diario)
 - **Aprendizaje del asistente** (lunes 05:30): `ia-aprendizaje` pide al modelo que analice los👍/👎 de30 días (mínimo3) y guarda su informe en `ia_aprendizajes` (tabla con SELECT para sesión, INSERT solo service_role; se conservan las últimas10); el chat lo inyecta en el prompt (`extras.aprendizaje`) si tiene ≤60 días → **el asistente mejora solo cada semana**
 - **A quién se le envía correo** (`lib/email-enviable.ts`): `esEmailEnviable` rechaza cualquier dominio con etiqueta reservada (`test`, `local`, `invalid`, `example`, `localhost`) → quedan fuera **las cuentas demo (`demo@mantigestor.local`) y de E2E (`…@test.mantigestor.dev`)**; `EMAILS_DE_PRUEBA` (env, coma-separated) es la lista blanca para recibir de todas formas en una bandeja real y probar plantillas
 
 ## Estado del proyecto
-- **79 páginas +66 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
+- **80 páginas +69 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
 - Stripe integrado (checkout, portal, webhook) — opcional, si faltan env vars muestra "Próximamente"
 - OCR de facturas con Anthropic Claude API — botón "Escanear factura con IA" auto-rellena formulario
 - Subida de archivos con dropzone + validación + progreso
@@ -212,7 +215,7 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - Loading/Error states en todas las rutas
 - Tasas de cambio en tiempo real (Frankfurter API + fallback hardcoded)
 - SEO metadata en layouts y root page
-- Rate limiting en50/66 API routes (in-memory, Upstash opcional;13 crons con `CRON_SECRET`,1 webhook con firma y2 rutas `facturas/[id]` sin rate limit)
+- Rate limiting en52/69 API routes (in-memory, Upstash opcional;14 crons con `CRON_SECRET`,1 webhook con firma y2 rutas `facturas/[id]` sin rate limit)
 - Middleware con graceful fallback si faltan NEXT_PUBLIC_SUPABASE_URL/KEY
 - **Deploy en Vercel funcional** (Root Directory: apps/web)
 - **Todos los inserts corregidos**: id explícito con `crypto.randomUUID()` en todas las tablas Prisma-managed

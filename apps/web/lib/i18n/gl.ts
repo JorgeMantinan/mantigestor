@@ -608,6 +608,9 @@ export const gl = {
     configExportada: 'Configuración descargada',
     configImportada: 'Configuración importada ({n} campos e {p} preferenzas)',
     errorConfig: 'Non se puido cargar a configuración (¿JSON válido?).',
+    accionesTitulo: 'Accións do asistente',
+    accionesDescripcion: 'Que creou ou cambiou o asistente coa túa confirmación, e a opción de desfacelo',
+    verAcciones: 'Ver accións',
     informacionPersonal: 'Información personal',
     actualizaDatos: 'Actualiza tus datos fiscales y de contacto',
     cargandoPerfil: 'Cargando perfil...',
@@ -1256,6 +1259,20 @@ export const gl = {
     reclasificando: 'Reclasificando...',
     reclasificado: '{n} movementos marcados como transferencias e {m} corrixidos.',
     nota: 'Os movementos xa importados axústanse con «Reclasificar movementos gardados»; os novos clasifícanse sós ao importalos.',
+  },
+
+  // Accións executadas polo asistente (#x)
+  acciones: {
+    titulo: 'Accións do asistente',
+    detalle: 'Cada acción executada despois da túa confirmación. As reversibles pódense desfacer.',
+    cargando: 'Cargando accións...',
+    errorCargar: 'Non se puideron cargar as accións.',
+    vacio: 'Aínda non confirmaches ningunha acción do asistente.',
+    ejecutada: 'Executada',
+    deshecha: 'Desfeita',
+    deshacer: 'Desfacer',
+    confirma: 'Seguro?',
+    errorDeshacer: 'Non se puido desfacer a acción.',
   },
 
   // Estado da IA (só administradores)
@@ -1929,6 +1946,7 @@ export const gl = {
     gastos: 'Despeses',
     transferencias: 'Transferencias',
     entreCuentas: 'entre as túas contas (non suman)',
+    duplicadosNota: '{n} movementos xa existían na túa base de datos: omiten para non duplicalos.',
     guardar: 'Gardar na base de datos',
     guardando: 'Gardando...',
     csvGenerico: 'CSV Genérico',

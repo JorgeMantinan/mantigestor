@@ -608,6 +608,9 @@ export const ca = {
     configExportada: 'Configuració descarregada',
     configImportada: 'Configuració importada ({n} camps i {p} preferències)',
     errorConfig: 'No s\'ha pogut carregar la configuració (¿JSON vàlid?).',
+    accionesTitulo: 'Accions de l\'assistent',
+    accionesDescripcion: 'Què ha creat o canviat l\'assistent amb la teva confirmació, i l\'opció de desfer-ho',
+    verAcciones: 'Veure accions',
     informacionPersonal: 'Información personal',
     actualizaDatos: 'Actualiza tus datos fiscales y de contacto',
     cargandoPerfil: 'Cargando perfil...',
@@ -1256,6 +1259,20 @@ export const ca = {
     reclasificando: 'Reclasificant...',
     reclasificado: '{n} moviments marcats com a transferències i {m} corregits.',
     nota: 'Els moviments ja importats s\'ajusten amb «Reclasificar moviments desats»; els nous es classifiquen sols en importar-los.',
+  },
+
+  // Accions executades per l'assistent (#x)
+  acciones: {
+    titulo: 'Accions de l\'assistent',
+    detalle: 'Cada acció executada després de la teva confirmació. Les reversibles es poden desfer.',
+    cargando: 'Carregant accions...',
+    errorCargar: 'No s\'han pogut carregar les accions.',
+    vacio: 'Encara no has confirmat cap acció de l\'assistent.',
+    ejecutada: 'Executada',
+    deshecha: 'Desfeta',
+    deshacer: 'Desfer',
+    confirma: 'Segur?',
+    errorDeshacer: 'No s\'ha pogut desfer l\'acció.',
   },
 
   // Estat de la IA (només administradors)
@@ -1929,6 +1946,7 @@ export const ca = {
     gastos: 'Despeses',
     transferencias: 'Transferències',
     entreCuentas: 'entre els teus comptes (no sumen)',
+    duplicadosNota: '{n} moviments ja existien a la teva base de dades: s\'ometen per no duplicar-los.',
     guardar: 'Desar a la base de dades',
     guardando: 'Desant...',
     csvGenerico: 'CSV Genérico',

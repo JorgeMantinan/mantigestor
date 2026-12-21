@@ -470,6 +470,21 @@ export async function POST(req: NextRequest) {
       // Solo herramientas de escritura: una lectura no necesita confirmación
       if (!esEscritura(nombre)) throw new Error('Acción no permitida')
       const resultado = await ejecutarHerramienta(supabase, perfilId, nombre, validado.args)
+
+      // Auditoría (#x): se registra para listarla y poder deshacerla
+      try {
+        const { error: errAccion } = await supabase.from('ia_acciones').insert({
+          id: crypto.randomUUID(),
+          perfilId,
+          herramienta: nombre,
+          argumentos: JSON.stringify(validado.args),
+          resultado, // ya es un JSON string con los datos para deshacer
+        })
+        if (errAccion) console.error('IA accion registrar:', errAccion.message)
+      } catch (e) {
+        console.error('IA accion registrar:', e instanceof Error ? e.message : typeof e)
+      }
+
       const llamada: LlamadaHerramienta = {
         id: `call_${crypto.randomUUID()}`,
         nombre,

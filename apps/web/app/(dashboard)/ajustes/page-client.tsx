@@ -5,7 +5,7 @@ import { useTheme } from 'next-themes'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { Users, Upload, Trash2, Share2, Copy, Check, PenTool, Landmark, Activity, Download } from 'lucide-react'
+import { Users, Upload, Trash2, Share2, Copy, Check, PenTool, Landmark, Activity, Download, History } from 'lucide-react'
 import { FirmaCanvas } from '@/components/firma-canvas'
 import { guardarFirma, eliminarFirma, obtenerFirma, type FirmaDigital } from '@/lib/firma-digital'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
@@ -176,6 +176,22 @@ export default function AjustesPage() {
               onChange={(e) => void importarConfig(e)}
             />
           </div>
+        </CardHeader>
+      </Card>
+
+      {/* Acciones ejecutadas por el asistente (#x) */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>{t('ajustes.accionesTitulo')}</CardTitle>
+            <CardDescription>{t('ajustes.accionesDescripcion')}</CardDescription>
+          </div>
+          <Link href="/ajustes/acciones">
+            <Button variant="outline" size="sm" className="gap-2">
+              <History className="h-4 w-4" />
+              {t('ajustes.verAcciones')}
+            </Button>
+          </Link>
         </CardHeader>
       </Card>
 
