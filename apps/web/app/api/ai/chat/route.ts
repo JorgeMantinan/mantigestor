@@ -243,6 +243,30 @@ async function ultimoAprendizaje(supabase: SupabaseClient): Promise<string> {
   }
 }
 
+/**
+ * Preferencias que el usuario le ha dado al asistente (#t): "usa siempre
+ * euros", "no me avises de gastos"… Se guardan en `perfiles.chatPreferencias`
+ * (JSON de strings) y se inyectan en el prompt para que las respete.
+ */
+async function preferenciasIA(supabase: SupabaseClient, perfilId: string): Promise<string> {
+  try {
+    const { data, error } = await supabase
+      .from('perfiles')
+      .select('chatPreferencias')
+      .eq('id', perfilId)
+      .maybeSingle()
+    if (error || !data?.chatPreferencias) return ''
+    const json: unknown = JSON.parse(String(data.chatPreferencias))
+    if (!Array.isArray(json) || json.length === 0) return ''
+    return json
+      .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      .map(x => `- ${x.trim()}`)
+      .join('\n')
+  } catch {
+    return ''
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { success } = await rateLimitByIp(req, { maxRequests: 10, windowMs: 60 * 1000 })
@@ -376,12 +400,13 @@ export async function POST(req: NextRequest) {
     const conHerramientas = Boolean(stream)
 
     // Resumen de cifras + situaciones abiertas para proponer (#k), en paralelo
-    const [resumenDatos, oportunidades, aprendizaje] = await Promise.all([
+    const [resumenDatos, oportunidades, aprendizaje, preferencias] = await Promise.all([
       resumenParaElAsistente(supabase, perfilId),
       conHerramientas
         ? detectarOportunidades(supabase, perfilId).then(redactarOportunidades)
         : Promise.resolve(''),
       conHerramientas ? ultimoAprendizaje(supabase) : Promise.resolve(''),
+      preferenciasIA(supabase, perfilId),
     ])
 
     const peticion = {
@@ -397,6 +422,8 @@ export async function POST(req: NextRequest) {
         oportunidades,
         // #O: conclusiones del análisis semanal de sus 👍/👎
         aprendizaje,
+        // #T: lo que el usuario le ha pedido que respete siempre
+        preferencias,
       }),
       mensajes,
       maxTokens: 2048,

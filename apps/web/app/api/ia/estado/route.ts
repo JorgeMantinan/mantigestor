@@ -4,6 +4,7 @@ import { getAuthenticatedUser, unauthorized, serverError } from '@/lib/api-helpe
 import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { pagaPrimeroPermitido, cadenaIA } from '@/lib/ia'
 import { resumenMetricasIA, historicoMetricas } from '@/lib/ia-metricas'
+import { saludApp, type SaludApp } from '@/lib/health'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { usoMensualIA, inicioDelMes, limiteMensualIA } from '@/lib/ia-presupuesto'
 import { esAdmin, ultimasValoraciones } from '@/lib/admin'
@@ -85,6 +86,7 @@ export async function GET(req: NextRequest) {
 
     let metricas: ReturnType<typeof resumenMetricasIA> | undefined
     let metricasHistorico: Awaited<ReturnType<typeof historicoMetricas>> | undefined
+    let salud: SaludApp | undefined
     let cadena: { slot: string; modelo: string; modeloChat?: string; formato: string; timeoutMs: number }[] | undefined
     let valoraciones: Awaited<ReturnType<typeof ultimasValoraciones>> | undefined
 
@@ -103,6 +105,8 @@ export async function GET(req: NextRequest) {
         valoraciones = await ultimasValoraciones(clienteAdmin)
         // Histórico persistido (ia_metricas): sobrevive a despliegues
         metricasHistorico = await historicoMetricas(clienteAdmin, dias)
+        // Salud de la app (#s): latidos de los crons + frescura + volumen
+        salud = await saludApp(clienteAdmin)
       } catch {
         valoraciones = [] // sin SERVICE_ROLE_KEY no hay histórico
         metricasHistorico = { porSlot: [], porDia: [], total: 0 }
@@ -115,7 +119,7 @@ export async function GET(req: NextRequest) {
       // De aquí en adelante, SOLO admin (uso, valoraciones, métricas, cadena
       // y valoraciones de todos los perfiles): a un usuario normal no le
       // interesan sus cifras de consumo ni las métricas de la plataforma.
-      ...(admin ? { uso, feedback, metricas, dias, metricasHistorico, cadena, valoraciones } : {}),
+      ...(admin ? { uso, feedback, metricas, dias, metricasHistorico, salud, cadena, valoraciones } : {}),
     })
   } catch (error) {
     return serverError(error)

@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef, type ChangeEvent } from 'react'
 import { useTheme } from 'next-themes'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { Users, Upload, Trash2, Share2, Copy, Check, PenTool, Landmark, Activity } from 'lucide-react'
+import { Users, Upload, Trash2, Share2, Copy, Check, PenTool, Landmark, Activity, Download } from 'lucide-react'
 import { FirmaCanvas } from '@/components/firma-canvas'
 import { guardarFirma, eliminarFirma, obtenerFirma, type FirmaDigital } from '@/lib/firma-digital'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
@@ -23,6 +23,9 @@ type Tab = 'perfil' | 'suscripcion' | 'apariencia'
 export default function AjustesPage() {
   const [tab, setTab] = useState<Tab>('perfil')
   const [esAdmin, setEsAdmin] = useState(false)
+  const [exportando, setExportando] = useState(false)
+  const [importando, setImportando] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const { t } = useLanguage()
 
   useEffect(() => {
@@ -32,6 +35,56 @@ export default function AjustesPage() {
       .then((d: { admin?: boolean } | null) => { if (d?.admin) setEsAdmin(true) })
       .catch(() => undefined)
   }, [])
+
+  /** Exporta la configuración del perfil a un JSON (#u) */
+  const exportarConfig = async () => {
+    setExportando(true)
+    try {
+      const res = await fetch('/api/ajustes/configuracion')
+      if (!res.ok) throw new Error('export')
+      const json = await res.json()
+      const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `mantigestor-configuracion-${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success(t('ajustes.configExportada'))
+    } catch {
+      toast.error(t('ajustes.errorConfig'))
+    } finally {
+      setExportando(false)
+    }
+  }
+
+  /** Importa un JSON exportado anteriormente (#u) */
+  const importarConfig = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setImportando(true)
+    try {
+      const texto = await file.text()
+      const json: unknown = JSON.parse(texto)
+      const res = await fetch('/api/ajustes/configuracion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(json),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error)
+      toast.success(
+        t('ajustes.configImportada')
+          .replace('{n}', String((data?.camposActualizados ?? []).length))
+          .replace('{p}', String(data?.preferencias ?? 0))
+      )
+    } catch {
+      toast.error(t('ajustes.errorConfig'))
+    } finally {
+      setImportando(false)
+    }
+  }
 
   const tabs: { value: Tab; label: string }[] = [
     { value: 'perfil', label: t('ajustes.perfil') },
@@ -96,6 +149,33 @@ export default function AjustesPage() {
               {t('ajustes.verCuentas')}
             </Button>
           </Link>
+        </CardHeader>
+      </Card>
+
+      {/* Exportar/importar configuración (#u) */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>{t('ajustes.configTitulo')}</CardTitle>
+            <CardDescription>{t('ajustes.configDescripcion')}</CardDescription>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => void exportarConfig()} disabled={exportando}>
+              <Download className="h-4 w-4" />
+              {exportando ? '…' : t('ajustes.exportarConfig')}
+            </Button>
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => fileInputRef.current?.click()} disabled={importando}>
+              <Upload className="h-4 w-4" />
+              {importando ? '…' : t('ajustes.importarConfig')}
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => void importarConfig(e)}
+            />
+          </div>
         </CardHeader>
       </Card>
 

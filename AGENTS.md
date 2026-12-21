@@ -83,7 +83,7 @@
 
 ### API Routes
 - `try/catch` alrededor de TODO el handler, nunca exceptions sin capturar
-- Rate limiting en49/65 rutas (30/min default, 10/min AI chat, 2/min probar cadena, 20/min feedback IA y vencimientos, 5/min Stripe y borrar chat e historial, 3/min demo); sin rate limit: 13 crons (`CRON_SECRET`), `stripe/webhook` (firma) y las2 rutas `facturas/[id]`
+- Rate limiting en50/66 rutas (30/min default, 10/min AI chat y exportar config, 2/min probar cadena, 5/min importar config, Stripe y borrar chat e historial, 20/min feedback IA y vencimientos, 3/min demo); sin rate limit: 13 crons (`CRON_SECRET`), `stripe/webhook` (firma) y las2 rutas `facturas/[id]`
 - Auth check (`getAuthenticatedUser`) antes de procesar cualquier dato
 - **NUNCA** confiar en `perfilId` del body — usar `user.id` de la sesión
 - Validar input con Zod antes de tocar la BD
@@ -143,7 +143,10 @@
 - **`IA_LOCAL_*` solo en `.env.local`** (Vercel no puede alcanzar `localhost`); nunca se ponen en Vercel. **Ollama está instalado en local** con `qwen2.5vl:7b` (visión, sin licencia de Meta/UE): **sin arranque automático** (atajo retirado de la carpeta Inicio) y en el Escritorio hay `IA local ON.cmd` / `IA local OFF.cmd` para encenderlo/apagarlo a mano — apagado, el slot salta en ~120 ms. Timeout propio del slot: `IA_LOCAL_TIMEOUT_MS=120000` (la primera llamada tarda ~30 s en cargar el modelo).
 - Consumen la cadena: `/api/ai/chat`, `/api/facturas/parsear-voz`, `/api/fiscal/clasificar-documento` (PDF → **texto** con `pdf-parse`, así vale cualquier proveedor) y el fallback de `/api/ocr-image`. Las4 con gate PRO.
 - **Vars opcionales del chat**: `IA_<SLOT>_MODELO_CHAT` (modelo propio SOLO para el asistente; si falta, el de siempre), `IA_LIMITE_MES` (presupuesto mensual de preguntas por perfil; vacío/0 = sin límite → al agotarse,429 con `limiteAlcanzado`), `CHAT_HISTORIAL_DIAS` (retención,90 por defecto), `IVA_AVISO_EUR` (umbral del aviso de IVA,500 por defecto), `EMAILS_DE_PRUEBA` (lista blanca de emails que reciben aunque su dominio sea de prueba).
-- **Herramientas del asistente** (`lib/ia-herramientas.ts`):8 de LECTURA (`consultar_facturas`, `consultar_nominas`, `consultar_movimientos_banco`, `consultar_cuenta`, `consultar_resumen_mes` — "¿qué hice este mes?": facturas, nóminas, movimientos y documentos de un mes—, `consultar_documentos`, `leer_documento` — lee el TEXTO de un PDF subido, con las mismas barreras de URL/carpeta que `clasificar-documento`—, `exportar_facturas` — prepara un CSV cuyas filas NO van al modelo sino al **botón de descarga** de la respuesta—, siempre filtradas por `perfilId`) +7 de ESCRITURA con confirmación (`crear_recordatorio`, `marcar_factura_pagada`, `crear_factura`, `conciliar_movimiento`, `enviar_factura_email`, `generar_modelo`, `crear_pago_recurrente`). **Ninguna escritura se ejecuta sola**: la ruta responde `requiereConfirmacion`+`accion` y solo se ejecuta si el cliente reenvía `confirmarAccion` (que el servidor revalida con `validarArgumentos` + `esEscritura`).
+- **Herramientas del asistente** (`lib/ia-herramientas.ts`):8 de LECTURA (`consultar_facturas`, `consultar_nominas`, `consultar_movimientos_banco`, `consultar_cuenta`, `consultar_resumen_mes` — "¿qué hice este mes?": facturas, nóminas, movimientos y documentos de un mes—, `consultar_documentos`, `leer_documento` — lee el TEXTO de un PDF subido, con las mismas barreras de URL/carpeta que `clasificar-documento`—, `exportar_facturas` — prepara un CSV cuyas filas NO van al modelo sino al **botón de descarga** de la respuesta—, siempre filtradas por `perfilId`) +8 de ESCRITURA con confirmación (`crear_recordatorio`, `marcar_factura_pagada`, `crear_factura`, `conciliar_movimiento`, `enviar_factura_email`, `generar_modelo`, `crear_pago_recurrente`, `gestionar_preferencia`). **Ninguna escritura se ejecuta sola**: la ruta responde `requiereConfirmacion`+`accion` y solo se ejecuta si el cliente reenvía `confirmarAccion` (que el servidor revalida con `validarArgumentos` + `esEscritura`).
+- **Preferencias del asistente** (#t): `perfiles.chatPreferencias` (JSON de strings, máx10) se inyecta en el prompt (`extras.preferencias`) y se gestiona con la herramienta `gestionar_preferencia` (guardar/borrar, con confirmación).
+- **Salud de la app** (#s): `lib/cron-heartbeat.ts` — `verificarCron` marca en `cron_heartbeats` cada cron que arranca (sin tocar los13 crons, best-effort y en silencio) → `lib/health.ts` (`saludApp()` + `CRONS_ESPERADOS`) devuelve latidos, crons **sin ejecutar jamás**, frescura de la IA y volumen; el panel lo pinta con semáforo (verde ≤36 h, ámbar ≤7 d, rojo >7 d). `__tests__/health.test.ts` comprueba que `CRONS_ESPERADOS` coincide con `apps/web/vercel.json`.
+- **Exportar/importar configuración** (#u): `GET|POST /api/ajustes/configuracion` + card en Ajustes (Descargar/Importar JSON). Los esquemas viven en `lib/configuracion.ts`: **lista blanca `COLUMNAS_PERMITIDAS`** (perfil fiscal, moneda, idioma, notas de pie, empresas, cuentas, preferencias) → jamás id, userId, email, logo ni suscripción; las preferencias de aviso se reemplazan. Testeado en `__tests__/configuracion.test.ts`.
 - **Propuestas proactivas**: `lib/ia-oportunidades.ts` detecta movimientos sin conciliar, facturas vencidas y facturas por vencer esta semana → `redactarOportunidades()` se inyecta en el prompt (`extras.oportunidades`) con orden de **proponer** la acción (nunca ejecutarla sin confirmación).
 - **Reanudar el chat**: `GET /api/ai/historial` (últimos50 mensajes en orden cronológico) + botón **"Cargar historial"** en `/ai` (aparece solo con la lista vacía; añade por delante lo que no esté en pantalla).
 - **Dictado por voz** (los2 chats): `useSpeechRecognition({ lang })` con `IDIOMAS_VOZ` (es/en/ca/gl/eu); botón de micro que se convierte en punto rojo pulsante mientras escucha; solo se pinta si `soportado` (no hay en Firefox).
@@ -170,8 +173,8 @@
 ## Comandos útiles
 ```bash
 pnpm dev              # Arrancar todo en dev
-pnpm --filter=web build   # Build producción web (79 páginas +65 rutas API, 0 errores)
-pnpm --filter=web test   # Tests vitest web (202)
+pnpm --filter=web build   # Build producción web (79 páginas +66 rutas API, 0 errores)
+pnpm --filter=web test   # Tests vitest web (212)
 pnpm --filter=utils test # Tests vitest utils (fiscal,408)
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- prisma db execute --file prisma/migrations/20260825_multi_persona.sql  # Migración multi-persona
 pnpm db:push          # Push schema a Supabase
@@ -201,7 +204,7 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - **A quién se le envía correo** (`lib/email-enviable.ts`): `esEmailEnviable` rechaza cualquier dominio con etiqueta reservada (`test`, `local`, `invalid`, `example`, `localhost`) → quedan fuera **las cuentas demo (`demo@mantigestor.local`) y de E2E (`…@test.mantigestor.dev`)**; `EMAILS_DE_PRUEBA` (env, coma-separated) es la lista blanca para recibir de todas formas en una bandeja real y probar plantillas
 
 ## Estado del proyecto
-- **79 páginas +65 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
+- **79 páginas +66 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
 - Stripe integrado (checkout, portal, webhook) — opcional, si faltan env vars muestra "Próximamente"
 - OCR de facturas con Anthropic Claude API — botón "Escanear factura con IA" auto-rellena formulario
 - Subida de archivos con dropzone + validación + progreso
@@ -209,7 +212,7 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - Loading/Error states en todas las rutas
 - Tasas de cambio en tiempo real (Frankfurter API + fallback hardcoded)
 - SEO metadata en layouts y root page
-- Rate limiting en49/65 API routes (in-memory, Upstash opcional;13 crons con `CRON_SECRET`,1 webhook con firma y2 rutas `facturas/[id]` sin rate limit)
+- Rate limiting en50/66 API routes (in-memory, Upstash opcional;13 crons con `CRON_SECRET`,1 webhook con firma y2 rutas `facturas/[id]` sin rate limit)
 - Middleware con graceful fallback si faltan NEXT_PUBLIC_SUPABASE_URL/KEY
 - **Deploy en Vercel funcional** (Root Directory: apps/web)
 - **Todos los inserts corregidos**: id explícito con `crypto.randomUUID()` en todas las tablas Prisma-managed

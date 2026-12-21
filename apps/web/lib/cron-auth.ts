@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'crypto'
 import type { NextRequest } from 'next/server'
+import { marcarEjecucionCron } from '@/lib/cron-heartbeat'
 
 function compararSecretos(a: string, b: string): boolean {
   const ba = Buffer.from(a)
@@ -38,6 +39,14 @@ export function verificarCron(req: NextRequest): boolean {
   }
 
   const ok = candidato ? compararSecretos(normalizar(candidato), secret) : false
-  if (!ok) console.log('[cron-auth] denegado:', candidato ? 'secreto no coincide' : 'sin cabecera de auth')
-  return ok
+  if (!ok) {
+    console.log('[cron-auth] denegado:', candidato ? 'secreto no coincide' : 'sin cabecera de auth')
+    return false
+  }
+  // Latido (#s): se registra que este cron acaba de arrancar (mejor esfuerzo).
+  // Nunca puede tumbar la verificación (algunas pruebas usan Requests sin nextUrl)
+  try {
+    marcarEjecucionCron(req.nextUrl?.pathname ?? 'desconocida')
+  } catch { /* silencioso */ }
+  return true
 }

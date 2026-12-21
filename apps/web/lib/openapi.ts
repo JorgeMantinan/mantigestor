@@ -469,6 +469,21 @@ export const swaggerSpec = {
         },
       },
     },
+    '/api/ajustes/configuracion': {
+      get: {
+        tags: ['Ajustes'], summary: 'Exportar la configuración del perfil (JSON)',
+        description: 'Perfil fiscal, moneda/idioma, notas de pie, cuentas bancarias, preferencias del asistente y de aviso. No incluye identidad, suscripción ni facturas. Rate limit:10/min.',
+        parameters: [{ $ref: '#/components/parameters/perfilActivo' }],
+        responses: { 200: { description: '{ version, exportedAt, datos }' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+      post: {
+        tags: ['Ajustes'], summary: 'Importar una configuración exportada',
+        description: 'Aplica solo las columnas permitidas (NUNCA id, userId, email ni suscripción) y reemplaza las preferencias de aviso. Rate limit:5/min.',
+        parameters: [{ $ref: '#/components/parameters/perfilActivo' }],
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { version: { type: 'integer' }, datos: { type: 'object' } } } } } },
+        responses: { 200: { description: '{ ok, camposActualizados, preferencias }' }, 400: { $ref: '#/components/responses/Invalido' }, 401: { $ref: '#/components/responses/SinSesion' }, 403: { description: 'Perfil en modo solo lectura' } },
+      },
+    },
     '/api/fiscal/datos': {
       get: {
         tags: ['Fiscal'],

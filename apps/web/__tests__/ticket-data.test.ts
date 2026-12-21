@@ -530,10 +530,11 @@ describe('herramientas del asistente', () => {
     expect(esEscritura('consultar_documentos')).toBe(false)
     expect(esEscritura('leer_documento')).toBe(false)
     expect(esEscritura('exportar_facturas')).toBe(false)
+    expect(esEscritura('gestionar_preferencia')).toBe(true)
     expect(esEscritura('no-existe')).toBe(false)
-    // Catálogo:15 herramientas con JSON Schema tipado (8 de lectura,7 de escritura)
-    expect(HERRAMIENTAS).toHaveLength(15)
-    expect(HERRAMIENTAS.filter(h => h.escritura)).toHaveLength(7)
+    // Catálogo:16 herramientas con JSON Schema tipado (8 de lectura,8 de escritura)
+    expect(HERRAMIENTAS).toHaveLength(16)
+    expect(HERRAMIENTAS.filter(h => h.escritura)).toHaveLength(8)
     for (const h of HERRAMIENTAS) expect(h.parametros.type).toBe('object')
   })
 
@@ -575,6 +576,18 @@ describe('herramientas del asistente', () => {
     expect(validarArgumentos('exportar_facturas', { tipo: 'proforma' }).ok).toBe(false)
     const limitado = validarArgumentos('exportar_facturas', { limite: 9999 })
     if (limitado.ok) expect(limitado.args.limite).toBe(1000)
+
+    // gestionar_preferencia (#t): guardar o borrar, texto mínimo3
+    expect(validarArgumentos('gestionar_preferencia', { accion: 'guardar', texto: 'Usa siempre euros' }))
+      .toEqual({ ok: true, args: { accion: 'guardar', texto: 'Usa siempre euros' } })
+    expect(validarArgumentos('gestionar_preferencia', { accion: 'borrar', texto: 'euros' }).ok).toBe(true)
+    expect(validarArgumentos('gestionar_preferencia', { accion: 'olvidar', texto: 'euros' }).ok).toBe(false)
+    expect(validarArgumentos('gestionar_preferencia', { accion: 'guardar', texto: 'ab' }).ok).toBe(false)
+
+    expect(descripcionAccion('gestionar_preferencia', { accion: 'guardar', texto: 'Usa siempre euros' }))
+      .toBe('Guardar la preferencia «Usa siempre euros»')
+    expect(descripcionAccion('gestionar_preferencia', { accion: 'borrar', texto: 'euros' }, 'en'))
+      .toBe('Delete the preference “euros”')
   })
 
   it('valida las acciones de escritura (las que cambian datos)', () => {

@@ -44,6 +44,19 @@ interface HistoricoIA {
   porDia: MetricaPorDia[]
   total: number
 }
+interface SaludCron {
+  ruta: string
+  ultima: string | null
+  horasDesde: number | null
+}
+interface SaludApp {
+  crons: SaludCron[]
+  cronsSinEjecutar: string[]
+  ultimaLlamadaIA: string | null
+  minutosDesdeIA: number | null
+  ultimaActividad: string | null
+  volumen: { perfiles: number; facturas: number; mensajesChat: number; push: number }
+}
 interface EstadoIA {
   admin?: boolean
   uso?: UsoIA | null
@@ -53,6 +66,8 @@ interface EstadoIA {
   dias?: number
   /** Histórico persistido (ia_metricas) del rango consultado */
   metricasHistorico?: HistoricoIA
+  /** Salud de la app: crons, frescura y volumen (#s) */
+  salud?: SaludApp
   cadena?: SlotCadena[]
   valoraciones?: Valoracion[]
 }
@@ -63,6 +78,13 @@ function fechaCorta(iso: string): string {
   } catch {
     return iso
   }
+}
+
+/** "hace3 h" / "hace5 d" a partir de horas transcurridas */
+function haceTexto(horas: number | null, t: (k: string) => string): string {
+  if (horas === null) return t('estadoIA.nuncaEjecutado')
+  if (horas < 48) return t('estadoIA.haceHoras').replace('{x}', String(horas))
+  return t('estadoIA.haceDias').replace('{x}', String(Math.round(horas / 24)))
 }
 
 export function EstadoIAPageClient() {
@@ -253,6 +275,62 @@ export function EstadoIAPageClient() {
           </div>
         </CardContent>
       </Card>
+
+      {/* ── Salud de la app (#s): crons, frescura y volumen ── */}
+      {estado.salud && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t('estadoIA.saludTitulo')}</CardTitle>
+            <CardDescription>{t('estadoIA.saludDetalle')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {t('estadoIA.volumen')
+                .replace('{p}', String(estado.salud.volumen.perfiles))
+                .replace('{f}', String(estado.salud.volumen.facturas))
+                .replace('{c}', String(estado.salud.volumen.mensajesChat))
+                .replace('{s}', String(estado.salud.volumen.push))}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {estado.salud.minutosDesdeIA !== null
+                ? t('estadoIA.ultimaLlamada').replace('{x}', String(estado.salud.minutosDesdeIA))
+                : t('estadoIA.ultimaLlamadaNunca')}
+              {estado.salud.ultimaActividad && (
+                <> · {t('estadoIA.ultimaActividad')}: {fechaCorta(estado.salud.ultimaActividad)}</>
+              )}
+            </p>
+
+            <div className="grid gap-1 sm:grid-cols-2">
+              {estado.salud.crons.map(c => {
+                const rojo = c.horasDesde !== null && c.horasDesde > 168 // >7 días
+                const ambar = c.horasDesde !== null && c.horasDesde > 36 && !rojo
+                return (
+                  <div key={c.ruta} className="flex items-center justify-between gap-2 rounded border px-2 py-1 text-xs">
+                    <span className="truncate font-mono">{c.ruta.replace('/api/cron/', '')}</span>
+                    <span className={cn(
+                      'shrink-0 font-medium',
+                      !c.ultima ? 'text-destructive'
+                        : rojo ? 'text-red-600 dark:text-red-400'
+                          : ambar ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-green-600 dark:text-green-400'
+                    )}>
+                      {haceTexto(c.horasDesde, t)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+
+            {estado.salud.cronsSinEjecutar.length > 0 && (
+              <p className="text-xs font-medium text-destructive">
+                {t('estadoIA.cronsFaltantes').replace('{n}', String(estado.salud.cronsSinEjecutar.length))}
+                {' → '}
+                <span className="font-mono">{estado.salud.cronsSinEjecutar.map(r => r.replace('/api/cron/', '')).join(', ')}</span>
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Cadena configurada ── */}
       <Card>

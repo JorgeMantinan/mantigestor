@@ -24,6 +24,7 @@ model Perfil {
   cuentasBancarias  String? // JSON array de cuentas propias: [{iban,nombre}] → las transferencias entre ellas no cuentan como ingreso/gasto
   chatResumen       String? // memoria larga del asistente (resumen de conversaciones antiguas)
   chatResumenHasta  DateTime? // creadoEn del último mensaje incluido en chatResumen
+  chatPreferencias  String? // JSON array de strings: preferencias que el usuario le ha dado al asistente (#t)
   idiomaFactura     String?  @default("es") // 'es' | 'en' — idioma de las facturas PDF
   monedaPorDefecto  String?  @default("EUR") // moneda por defecto del perfil
   // Datos personales para Declaración de la Renta (Modelo 100)
@@ -984,6 +985,18 @@ model ChatHistorial {
 
   @@index([perfilId])
   @@map("chat_historial")
+}
+
+// Latido de los crons (#s): qué cron se ha ejecutado y cuándo → el panel de
+// salud ve de un vistazo si alguno lleva muerto (o jamás ha corrido).
+// Lo marca `verificarCron` al validar la petición, sin tocar cada cron.
+model CronHeartbeat {
+  id       String   @id @default(cuid())
+  ruta     String
+  creadoEn DateTime @default(now())
+
+  @@index([ruta, creadoEn])
+  @@map("cron_heartbeats")
 }
 
 // Análisis semanal de las valoraciones 👍/👎 del asistente (#o: el asistente

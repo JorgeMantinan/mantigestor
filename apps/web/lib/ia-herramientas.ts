@@ -266,6 +266,19 @@ export const HERRAMIENTAS: HerramientaDef[] = [
       required: ['tipo', 'emisorReceptor', 'baseImponible', 'iva', 'diaGeneracion'],
     },
   },
+  {
+    nombre: 'gestionar_preferencia',
+    descripcion: 'Guarda o borra una preferencia del asistente que le ha dicho el usuario ("usa siempre euros", "no me avises de gastos"). Se guardan como texto y se respetan en todas sus conversaciones. REQUIERE CONFIRMACIÓN del usuario.',
+    escritura: true,
+    parametros: {
+      type: 'object',
+      properties: {
+        accion: { type: 'string', enum: ['guardar', 'borrar'] },
+        texto: { type: 'string', description: 'La preferencia (máx200 caracteres); al borrar, un fragmento que la identifique' },
+      },
+      required: ['accion', 'texto'],
+    },
+  },
 ]
 
 export function herramientaPorNombre(nombre: string): HerramientaDef | null {
@@ -372,6 +385,13 @@ export function validarArgumentos(nombre: string, args: Record<string, unknown>)
       if (tipo) out.tipo = tipo
       out.limite = entero(args.limite, 500, 1, 1000)
       return { ok: true, args: out }
+    }
+    case 'gestionar_preferencia': {
+      const accion = texto(args.accion, 10)
+      if (accion !== 'guardar' && accion !== 'borrar') return { ok: false, error: 'accion debe ser guardar o borrar' }
+      const pref = texto(args.texto, 200)
+      if (pref.length < 3) return { ok: false, error: 'texto demasiado corto' }
+      return { ok: true, args: { accion, texto: pref } }
     }
     case 'crear_recordatorio': {
       const f = fecha(args.fecha)
@@ -532,6 +552,10 @@ export function descripcionAccion(
     const plantilla = PAGO_RECORRENTE[idioma] ?? PAGO_RECORRENTE.es!
     return plantilla(tipo, quien, euros, dia)
   }
+  if (nombre === 'gestionar_preferencia') {
+    const plantilla = PREFERENCIA[idioma] ?? PREFERENCIA.es!
+    return plantilla(texto(args.accion, 10), texto(args.texto, 200))
+  }
   return nombre
 }
 
@@ -596,6 +620,15 @@ const GENERAR_MODELO: Record<string, (t: string, a: string) => string> = {
   ca: (t, a) => `Generar els models fiscals del T${t} de ${a}`,
   gl: (t, a) => `Xerar os modelos fiscais do T${t} de ${a}`,
   eu: (t, a) => `${a}ko ${t}. hiruhileko fiskalak sortu`,
+}
+
+/** Plantilla de "preferencia del asistente" por idioma */
+const PREFERENCIA: Record<string, (accion: string, texto: string) => string> = {
+  es: (a, x) => (a === 'borrar' ? `Borrar la preferencia «${x}»` : `Guardar la preferencia «${x}»`),
+  en: (a, x) => (a === 'borrar' ? `Delete the preference “${x}”` : `Save the preference “${x}”`),
+  ca: (a, x) => (a === 'borrar' ? `Esborrar la preferència «${x}»` : `Desar la preferència «${x}»`),
+  gl: (a, x) => (a === 'borrar' ? `Borrar a preferencia «${x}»` : `Gardar a preferencia «${x}»`),
+  eu: (a, x) => (a === 'borrar' ? `Ezabatu aukera «${x}»` : `Gorde aukera «${x}»`),
 }
 
 /** Plantilla de "pago recurrente" por idioma ({t}=tipo, {q}=quien, {e}=€, {d}=día) */
@@ -1118,6 +1151,50 @@ export async function ejecutarHerramienta(
             iva: Number(args.iva),
             diaGeneracion: Number(args.diaGeneracion),
           },
+        })
+      }
+
+      case 'gestionar_preferencia': {
+        const accion = String(args.accion)
+        const pref = String(args.texto).trim().slice(0, 200)
+
+        const { data } = await supabase
+          .from('perfiles')
+          .select('chatPreferencias')
+          .eq('id', perfilId)
+          .maybeSingle()
+
+        let lista: string[] = []
+        try {
+          const json: unknown = JSON.parse(String(data?.chatPreferencias ?? '[]'))
+          if (Array.isArray(json)) lista = json.filter((x): x is string => typeof x === 'string')
+        } catch { /* sin preferencias previas */ }
+
+        if (accion === 'guardar') {
+          if (lista.length >= 10) {
+            return JSON.stringify({ ok: false, error: 'Ya hay10 preferencias guardadas; borra alguna antes de añadir otra' })
+          }
+          if (!lista.some(x => x.toLowerCase() === pref.toLowerCase())) lista.push(pref)
+        } else {
+          const antes = lista.length
+          lista = lista.filter(x => !x.toLowerCase().includes(pref.toLowerCase()))
+          if (lista.length === antes) {
+            return JSON.stringify({ ok: false, error: 'No he encontrado ninguna preferencia con ese texto', preferencias: lista })
+          }
+        }
+
+        const { error } = await supabase
+          .from('perfiles')
+          .update({ chatPreferencias: JSON.stringify(lista), updatedAt: new Date().toISOString() })
+          .eq('id', perfilId)
+        if (error) return JSON.stringify({ ok: false, error: error.message })
+
+        return JSON.stringify({
+          ok: true,
+          mensaje: accion === 'guardar'
+            ? `Preferencia guardada: «${pref}» (van${lista.length} en total)`
+            : `Preferencia borrada; quedan${lista.length}`,
+          preferencias: lista,
         })
       }
 
