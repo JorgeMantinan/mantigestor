@@ -2,13 +2,19 @@
 
 import { useEffect } from 'react'
 import { isChunkLoadError, tryChunkReload } from '@/lib/chunk-error'
+import { reportarErrorCliente } from '@/lib/errores'
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const esErrorChunk = isChunkLoadError(error)
 
   useEffect(() => {
-    if (esErrorChunk) tryChunkReload()
-  }, [esErrorChunk])
+    if (esErrorChunk) {
+      tryChunkReload()
+      return
+    }
+    // #z1: se registra para el panel de errores del admin (mejor esfuerzo)
+    reportarErrorCliente(window.location.pathname, error)
+  }, [esErrorChunk, error])
 
   if (esErrorChunk) {
     return (

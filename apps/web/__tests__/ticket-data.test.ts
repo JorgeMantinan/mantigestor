@@ -421,6 +421,37 @@ describe('leerSSE — parseo de streams de ambos formatos', () => {
     expect(tokens).toEqual([])
     expect(r).toEqual({ truncado: false, conTokens: false })
   })
+
+  // #z4: los tokens de uso van al histórico para calcular el coste €
+  it('OpenAI: lee usage.completion_tokens del último trozo', async () => {
+    const r = await leerSSE(streamDe([
+      'data: {"choices":[{"delta":{"content":"hola"}}]}\n\n',
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":120,"completion_tokens":45}}\n\n',
+      'data: [DONE]\n\n',
+    ]), 'openai', () => undefined)
+
+    expect(r.tokens).toBe(45)
+  })
+
+  it('Anthropic: lee usage.output_tokens de message_delta', async () => {
+    const r = await leerSSE(streamDe([
+      'event: message_start\n',
+      'data: {"type":"message_start","message":{}}\n\n',
+      'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"ok"}}\n',
+      'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":31}}\n\n',
+    ]), 'anthropic', () => undefined)
+
+    expect(r.tokens).toBe(31)
+  })
+
+  it('sin usage no hay campo tokens (no se inventa)', async () => {
+    const r = await leerSSE(streamDe([
+      'data: {"choices":[{"delta":{"content":"sin uso"}}]}\n\n',
+      'data: [DONE]\n\n',
+    ]), 'openai', () => undefined)
+
+    expect(r.tokens).toBeUndefined()
+  })
 })
 
 describe('pedirIACorriendo — cadena con streaming', () => {

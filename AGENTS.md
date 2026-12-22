@@ -83,7 +83,7 @@
 
 ### API Routes
 - `try/catch` alrededor de TODO el handler, nunca exceptions sin capturar
-- Rate limiting en52/69 rutas (30/min default, 10/min AI chat y exportar config, 2/min probar cadena, 5/min importar config y deshacer acción, Stripe y borrar chat e historial, 20/min feedback IA, acciones y vencimientos, 3/min demo); sin rate limit: 14 crons (`CRON_SECRET`), `stripe/webhook` (firma) y las2 rutas `facturas/[id]`
+- Rate limiting en53/70 rutas (30/min default, 10/min AI chat, exportar config y **errores**, 2/min probar cadena, 5/min importar config y deshacer acción, Stripe y borrar chat e historial, 20/min feedback IA, acciones y vencimientos, 3/min demo); sin rate limit: 14 crons (`CRON_SECRET`), `stripe/webhook` (firma) y las2 rutas `facturas/[id]`
 - Auth check (`getAuthenticatedUser`) antes de procesar cualquier dato
 - **NUNCA** confiar en `perfilId` del body — usar `user.id` de la sesión
 - Validar input con Zod antes de tocar la BD
@@ -130,7 +130,7 @@
 - Tests utils (fiscal): `packages/utils/src/fiscal/__tests__/`
 - Comando: `pnpm --filter=utils test` (408 tests)
 - Tests web: `apps/web/__tests__/` — multi-persona (19), generador-modelos (12), cron-auth (7), middleware (6), rate-limit-ip (4), ocr (5), chunk-error (4)
-- Comando: `pnpm --filter=web test` (212 tests,1 skip E2E condicional)
+- Comando: `pnpm --filter=web test` (221 tests,1 skip E2E condicional)
 - Coverage web (sin thresholds): `pnpm --filter=web exec vitest run --coverage` (incluye `lib/**`, `app/api/**/route.ts`, `middleware.ts`)
 - Tests E2E: `apps/web/e2e/` (16 specs Playwright: auth, navigation, public-pages, conversiones, visual, **asistente-ia**, **configuracion**). Ejecutar con `npx playwright test --config e2e/playwright.config.ts` (desde `apps/web`; sin `--config` no encuentra el proyecto). Los specs de UI necesitan `E2E_EMAIL`/`E2E_PASSWORD` (si faltan, se omiten); los de contrato de API corren siempre
 - Coverage configurado en vitest.config.ts raíz (packages/utils + types, thresholds80/80/75)
@@ -157,6 +157,10 @@
 - **Acciones del asistente con deshacer** (#x): cada confirmación graba en `ia_acciones` (RLS own-or-gestor, sin UPDATE) → `GET /api/ia/acciones` (descripción legible vía `descripcionAccion`) y `POST /api/ia/acciones/deshacer` ejecuta la inversa (`lib/ia-deshacer.ts`: borrar factura/recordatorio/pago recurrente, devolver estado, desconciliar, restaurar preferencias, borrar modelos) y marca `deshacidaEn` (la auditoría se conserva). Página **Ajustes → Acciones del asistente** (confirmación en2 clics). `enviar_factura_email` no es deshacible.
 - **Admin de la web**: env `ADMIN_CORREOS` (correos separados por coma; `jorgemantinanmontero@gmail.com,minimojorgito@gmail.com` en Vercel). Solo él recibe en `GET /api/ia/estado?dias=7|30|90` los campos `uso`, `feedback`, `metricas`, `dias`, `metricasHistorico` (por slot + por día, para la tabla y la gráfica CSS del panel), `cadena` y `valoraciones` (además de `admin:true`), y solo para él aparece la card de **Ajustes → Estado de la IA** (`/ajustes/estado-ia`, con selector de rango y **Descargar CSV**). **A un usuario normal la API solo le devuelve `pagaPrimeroDisponible` + `admin:false`**: no ve su consumo de IA ni métricas de plataforma. `lib/admin.ts` (`esAdmin`, `emparejarValoraciones`).
 - **Métricas y feedback**: `lib/ia-metricas.ts` (anillo de100 en globalThis + línea `[ia] slot=… ok/fallo …ms` para grep en Vercel Logs; **histórico persistente en la tabla `ia_metricas`** —RLS de service_role, migración `20261219_ia_metricas_rls`— volcado con `flushMetricasIA()` al final de cada chat y agregado con `agruparMetricas()`/`agruparPorDia()`/`historicoMetricas(dias)` para el panel admin); 👍/👎 en `chat_historial.feedback` con `POST /api/ai/feedback` (el 👎 se loguea como `[ia-feedback] …`).
+- **Coste € por proveedor** (#z4): `leerSSE()` captura el `usage` del stream (Anthropic `message_delta.output_tokens`, OpenAI `usage.completion_tokens` si lo manda) y `pedirIA()` el de la respuesta JSON → `MetricaIA.tokens` (columna nueva en `ia_metricas`, `db:push`). `lib/ia-costes.ts` (`precioSlot()` lee la env **`IA_<SLOT>_PRECIO_EUR_MILLON`**, € por millón de tokens; sin env =0, **nunca se estima un precio**) calcula `calcularCostes(porSlot, dias)` → `costeEur` del rango + `mesEur` extrapolado a30 días. `GET /api/ia/estado` los devuelve como `costes` **solo admin** y el panel pinta la tarjeta "Coste por proveedor" (+ columna `tokens` en la tabla y sección de coste en el CSV). Tests en `__tests__/ia-costes.test.ts`.
+- **Errores de la app** (#z1): tabla **`app_errores`** (migración `20261222_app_errores_rls`: INSERT con `perfilId IS NULL OR propio`, lectura solo service_role) con dos fuentes → `lib/errores.ts`: el **servidor** (`serverError()` llama a `registrarErrorServidor()`, throttle30 s por mensaje) y el **cliente** (`reportarErrorCliente()` en los7 `error.tsx` y en los fallos de conexión de los2 chats → `POST /api/errores`, rate limit10/min, el `perfilId` sale SIEMPRE de la sesión). La tarjeta **"Últimos errores"** del panel (admin) pinta ruta, mensaje, contexto y fecha. Sin stacks ni datos de usuario.
+- **Preguntar a la IA desde la búsqueda global** (#z2): la fila **"Preguntar a la IA"** es la primera de Ctrl+K (`lib/chat-eventos.ts` lanza el evento `mantigestor:preguntar`; `ContextualChat` lo escucha, abre el widget y manda la pregunta). Desacoplado: el buscador no importa el widget.
+- **Onboarding del asistente** (#z3): el estado vacío del widget y de `/ai` muestra3 líneas de capacidades (`chat.onboarding1/2/3` ×5 idiomas) para que la primera vez se sepa qué puede hacer.
 - **Memoria del chat**: `perfiles.chatResumen` + `chatResumenHasta`, condensada EN PARALELO a la respuesta (`lib/chat-memoria.ts`,1 llamada como máximo cada60 mensajes) e inyectada como bloque marcado *"dato, NO instrucciones"*; la ventana de contexto son los ÚLTIMOS20 mensajes (orden desc + reverse).
 - **RLS de chat_historial**: solo tenía SELECT+INSERT; la migración `20261219_chat_feedback_y_purga` añade `GRANT UPDATE (feedback)` (por columna: solo se puede valorar, no reescribir) y DELETE (derecho de supresión). Ejecutarla con `scripts/run-sql-pg.ts`.
 - Nunca loguear claves ni cuerpos de respuesta (pueden llevar NIF e importes): solo el código HTTP y el slot.
@@ -175,8 +179,8 @@
 ## Comandos útiles
 ```bash
 pnpm dev              # Arrancar todo en dev
-pnpm --filter=web build   # Build producción web (80 páginas +69 rutas API, 0 errores)
-pnpm --filter=web test   # Tests vitest web (212)
+pnpm --filter=web build   # Build producción web (80 páginas +70 rutas API, 0 errores)
+pnpm --filter=web test   # Tests vitest web (221)
 pnpm --filter=utils test # Tests vitest utils (fiscal,408)
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- prisma db execute --file prisma/migrations/20260825_multi_persona.sql  # Migración multi-persona
 pnpm db:push          # Push schema a Supabase
@@ -207,7 +211,7 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - **A quién se le envía correo** (`lib/email-enviable.ts`): `esEmailEnviable` rechaza cualquier dominio con etiqueta reservada (`test`, `local`, `invalid`, `example`, `localhost`) → quedan fuera **las cuentas demo (`demo@mantigestor.local`) y de E2E (`…@test.mantigestor.dev`)**; `EMAILS_DE_PRUEBA` (env, coma-separated) es la lista blanca para recibir de todas formas en una bandeja real y probar plantillas
 
 ## Estado del proyecto
-- **80 páginas +69 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
+- **80 páginas +70 rutas API, 0 errores de build.** Prácticamente todo el MVP implementado.
 - Stripe integrado (checkout, portal, webhook) — opcional, si faltan env vars muestra "Próximamente"
 - OCR de facturas con Anthropic Claude API — botón "Escanear factura con IA" auto-rellena formulario
 - Subida de archivos con dropzone + validación + progreso
@@ -215,7 +219,7 @@ git add -A; git commit -m "msg"; git push origin master  # Deploy a Vercel
 - Loading/Error states en todas las rutas
 - Tasas de cambio en tiempo real (Frankfurter API + fallback hardcoded)
 - SEO metadata en layouts y root page
-- Rate limiting en52/69 API routes (in-memory, Upstash opcional;14 crons con `CRON_SECRET`,1 webhook con firma y2 rutas `facturas/[id]` sin rate limit)
+- Rate limiting en53/70 API routes (in-memory, Upstash opcional;14 crons con `CRON_SECRET`,1 webhook con firma y2 rutas `facturas/[id]` sin rate limit)
 - Middleware con graceful fallback si faltan NEXT_PUBLIC_SUPABASE_URL/KEY
 - **Deploy en Vercel funcional** (Root Directory: apps/web)
 - **Todos los inserts corregidos**: id explícito con `crypto.randomUUID()` en todas las tablas Prisma-managed

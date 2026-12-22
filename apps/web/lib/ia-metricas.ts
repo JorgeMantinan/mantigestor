@@ -21,6 +21,8 @@ export interface MetricaIA {
   ms: number
   /** Trozos/token recibidos (0 en modo json, que no los cuenta) */
   trozos: number
+  /** Tokens de SALIDA que reportó el proveedor (0 si no los envía) (#z4) */
+  tokens: number
   ok: boolean
   /** Solo el tipo de error (timeout, HTTP429…), nunca el cuerpo */
   error?: string
@@ -44,8 +46,10 @@ function pendientes(): MetricaIA[] {
 }
 
 /** Registra una llamada (acierto o fallo): anillo + pendientes + logs. */
-export function registrarMetricaIA(m: Omit<MetricaIA, 'cuando'>): void {
-  const completa: MetricaIA = { ...m, cuando: new Date().toISOString() }
+export function registrarMetricaIA(
+  m: Omit<MetricaIA, 'cuando' | 'tokens'> & { tokens?: number }
+): void {
+  const completa: MetricaIA = { tokens: 0, ...m, cuando: new Date().toISOString() }
 
   const lista = almacen()
   lista.push(completa)
@@ -58,7 +62,7 @@ export function registrarMetricaIA(m: Omit<MetricaIA, 'cuando'>): void {
   // En test no se ensucia la salida; el resto sí (grep en Vercel Logs)
   if (process.env.NODE_ENV !== 'test') {
     console.log(
-      `[ia] slot=${m.slot} modo=${m.modo} ${m.ok ? 'ok' : 'fallo'} ${m.ms}ms trozos=${m.trozos}${m.error ? ` error=${m.error}` : ''}`
+      `[ia] slot=${m.slot} modo=${m.modo} ${m.ok ? 'ok' : 'fallo'} ${m.ms}ms trozos=${m.trozos}${m.tokens ? ` tokens=${m.tokens}` : ''}${m.error ? ` error=${m.error}` : ''}`
     )
     // Best-effort: si el flush muere con la invocación, lo coge el del chat
     void flushMetricasIA()
@@ -74,6 +78,8 @@ export interface ResumenSlotIA {
   slot: string
   llamadas: number
   fallos: number
+  /** Tokens de salida acumulados en el rango (0 si el proveedor no los da) */
+  tokens: number
   /** Latencia media en ms de las llamadas buenas */
   msMedio: number
   /** Latencia de la última llamada a este slot */
@@ -95,10 +101,11 @@ export function agruparMetricas(filas: MetricaIA[]): ResumenSlotIA[] {
   for (const m of filas) {
     let r = porSlot.get(m.slot)
     if (!r) {
-      r = { slot: m.slot, llamadas: 0, fallos: 0, msMedio: 0, ultimoMs: 0, ultimoOk: true, ultimo: '', sumaMs: 0, buenas: 0 }
+      r = { slot: m.slot, llamadas: 0, fallos: 0, tokens: 0, msMedio: 0, ultimoMs: 0, ultimoOk: true, ultimo: '', sumaMs: 0, buenas: 0 }
       porSlot.set(m.slot, r)
     }
     r.llamadas += 1
+    r.tokens += m.tokens ?? 0
     if (m.ok) {
       r.sumaMs += m.ms
       r.buenas += 1
@@ -117,6 +124,7 @@ export function agruparMetricas(filas: MetricaIA[]): ResumenSlotIA[] {
     slot: r.slot,
     llamadas: r.llamadas,
     fallos: r.fallos,
+    tokens: r.tokens,
     msMedio: r.buenas > 0 ? Math.round(r.sumaMs / r.buenas) : 0,
     ultimoMs: r.ultimoMs,
     ultimoOk: r.ultimoOk,
@@ -148,6 +156,7 @@ export async function flushMetricasIA(): Promise<number> {
       modo: m.modo,
       ms: Math.round(m.ms),
       trozos: m.trozos,
+      tokens: m.tokens ?? 0,
       ok: m.ok,
       error: m.error ?? null,
       creadoEn: m.cuando,
@@ -227,7 +236,7 @@ export async function historicoMetricas(
     const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString()
     const { data, error } = await admin
       .from('ia_metricas')
-      .select('slot, modo, ms, trozos, ok, error, creadoEn')
+      .select('slot, modo, ms, trozos, tokens, ok, error, creadoEn')
       .gte('creadoEn', desde)
       .order('creadoEn', { ascending: false })
       .limit(5000)
@@ -238,6 +247,7 @@ export async function historicoMetricas(
       modo: (f.modo === 'json' ? 'json' : 'stream') as MetricaIA['modo'],
       ms: Number(f.ms) || 0,
       trozos: Number(f.trozos) || 0,
+      tokens: Number(f.tokens) || 0,
       ok: Boolean(f.ok),
       ...(f.error ? { error: String(f.error) } : {}),
       cuando: String(f.creadoEn),

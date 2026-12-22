@@ -13,6 +13,8 @@ import { useLanguage } from '@/contexts/language-context'
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor, detectarContexto, CLAVE_CONTEXTO, chipsParaRuta } from '@/lib/guia-app'
 import { enviarChat, enviarFeedback, borrarHistorialChat, type AccionPendiente } from '@/lib/ai-chat-client'
+import { reportarErrorCliente } from '@/lib/errores'
+import { escucharPreguntas } from '@/lib/chat-eventos'
 import { cn } from '@/lib/utils'
 import { descargarCsv } from '@/lib/descargar-csv'
 import { useSpeechRecognition, IDIOMAS_VOZ } from '@/hooks/use-speech-recognition'
@@ -77,6 +79,8 @@ export function ContextualChat() {
   const [errorImagen, setErrorImagen] = useState<string | null>(null)
   const [borrarPendiente, setBorrarPendiente] = useState(false)
   const [borrando, setBorrando] = useState(false)
+  /** Pregunta que llegó desde la búsqueda global (#z2) */
+  const [pendientePregunta, setPendientePregunta] = useState<string | null>(null)
   /** Aviso proactivo de vencimientos (#j) */
   const [vencimientos, setVencimientos] = useState<VencimientoFactura[]>([])
   const [avisoDescartado, setAvisoDescartado] = useState(false)
@@ -127,6 +131,13 @@ export function ContextualChat() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [mensajes])
+
+  // #z2: la búsqueda global (Ctrl+K) puede abrir el chat y preguntar
+  useEffect(() => escucharPreguntas(texto => {
+    setAbierto(true)
+    setMinimizado(false)
+    setPendientePregunta(texto)
+  }), [])
 
   // Dictado (#m): mientras se escucha, el texto va al input; al parar se
   // queda el definitivo (si el usuario escribe a mano, no se le toca)
@@ -247,6 +258,11 @@ export function ContextualChat() {
         ...(r.descarga ? { descarga: r.descarga } : {}),
       }))
     } catch (e) {
+      // #z1: solo los fallos de infraestructura van al panel de errores
+      // (los avisos de negocio —Plan Pro, límite mensual— no lo son)
+      if (e instanceof Error && (e.message === 'Error de conexión' || e.message.startsWith('La respuesta se cortó'))) {
+        reportarErrorCliente(pathname, e)
+      }
       // Se retira el hueco vacío y se explica el error (si el servidor manda
       // uno concreto —límite mensual, rate limit— se muestra tal cual)
       const detalle = e instanceof Error && e.message && e.message !== 'Error de conexión'
@@ -261,6 +277,15 @@ export function ContextualChat() {
     }
     setLoading(false)
   }, [input, loading, mensajes, contexto, pagaPrimeroActivo, pathname, idioma, imagen, t])
+
+  // Pregunta pendiente de la búsqueda global (#z2): se manda sola en cuanto
+  // no hay nada en curso (va DESPUÉS de handleSend, que es el que la usa)
+  useEffect(() => {
+    if (!pendientePregunta || loading) return
+    const texto = pendientePregunta
+    setPendientePregunta(null)
+    void handleSend(texto)
+  }, [pendientePregunta, loading, handleSend])
 
   /** Quita los botones de confirmación de un mensaje (al decidir el usuario) */
   const quitarAccion = useCallback((msg: Mensaje) => {
@@ -448,6 +473,12 @@ export function ContextualChat() {
               <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                 <Sparkles className="h-8 w-8 text-primary" />
                 <p className="text-sm font-medium">{t('chat.ayudaEn').replace('{x}', etiquetaContexto.toLowerCase())}</p>
+                {/* Onboarding (#z3): qué puede hacer por ti la primera vez */}
+                <ul className="space-y-1 text-xs text-muted-foreground">
+                  <li>{t('chat.onboarding1')}</li>
+                  <li>{t('chat.onboarding2')}</li>
+                  <li>{t('chat.onboarding3')}</li>
+                </ul>
                 <div className="flex flex-wrap justify-center gap-1.5">
                   {accionesRapidas.map((a) => (
                     <Button

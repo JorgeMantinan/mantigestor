@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
+import { registrarErrorServidor } from '@/lib/errores'
 
 export async function getAuthenticatedUser(req: NextRequest) {
   const supabase = createServerClient(
@@ -49,10 +50,11 @@ export function badRequest(error: unknown) {
 export function serverError(error: unknown) {
   // Solo message: los PostgrestError traen `details` con valores de fila
   // (emails, NIFs) que no deben acabar en los logs de Vercel
-  if (error && typeof error === 'object' && 'message' in error) {
-    console.error(String((error as { message: unknown }).message))
-  } else {
-    console.error(error)
-  }
+  const mensaje = error && typeof error === 'object' && 'message' in error
+    ? String((error as { message: unknown }).message)
+    : String(error)
+  console.error(mensaje)
+  // Se registra también en `app_errores` para el panel del admin (#z1)
+  registrarErrorServidor(mensaje)
   return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 })
 }

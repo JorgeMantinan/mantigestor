@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { AlertCircle } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
 import { isChunkLoadError, tryChunkReload } from '@/lib/chunk-error'
+import { reportarErrorCliente } from '@/lib/errores'
 
 export default function Error({
   error,
@@ -18,8 +19,13 @@ export default function Error({
   const esErrorChunk = isChunkLoadError(error)
 
   useEffect(() => {
-    if (esErrorChunk) tryChunkReload()
-  }, [esErrorChunk])
+    if (esErrorChunk) {
+      tryChunkReload()
+      return
+    }
+    // #z1: se registra para el panel de errores del admin (mejor esfuerzo)
+    reportarErrorCliente(window.location.pathname, error)
+  }, [esErrorChunk, error])
 
   if (esErrorChunk) {
     return (

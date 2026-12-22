@@ -11,6 +11,7 @@ import { Send, Sparkles, AlertCircle, Paperclip, X, ThumbsUp, ThumbsDown, Check,
 import { TextoConRutas } from '@/components/ai/texto-con-rutas'
 import { nombreProveedor } from '@/lib/guia-app'
 import { enviarChat, enviarFeedback, borrarHistorialChat, cargarHistorialChat, type AccionPendiente } from '@/lib/ai-chat-client'
+import { reportarErrorCliente } from '@/lib/errores'
 import { cn } from '@/lib/utils'
 import { descargarCsv } from '@/lib/descargar-csv'
 import { useSpeechRecognition, IDIOMAS_VOZ } from '@/hooks/use-speech-recognition'
@@ -163,6 +164,10 @@ export default function AiPage() {
         ...(r.descarga ? { descarga: r.descarga } : {}),
       }))
     } catch (e) {
+      // #z1: solo los fallos de infraestructura van al panel de errores
+      if (e instanceof Error && (e.message === 'Error de conexión' || e.message.startsWith('La respuesta se cortó'))) {
+        reportarErrorCliente('/ai', e)
+      }
       // Si el servidor manda un error concreto (límite mensual, rate limit…)
       // se muestra tal cual; si no, el genérico traducido
       const detalle = e instanceof Error && e.message && e.message !== 'Error de conexión'
@@ -309,6 +314,12 @@ export default function AiPage() {
                     {t('ai.preguntaTemaFiscal')}
                   </p>
                 </div>
+                {/* Onboarding (#z3): qué puede hacer por el asistente */}
+                <ul className="space-y-1 text-sm text-muted-foreground">
+                  <li>{t('chat.onboarding1')}</li>
+                  <li>{t('chat.onboarding2')}</li>
+                  <li>{t('chat.onboarding3')}</li>
+                </ul>
                 <div className="flex flex-wrap justify-center gap-2">
                   {sugerencias.map((s) => (
                     <Button

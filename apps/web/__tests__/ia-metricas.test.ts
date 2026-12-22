@@ -38,7 +38,7 @@ describe('métricas de la cadena de IA', () => {
   it('guarda solo el tipo de error, nunca datos del usuario', () => {
     registrarMetricaIA({ slot: 'local', modo: 'stream', ms: 120000, trozos: 0, ok: false, error: 'TimeoutError' })
     const m = metricasIA()[0]!
-    expect(Object.keys(m).sort()).toEqual(['cuando', 'error', 'modo', 'ms', 'ok', 'slot', 'trozos'])
+    expect(Object.keys(m).sort()).toEqual(['cuando', 'error', 'modo', 'ms', 'ok', 'slot', 'tokens', 'trozos'])
     expect(m.error).toBe('TimeoutError')
   })
 

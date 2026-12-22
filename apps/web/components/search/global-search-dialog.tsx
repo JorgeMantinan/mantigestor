@@ -5,14 +5,15 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Search, Receipt, Home, Users, ArrowRight, Clock, Trash2, LayoutDashboard } from 'lucide-react'
+import { Search, Receipt, Home, Users, ArrowRight, Clock, Trash2, LayoutDashboard, Sparkles } from 'lucide-react'
+import { preguntarAlAsistente } from '@/lib/chat-eventos'
 
 interface SearchResult {
   id: string
   titulo: string
   subtitulo: string
   href: string
-  tipo: 'factura' | 'propiedad' | 'nomina' | 'pagina'
+  tipo: 'factura' | 'propiedad' | 'nomina' | 'pagina' | 'ia'
 }
 
 interface SearchPage {
@@ -45,6 +46,18 @@ const ICONOS: Record<SearchResult['tipo'], React.ReactNode> = {
   propiedad: <Home className="h-4 w-4" aria-hidden="true" />,
   nomina: <Users className="h-4 w-4" aria-hidden="true" />,
   pagina: <LayoutDashboard className="h-4 w-4" aria-hidden="true" />,
+  ia: <Sparkles className="h-4 w-4" aria-hidden="true" />,
+}
+
+/** Fila "preguntar a la IA": siempre la primera cuando hay texto (#z2) */
+function resultadoIA(q: string): SearchResult {
+  return {
+    id: 'ia',
+    titulo: `Preguntar a la IA: "${q}"`,
+    subtitulo: 'Abrir el asistente y mandarle esta pregunta',
+    href: '#ia',
+    tipo: 'ia',
+  }
 }
 
 const RECENT_KEY = 'mg-recent-searches'
@@ -104,7 +117,12 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
     const {
       data: { user },
     } = await supabase.auth.getUser()
+    // La opción de preguntar a la IA va SIEMPRE la primera (#z2)
+    const itemIA = resultadoIA(q)
     if (!user) {
+      // Sin sesión solo se puede ofrecer preguntar a la IA (el chat avisa)
+      setResults([itemIA])
+      setSelectedIndex(0)
       setLoading(false)
       return
     }
@@ -180,7 +198,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
         tipo: 'nomina',
       })
 
-    setResults(items)
+    setResults([itemIA, ...items])
     setSelectedIndex(0)
     setLoading(false)
   }, [])
@@ -192,6 +210,18 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
     return () => clearTimeout(timer)
   }, [query, search])
 
+  function seleccionar(r: SearchResult) {
+    saveRecentSearch(query)
+    if (r.tipo === 'ia') {
+      // #z2: se lanza el evento y el widget flotante se abre y responde
+      preguntarAlAsistente(query)
+      onOpenChange(false)
+      return
+    }
+    router.push(r.href)
+    onOpenChange(false)
+  }
+
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -200,9 +230,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
       e.preventDefault()
       setSelectedIndex(i => Math.max(i - 1, 0))
     } else if (e.key === 'Enter' && results[selectedIndex]) {
-      saveRecentSearch(query)
-      router.push(results[selectedIndex].href)
-      onOpenChange(false)
+      seleccionar(results[selectedIndex])
     } else if (e.key === 'Escape') {
       onOpenChange(false)
     }
@@ -223,7 +251,9 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
             ? 'Facturas'
             : r.tipo === 'propiedad'
               ? 'Propiedades'
-              : 'Nóminas'
+              : r.tipo === 'ia'
+                ? 'Asistente'
+                : 'Nóminas'
       if (!acc[typeLabel]) acc[typeLabel] = []
       acc[typeLabel].push(r)
       return acc
@@ -304,7 +334,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
                             ? 'bg-accent'
                             : 'hover:bg-muted/50'
                         }`}
-                        onClick={() => navigateTo(r.href)}
+                        onClick={() => (r.tipo === 'ia' ? seleccionar(r) : navigateTo(r.href))}
                         onMouseEnter={() => setSelectedIndex(globalIdx)}
                       >
                         <span className="text-muted-foreground">

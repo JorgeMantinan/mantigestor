@@ -987,6 +987,21 @@ model ChatHistorial {
   @@map("chat_historial")
 }
 
+// Errores de la app (#z1): los capturan las fronteras de error del cliente
+// y serverError() en el servidor → panel de diagnóstico para el admin.
+// Sin stacks ni datos de usuario: solo ruta, mensaje y contexto.
+model AppError {
+  id        String   @id @default(cuid())
+  perfilId  String?
+  ruta      String
+  mensaje   String
+  contexto  String // 'client' | 'server'
+  creadoEn  DateTime @default(now())
+
+  @@index([creadoEn])
+  @@map("app_errores")
+}
+
 // Acciones que el asistente ejecutó tras confirmación del usuario (#x):
 // auditoría + posibilidad de deshacer. Solo el propio perfil (o su gestor).
 model IaAccion {
@@ -1033,6 +1048,8 @@ model IaMetrica {
   modo     String   // 'stream' | 'json'
   ms       Int
   trozos   Int      @default(0)
+  // Tokens de SALIDA reportados por el proveedor (0 si no los da) (#z4)
+  tokens   Int      @default(0)
   ok       Boolean
   error    String?
   creadoEn DateTime @default(now())

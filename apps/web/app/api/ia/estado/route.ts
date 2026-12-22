@@ -5,6 +5,8 @@ import { rateLimitByIp } from '@/lib/rate-limit-ip'
 import { pagaPrimeroPermitido, cadenaIA } from '@/lib/ia'
 import { resumenMetricasIA, historicoMetricas } from '@/lib/ia-metricas'
 import { saludApp, type SaludApp } from '@/lib/health'
+import { ultimosErrores } from '@/lib/errores'
+import { calcularCostes, type CosteSlotIA } from '@/lib/ia-costes'
 import { resolvePerfilActivo } from '@/lib/resolve-perfil-activo'
 import { usoMensualIA, inicioDelMes, limiteMensualIA } from '@/lib/ia-presupuesto'
 import { esAdmin, ultimasValoraciones } from '@/lib/admin'
@@ -87,6 +89,8 @@ export async function GET(req: NextRequest) {
     let metricas: ReturnType<typeof resumenMetricasIA> | undefined
     let metricasHistorico: Awaited<ReturnType<typeof historicoMetricas>> | undefined
     let salud: SaludApp | undefined
+    let errores: Awaited<ReturnType<typeof ultimosErrores>> | undefined
+    let costes: CosteSlotIA[] | undefined
     let cadena: { slot: string; modelo: string; modeloChat?: string; formato: string; timeoutMs: number }[] | undefined
     let valoraciones: Awaited<ReturnType<typeof ultimasValoraciones>> | undefined
 
@@ -107,10 +111,14 @@ export async function GET(req: NextRequest) {
         metricasHistorico = await historicoMetricas(clienteAdmin, dias)
         // Salud de la app (#s): latidos de los crons + frescura + volumen
         salud = await saludApp(clienteAdmin)
+        // Errores recientes (#z1): los capturan las fronteras y serverError
+        errores = await ultimosErrores(clienteAdmin, 20)
       } catch {
         valoraciones = [] // sin SERVICE_ROLE_KEY no hay histórico
         metricasHistorico = { porSlot: [], porDia: [], total: 0 }
       }
+      // Coste € del rango por proveedor (#z4): precio por env,0 si no hay
+      costes = calcularCostes(metricasHistorico?.porSlot ?? [], dias)
     }
 
     return NextResponse.json({
@@ -119,7 +127,7 @@ export async function GET(req: NextRequest) {
       // De aquí en adelante, SOLO admin (uso, valoraciones, métricas, cadena
       // y valoraciones de todos los perfiles): a un usuario normal no le
       // interesan sus cifras de consumo ni las métricas de la plataforma.
-      ...(admin ? { uso, feedback, metricas, dias, metricasHistorico, salud, cadena, valoraciones } : {}),
+      ...(admin ? { uso, feedback, metricas, dias, metricasHistorico, salud, errores, costes, cadena, valoraciones } : {}),
     })
   } catch (error) {
     return serverError(error)

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Activity, ShieldAlert, RefreshCw, ThumbsUp, ThumbsDown, ArrowLeft, Download, Zap } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
 import { descargarCsv } from '@/lib/descargar-csv'
+import { formatoEuro } from '@/lib/ia-costes'
 import { cn } from '@/lib/utils'
 
 interface UsoIA { usados: number; limite: number; restantes: number | null }
@@ -14,10 +15,21 @@ interface MetricaSlot {
   slot: string
   llamadas: number
   fallos: number
+  /** Tokens de salida acumulados en el rango (0 si el proveedor no los da) */
+  tokens: number
   msMedio: number
   ultimoMs: number
   ultimoOk: boolean
   ultimo: string
+}
+/** Coste en € de un slot para el rango (#z4) */
+interface CosteSlot {
+  slot: string
+  llamadas: number
+  tokens: number
+  precioEurMillon: number
+  costeEur: number
+  mesEur: number
 }
 interface SlotCadena {
   slot: string
@@ -68,6 +80,10 @@ interface EstadoIA {
   metricasHistorico?: HistoricoIA
   /** Salud de la app: crons, frescura y volumen (#s) */
   salud?: SaludApp
+  /** Últimos errores capturados (#z1) */
+  errores?: { ruta: string; mensaje: string; contexto: string; creadoEn: string }[]
+  /** Coste € del rango por proveedor (#z4) */
+  costes?: CosteSlot[]
   cadena?: SlotCadena[]
   valoraciones?: Valoracion[]
 }
@@ -174,20 +190,29 @@ export function EstadoIAPageClient() {
   const porDia = historico.porDia
   const cadena = estado.cadena ?? []
   const valoraciones = estado.valoraciones ?? []
+  const costes = estado.costes ?? []
+  const costeTotalRango = costes.reduce((s, c) => s + c.costeEur, 0)
+  const costeTotalMes = costes.reduce((s, c) => s + c.mesEur, 0)
 
   /** Exporta el rango consultado a CSV (anti-fórmulas con celdaCsv) */
   const descargarMetricas = () => {
     const filas: string[][] = [
       [`Por slot (${estado.dias ?? dias} días)`],
-      ['slot', 'llamadas', 'fallos', 'msMedio', 'ultimoMs', 'ultimaOk', 'ultima'],
+      ['slot', 'llamadas', 'fallos', 'tokens', 'msMedio', 'ultimoMs', 'ultimaOk', 'ultima'],
       ...historico.porSlot.map(m => [
-        m.slot, String(m.llamadas), String(m.fallos), String(m.msMedio), String(m.ultimoMs),
+        m.slot, String(m.llamadas), String(m.fallos), String(m.tokens ?? 0), String(m.msMedio), String(m.ultimoMs),
         m.ultimoOk ? 'si' : 'no', m.ultimo,
       ]),
       [],
       ['Por día'],
       ['dia', 'llamadas', 'fallos', 'msMedio'],
       ...porDia.map(d => [d.dia, String(d.llamadas), String(d.fallos), String(d.msMedio)]),
+      [],
+      ['Coste (€)'],
+      ['slot', 'tokens', 'precioEurMillon', 'costeRangoEur', 'estimadoMesEur'],
+      ...costes.map(c => [
+        c.slot, String(c.tokens), String(c.precioEurMillon), String(c.costeEur), String(c.mesEur),
+      ]),
     ]
     descargarCsv(filas, `estado-ia-${new Date().toISOString().slice(0, 10)}.csv`)
   }
@@ -332,6 +357,34 @@ export function EstadoIAPageClient() {
         </Card>
       )}
 
+      {/* ── Últimos errores (#z1) ── */}
+      {estado.errores && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t('estadoIA.erroresTitulo')}</CardTitle>
+            <CardDescription>{t('estadoIA.erroresDetalle')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {estado.errores.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('estadoIA.sinErrores')}</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {estado.errores.map((e, i) => (
+                  <li key={`${e.creadoEn}-${i}`} className="rounded border px-2 py-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                      <span className="font-mono truncate">{e.ruta}</span>
+                      <span className="shrink-0">{fechaCorta(e.creadoEn)} · {e.contexto}</span>
+                    </div>
+                    <p className="mt-0.5 break-words">{e.mensaje}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 text-xs text-muted-foreground">{t('estadoIA.notaErrores')}</p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* ── Cadena configurada ── */}
       <Card>
         <CardHeader>
@@ -434,6 +487,7 @@ export function EstadoIAPageClient() {
                       <th className="py-2 pr-3">{t('estadoIA.slot')}</th>
                       <th className="py-2 pr-3 text-right">{t('estadoIA.llamadas')}</th>
                       <th className="py-2 pr-3 text-right">{t('estadoIA.fallos')}</th>
+                      <th className="py-2 pr-3 text-right">{t('estadoIA.tokens')}</th>
                       <th className="py-2 pr-3 text-right">{t('estadoIA.msMedio')}</th>
                       <th className="py-2 pr-3 text-right">{t('estadoIA.ultimo')}</th>
                       <th className="py-2 text-right">{t('estadoIA.estado')}</th>
@@ -447,6 +501,7 @@ export function EstadoIAPageClient() {
                         <td className={cn('py-2 pr-3 text-right', m.fallos > 0 && 'text-red-600 dark:text-red-400')}>
                           {m.fallos}
                         </td>
+                        <td className="py-2 pr-3 text-right text-muted-foreground">{m.tokens ?? 0}</td>
                         <td className="py-2 pr-3 text-right">{m.msMedio} ms</td>
                         <td className="py-2 pr-3 text-right text-xs text-muted-foreground">{fechaCorta(m.ultimo)}</td>
                         <td className="py-2 text-right">
@@ -474,6 +529,69 @@ export function EstadoIAPageClient() {
           <p className="mt-1 text-xs text-muted-foreground">{t('estadoIA.notaInstancia')}</p>
         </CardContent>
       </Card>
+
+      {/* ── Coste € por proveedor (#z4) ── */}
+      {estado.costes && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t('estadoIA.costeTitulo')}</CardTitle>
+            <CardDescription>{t('estadoIA.costeDetalle')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {costes.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('estadoIA.costeSinCostes')}</p>
+            ) : (
+              <>
+                <div className="mb-4 flex flex-wrap gap-8">
+                  <div>
+                    <p className="text-2xl font-bold">{formatoEuro(costeTotalRango)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('estadoIA.costeRango').replace('{dias}', String(estado.dias ?? dias))}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{formatoEuro(costeTotalMes)}</p>
+                    <p className="text-xs text-muted-foreground">{t('estadoIA.costeMes')}</p>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                        <th className="py-2 pr-3">{t('estadoIA.slot')}</th>
+                        <th className="py-2 pr-3 text-right">{t('estadoIA.llamadas')}</th>
+                        <th className="py-2 pr-3 text-right">{t('estadoIA.tokens')}</th>
+                        <th className="py-2 pr-3 text-right">{t('estadoIA.costePrecio')}</th>
+                        <th className="py-2 pr-3 text-right">{t('estadoIA.costeRangoCol')}</th>
+                        <th className="py-2 text-right">{t('estadoIA.costeMes')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {costes.map(c => (
+                        <tr key={c.slot} className="border-b last:border-0">
+                          <td className="py-2 pr-3 font-medium uppercase">{c.slot}</td>
+                          <td className="py-2 pr-3 text-right">{c.llamadas}</td>
+                          <td className="py-2 pr-3 text-right text-muted-foreground">{c.tokens}</td>
+                          <td className="py-2 pr-3 text-right text-muted-foreground">
+                            {c.precioEurMillon > 0 ? `${c.precioEurMillon} €` : '—'}
+                          </td>
+                          <td className="py-2 pr-3 text-right">
+                            {c.precioEurMillon > 0 ? formatoEuro(c.costeEur) : '—'}
+                          </td>
+                          <td className="py-2 text-right font-medium">
+                            {c.precioEurMillon > 0 ? formatoEuro(c.mesEur) : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">{t('estadoIA.costeNota')}</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Últimas valoraciones (todos los perfiles) ── */}
       <Card>

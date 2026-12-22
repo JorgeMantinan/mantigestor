@@ -357,7 +357,7 @@ export async function pedirIA(
         registrarMetricaIA({ slot: proveedor.slot, modo: 'json', ms: Date.now() - inicio, trozos: 0, ok: false, error: 'respuesta vacía' })
         continue
       }
-      registrarMetricaIA({ slot: proveedor.slot, modo: 'json', ms: Date.now() - inicio, trozos: 0, ok: true })
+      registrarMetricaIA({ slot: proveedor.slot, modo: 'json', ms: Date.now() - inicio, trozos: 0, tokens: tokensDeUsage(json.usage), ok: true })
       return { texto, proveedor: proveedor.slot, truncado: estaTruncado(proveedor, json) }
     } catch (e) {
       // Sin red, timeout, Ollama apagado… → siguiente proveedor
@@ -401,6 +401,21 @@ export interface ResultadoSSE {
   conTokens: boolean
   /** Herramientas pedidas por el modelo durante el stream (function calling) */
   toolCalls?: LlamadaHerramienta[]
+  /** Tokens de SALIDA que reportó el proveedor en `usage` (si los envía) (#z4) */
+  tokens?: number
+}
+
+/**
+ * Extrae los tokens de SALIDA de un `usage` (Anthropic `output_tokens`,
+ * OpenAI-compat `completion_tokens`). Devuelve0 si el proveedor no los da.
+ */
+function tokensDeUsage(usage: unknown): number {
+  if (!usage || typeof usage !== 'object') return 0
+  const u = usage as { output_tokens?: unknown; completion_tokens?: unknown }
+  const n = typeof u.output_tokens === 'number' ? u.output_tokens
+    : typeof u.completion_tokens === 'number' ? u.completion_tokens
+    : 0
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0
 }
 
 /**
@@ -419,6 +434,8 @@ export async function leerSSE(
   let buffer = ''
   let truncado = false
   let conTokens = false
+  /** Tokens de salida reportados por el proveedor (#z4) */
+  let tokens = 0
   /** Acumulador por índice: OpenAI envía los trozos de tool_calls por `index` */
   const llamadas: LlamadaHerramienta[] = []
 
@@ -461,6 +478,8 @@ export async function leerSSE(
         }
       }
       if (opcion?.finish_reason === 'length') truncado = true
+      // Algunos proveedores mandan `usage` en el último trozo (#z4)
+      tokens = tokensDeUsage(json.usage) || tokens
       return
     }
 
@@ -474,6 +493,8 @@ export async function leerSSE(
     } else if (json.type === 'message_delta') {
       const stop = (json.delta as { stop_reason?: unknown } | undefined)?.stop_reason
       if (stop === 'max_tokens') truncado = true
+      // message_delta lleva el uso final (output_tokens) (#z4)
+      tokens = tokensDeUsage(json.usage) || tokens
     }
   }
 
@@ -495,6 +516,7 @@ export async function leerSSE(
   return {
     truncado,
     conTokens,
+    ...(tokens > 0 ? { tokens } : {}),
     ...(llamadas.filter(l => l.nombre).length > 0 ? { toolCalls: llamadas.filter(l => l.nombre) } : {}),
   }
 }
@@ -571,7 +593,7 @@ export async function pedirIACorriendo(
           registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: emitidos, ok: false, error: 'stream sin tokens' })
           return { estado: 'sin-tokens' }
         }
-        registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: emitidos, ok: true })
+        registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: emitidos, tokens: leido.tokens ?? 0, ok: true })
         return {
           estado: 'hecho',
           res: {

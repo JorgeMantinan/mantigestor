@@ -504,6 +504,14 @@ export const swaggerSpec = {
         responses: { 200: { description: '{ ok, mensaje }' }, 400: { description: 'Acción no deshacible, ya deshecha o inválida' }, 401: { $ref: '#/components/responses/SinSesion' }, 404: { description: 'Acción no encontrada' }, 403: { description: 'Perfil en modo solo lectura' } },
       },
     },
+    '/api/errores': {
+      post: {
+        tags: ['IA'], summary: 'Registrar un error de la app (cliente o servidor)',
+        description: 'Lo llaman las fronteras de error y los fallos del chat. El perfilId SIEMPRE sale de la sesión. Rate limit:10/min.',
+        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['ruta', 'mensaje', 'contexto'], properties: { ruta: { type: 'string' }, mensaje: { type: 'string' }, contexto: { type: 'string', enum: ['client', 'server'] } } } } } },
+        responses: { 200: { description: '{ ok }' }, 400: { $ref: '#/components/responses/Invalido' }, 401: { $ref: '#/components/responses/SinSesion' }, 429: { $ref: '#/components/responses/RateLimit' } },
+      },
+    },
     '/api/fiscal/datos': {
       get: {
         tags: ['Fiscal'],
