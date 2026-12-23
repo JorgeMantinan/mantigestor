@@ -517,6 +517,43 @@ describe('pedirIACorriendo — cadena con streaming', () => {
       globalThis.fetch = original
     }
   })
+
+  it('#z4 pide usage con stream_options y se repite sin él si el proveedor responde400', async () => {
+    fijarEntorno({
+      IA_CADENA: 'gratis',
+      IA_GRATIS_URL: 'https://api.test/v1',
+      IA_GRATIS_KEY: 'k',
+      IA_GRATIS_MODELO: 'm',
+    })
+
+    const cuerpos: Record<string, unknown>[] = []
+    const original = globalThis.fetch
+    globalThis.fetch = (async (_url: unknown, init?: { body?: string }) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      cuerpos.push(body)
+      // El proveedor rechaza stream_options (HTTP400)
+      if (cuerpos.length === 1) return { ok: false, status: 400, json: async () => ({}) } as Response
+      const sse = 'data: {"choices":[{"delta":{"content":"hola"}}]}\n\n'
+        + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"completion_tokens":7}}\n\n'
+        + 'data: [DONE]\n\n'
+      return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+    }) as typeof fetch
+
+    try {
+      const tokens: string[] = []
+      const r = await pedirIACorriendo(
+        { mensajes: [{ rol: 'user', contenido: 'hola' }] },
+        t => tokens.push(t),
+      )
+
+      expect(tokens.join('')).toBe('hola')
+      expect(cuerpos).toHaveLength(2)
+      expect((cuerpos[0]!.stream_options as { include_usage: boolean }).include_usage).toBe(true)
+      expect(cuerpos[1]!.stream_options).toBeUndefined() // reintento sin pedir usage
+    } finally {
+      globalThis.fetch = original
+    }
+  })
 })
 
 describe('validarImagenChat del chat — jpeg/png/webp/gif y5 MB', () => {

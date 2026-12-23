@@ -208,7 +208,7 @@ function cabeceras(proveedor: ProveedorIA, sesion?: string): Record<string, stri
   return base
 }
 
-function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false): unknown {
+function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false, conUso = true): unknown {
   const maxTokens = p.maxTokens ?? 1500
   // #15: el chat puede usar un modelo propio (IA_<SLOT>_MODELO_CHAT)
   const modelo = p.modeloChat && proveedor.modeloChat ? proveedor.modeloChat : proveedor.modelo
@@ -275,6 +275,10 @@ function cuerpo(proveedor: ProveedorIA, p: PeticionIA, stream = false): unknown 
     model: modelo,
     max_tokens: maxTokens,
     ...(stream ? { stream: true } : {}),
+    // #z4: las APIs OpenAI solo mandan `usage` en el último trozo si se lo
+    // pide stream_options; sin esto no habría tokens que contabilizar.
+    // (Anthropic ya manda usage en message_delta sin pedir nada.)
+    ...(stream && conUso ? { stream_options: { include_usage: true } } : {}),
     ...(p.herramientas?.length
       ? {
           tools: p.herramientas.map(h => ({
@@ -559,7 +563,7 @@ export async function pedirIACorriendo(
     : TIMEOUT_POR_DEFECTO_MS
 
   for (const proveedor of proveedores) {
-    const intentar = async (conHerramientas: boolean): Promise<Intento> => {
+    const intentar = async (conHerramientas: boolean, conUso = true): Promise<Intento> => {
       let emitidos = 0
       const inicio = Date.now()
       const peticion: PeticionIA = conHerramientas ? p : { ...p, herramientas: undefined }
@@ -567,11 +571,17 @@ export async function pedirIACorriendo(
         const respuesta = await fetch(endpoint(proveedor), {
           method: 'POST',
           headers: cabeceras(proveedor, p.sesion),
-          body: JSON.stringify(cuerpo(proveedor, peticion, true)),
+          body: JSON.stringify(cuerpo(proveedor, peticion, true, conUso)),
           signal: AbortSignal.timeout(proveedor.timeoutMs ?? timeout),
         })
 
         if (!respuesta.ok) {
+          // Un proveedor que rechaza `stream_options` (HTTP400) se repite SIN
+          // pedir usage: se pierde el recuento de tokens, no la respuesta (#z4).
+          // Si van tools, el reintento sin tools de abajo se encarga primero.
+          if (respuesta.status === 400 && conUso && !conHerramientas && proveedor.formato === 'openai') {
+            return intentar(conHerramientas, false)
+          }
           console.error(`IA[${proveedor.slot}]: HTTP ${respuesta.status}`)
           registrarMetricaIA({ slot: proveedor.slot, modo: 'stream', ms: Date.now() - inicio, trozos: 0, ok: false, error: `HTTP ${respuesta.status}` })
           return { estado: 'fallo' }
