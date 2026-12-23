@@ -188,6 +188,7 @@ pnpm --filter=database exec -- dotenv -e ../../.env.local -- prisma db execute -
 pnpm db:push          # Push schema a Supabase
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- tsx scripts/run-sql-pg.ts prisma/migrations/<x>/migration.sql  # Ejecutar SQL multi-sentencia (DO $$)
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- tsx scripts/rls-audit.ts  # Auditar RLS de todas las tablas
+pnpm --filter=database exec -- dotenv -e ../../.env.local -- tsx scripts/diagnostico-ia.ts  # IA: ¿falla algún proveedor? (llamadas/fallos por slot, uso del chat, errores #z1)
 pnpm db:generate      # Regenerar Prisma client
 pnpm typecheck        # TypeScript check global
 pnpm --filter=web lint    # Lint web
