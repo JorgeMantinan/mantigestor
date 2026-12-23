@@ -547,6 +547,7 @@ describe('pedirIACorriendo — cadena con streaming', () => {
       )
 
       expect(tokens.join('')).toBe('hola')
+      expect(r).toEqual({ proveedor: 'gratis', truncado: false })
       expect(cuerpos).toHaveLength(2)
       expect((cuerpos[0]!.stream_options as { include_usage: boolean }).include_usage).toBe(true)
       expect(cuerpos[1]!.stream_options).toBeUndefined() // reintento sin pedir usage

@@ -2,9 +2,14 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
-  fullyParallel: false,
+  // Un solo worker: los3 proyectos comparten IP y cada carga de página
+  // consulta Supabase (`auth/user`); en paralelo se perdía la sesión a
+  // mitad de suite y los specs de fiscal veían el wizard otra vez.
+  workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // Transitorios (rate limit de auth, latencia): un reintento basta;
+  // un fallo real sigue fallando (dos intentos seguidos)
+  retries: 1,
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:3000',

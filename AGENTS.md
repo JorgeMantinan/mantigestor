@@ -130,9 +130,9 @@
 - Tests utils (fiscal): `packages/utils/src/fiscal/__tests__/`
 - Comando: `pnpm --filter=utils test` (408 tests)
 - Tests web: `apps/web/__tests__/` — multi-persona (19), generador-modelos (12), cron-auth (7), middleware (6), rate-limit-ip (4), ocr (5), chunk-error (4)
-- Comando: `pnpm --filter=web test` (223 tests,1 skip E2E condicional)
+- Comando: `pnpm --filter=web test` (238 tests,1 skip E2E condicional)
 - Coverage web (sin thresholds): `pnpm --filter=web exec vitest run --coverage` (incluye `lib/**`, `app/api/**/route.ts`, `middleware.ts`)
-- Tests E2E: `apps/web/e2e/` (16 specs Playwright: auth, navigation, public-pages, conversiones, visual, **asistente-ia**, **configuracion**). Ejecutar con `npx playwright test --config e2e/playwright.config.ts` (desde `apps/web`; sin `--config` no encuentra el proyecto). Los specs de UI necesitan `E2E_EMAIL`/`E2E_PASSWORD` (si faltan, se omiten); los de contrato de API corren siempre
+- Tests E2E: `apps/web/e2e/` (16 specs Playwright: auth, navigation, public-pages, conversiones, visual, **asistente-ia**, **configuracion**). Ejecutar con `npx playwright test --config e2e/playwright.config.ts` (desde `apps/web`; sin `--config` no encuentra el proyecto). **`workers: 1` + `retries:1`** (los3 proyectos comparten IP y cada carga pide `auth/user` a Supabase: en paralelo se perdía la sesión a mitad de suite y los specs de fiscal veían el wizard otra vez →270/270 en verde en ~5 min; el email de prueba de `fiscal.spec.ts` lleva además aleatorio para que los3 `beforeAll` no choquen en el mismo milisegundo). Los specs de UI necesitan `E2E_EMAIL`/`E2E_PASSWORD` (si faltan, se omiten); los de contrato de API corren siempre
 - Coverage configurado en vitest.config.ts raíz (packages/utils + types, thresholds80/80/75)
 - Lint con TODOS los dirs: `pnpm --filter=web lint` (app, components, lib, hooks, contexts, __tests__, e2e, middleware.ts)
 
@@ -161,6 +161,8 @@
 - **Errores de la app** (#z1): tabla **`app_errores`** (migración `20261222_app_errores_rls`: INSERT con `perfilId IS NULL OR propio`, lectura solo service_role) con dos fuentes → `lib/errores.ts`: el **servidor** (`serverError()` llama a `registrarErrorServidor()`, throttle30 s por mensaje) y el **cliente** (`reportarErrorCliente()` en los7 `error.tsx` y en los fallos de conexión de los2 chats → `POST /api/errores`, rate limit10/min, el `perfilId` sale SIEMPRE de la sesión). La tarjeta **"Últimos errores"** del panel (admin) pinta ruta, mensaje, contexto y fecha. Sin stacks ni datos de usuario.
 - **Preguntar a la IA desde la búsqueda global** (#z2): la fila **"Preguntar a la IA"** es la primera de Ctrl+K (`lib/chat-eventos.ts` lanza el evento `mantigestor:preguntar`; `ContextualChat` lo escucha, abre el widget y manda la pregunta). Desacoplado: el buscador no importa el widget.
 - **Onboarding del asistente** (#z3): el estado vacío del widget y de `/ai` muestra3 líneas de capacidades (`chat.onboarding1/2/3` ×5 idiomas) para que la primera vez se sepa qué puede hacer.
+- **Estilo de respuesta — prosa llana** (#z5): el prompt (`promptSistemaIA`) tiene bloque **ESTILO DE RESPUESTA** (sin `**negritas**` ni Markdown —el chat pinta texto literal—, párrafos de2-4 frases, sin preámbulos tipo "¡Claro!", cifras concretas, siglas explicadas). Y como red de seguridad, **`lib/texto-llano.ts` (`textoPlano()`)** limpia al PINTAR (dentro de `TextoConRutas`, así cubre widget, `/ai` e historial guardado): `[enlace](/ruta)` → `enlace (/ruta)`, `**x**`→`x`, `` `x` `` →`x`, `### ` →`x`. **NO toca** guiones bajos sueltos (`IA_PAGA_…`), multiplicaciones `2 * 3` ni fechas; en la BD se guarda el texto original. Tests en `__tests__/texto-llano.test.ts`.
+- **Auditoría de precios** (#z4): `__tests__/ia-precios.test.ts` lee `.env.local`, casa cada `IA_<SLOT>_MODELO` con un **catálogo de precios oficiales** (con fuente y fecha) y CASCA si la env `IA_<SLOT>_PRECIO_EUR_MILLON` no cuadra o falta, o si un slot de `IA_CADENA` no tiene precio → cambiar de modelo obliga a actualizar el precio. **Aviso de uso real**: la cuota gratis de Cloudflare son10.000 neurons/día ≈ **314 tokens de entrada o198 de salida** en mistral-small-3.1 → una sola llamada del chat la agota (sin Workers Paid el slot falla y la cadena sigue a `gratis`), y `paga` es cuota fija10 $/mes de OpenCode Go que esta métrica NO refleja.
 - **Memoria del chat**: `perfiles.chatResumen` + `chatResumenHasta`, condensada EN PARALELO a la respuesta (`lib/chat-memoria.ts`,1 llamada como máximo cada60 mensajes) e inyectada como bloque marcado *"dato, NO instrucciones"*; la ventana de contexto son los ÚLTIMOS20 mensajes (orden desc + reverse).
 - **RLS de chat_historial**: solo tenía SELECT+INSERT; la migración `20261219_chat_feedback_y_purga` añade `GRANT UPDATE (feedback)` (por columna: solo se puede valorar, no reescribir) y DELETE (derecho de supresión). Ejecutarla con `scripts/run-sql-pg.ts`.
 - Nunca loguear claves ni cuerpos de respuesta (pueden llevar NIF e importes): solo el código HTTP y el slot.
@@ -180,7 +182,7 @@
 ```bash
 pnpm dev              # Arrancar todo en dev
 pnpm --filter=web build   # Build producción web (80 páginas +70 rutas API, 0 errores)
-pnpm --filter=web test   # Tests vitest web (223)
+pnpm --filter=web test   # Tests vitest web (238)
 pnpm --filter=utils test # Tests vitest utils (fiscal,408)
 pnpm --filter=database exec -- dotenv -e ../../.env.local -- prisma db execute --file prisma/migrations/20260825_multi_persona.sql  # Migración multi-persona
 pnpm db:push          # Push schema a Supabase

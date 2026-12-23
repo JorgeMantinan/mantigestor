@@ -45,7 +45,9 @@ let cookieSesion = ''
 
 async function crearSesion(): Promise<{ userId: string; cookie: string }> {
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { autoRefreshToken: false, persistSession: false } })
-  emailPrueba = `e2e-fiscal-${Date.now()}@test.mantigestor.dev`
+  // Aleatorio: los3 proyectos arrancan a la vez y con solo Date.now()
+  // chocaban en el mismo milisegundo → "User already registered"
+  emailPrueba = `e2e-fiscal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.mantigestor.dev`
   const creada = await admin.auth.admin.createUser({
     email: emailPrueba,
     password: `Pw-${Math.random().toString(36).slice(2)}!7Aa`,
