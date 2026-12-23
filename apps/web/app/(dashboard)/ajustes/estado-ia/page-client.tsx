@@ -193,6 +193,8 @@ export function EstadoIAPageClient() {
   const costes = estado.costes ?? []
   const costeTotalRango = costes.reduce((s, c) => s + c.costeEur, 0)
   const costeTotalMes = costes.reduce((s, c) => s + c.mesEur, 0)
+  /** ¿Al menos un slot tiene precio? Si no, ni el total ni las filas calculan */
+  const hayPrecios = costes.some(c => c.precioEurMillon !== null)
 
   /** Exporta el rango consultado a CSV (anti-fórmulas con celdaCsv) */
   const descargarMetricas = () => {
@@ -544,13 +546,13 @@ export function EstadoIAPageClient() {
               <>
                 <div className="mb-4 flex flex-wrap gap-8">
                   <div>
-                    <p className="text-2xl font-bold">{formatoEuro(costeTotalRango)}</p>
+                    <p className="text-2xl font-bold">{hayPrecios ? formatoEuro(costeTotalRango) : '—'}</p>
                     <p className="text-xs text-muted-foreground">
                       {t('estadoIA.costeRango').replace('{dias}', String(estado.dias ?? dias))}
                     </p>
                   </div>
                   <div>
-                    <p className="text-2xl font-bold">{formatoEuro(costeTotalMes)}</p>
+                    <p className="text-2xl font-bold">{hayPrecios ? formatoEuro(costeTotalMes) : '—'}</p>
                     <p className="text-xs text-muted-foreground">{t('estadoIA.costeMes')}</p>
                   </div>
                 </div>
@@ -573,13 +575,13 @@ export function EstadoIAPageClient() {
                           <td className="py-2 pr-3 text-right">{c.llamadas}</td>
                           <td className="py-2 pr-3 text-right text-muted-foreground">{c.tokens}</td>
                           <td className="py-2 pr-3 text-right text-muted-foreground">
-                            {c.precioEurMillon > 0 ? `${c.precioEurMillon} €` : '—'}
+                            {c.precioEurMillon !== null ? `${c.precioEurMillon} €` : '—'}
                           </td>
                           <td className="py-2 pr-3 text-right">
-                            {c.precioEurMillon > 0 ? formatoEuro(c.costeEur) : '—'}
+                            {c.precioEurMillon !== null ? formatoEuro(c.costeEur) : '—'}
                           </td>
                           <td className="py-2 text-right font-medium">
-                            {c.precioEurMillon > 0 ? formatoEuro(c.mesEur) : '—'}
+                            {c.precioEurMillon !== null ? formatoEuro(c.mesEur) : '—'}
                           </td>
                         </tr>
                       ))}

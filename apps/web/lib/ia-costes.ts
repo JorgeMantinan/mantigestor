@@ -16,9 +16,12 @@ export interface CosteSlotIA {
   llamadas: number
   /** Tokens de salida acumulados en el rango (0 si el proveedor no los da) */
   tokens: number
-  /** € por millón de tokens (env,0 = sin precio configurado) */
-  precioEurMillon: number
-  /** Coste real del rango en € */
+  /**
+   * € por millón de tokens. `null` = sin env (sin precio configurado → el
+   * panel pinta «—»); `0` = env explícita a0 (modelo gratis →0,00 €).
+   */
+  precioEurMillon: number | null
+  /** Coste real del rango en € (0 si no hay precio) */
   costeEur: number
   /** Extrapolación a30 días (€/mes) para poder comparar con la cuota */
   mesEur: number
@@ -26,13 +29,15 @@ export interface CosteSlotIA {
 
 /**
  * Precio del slot desde `IA_<SLOT>_PRECIO_EUR_MILLON` (p. ej.
- * `IA_PAGA_PRECIO_EUR_MILLON=2`). Devuelve0 si falta o no es un número
- * positivo: mejor no calcular nada que calcular mal.
+ * `IA_PAGA_PRECIO_EUR_MILLON=0.47`). Devuelve `null` si la env no está
+ * (nunca se inventa un precio) y `0` si está a0 (modelo gratis).
  */
-export function precioSlot(slot: string): number {
+export function precioSlot(slot: string): number | null {
   const clave = `IA_${slot.toUpperCase()}_PRECIO_EUR_MILLON`
-  const valor = Number(process.env[clave])
-  return Number.isFinite(valor) && valor > 0 ? valor : 0
+  const bruto = process.env[clave]
+  if (bruto === undefined || bruto.trim() === '') return null
+  const valor = Number(bruto)
+  return Number.isFinite(valor) && valor >= 0 ? valor : null
 }
 
 function redondear(x: number): number {
@@ -52,7 +57,7 @@ export function calcularCostes(
   return resumenes
     .map(r => {
       const precio = precioSlot(r.slot)
-      const coste = (r.tokens / 1_000_000) * precio
+      const coste = precio === null ? 0 : (r.tokens / 1_000_000) * precio
       return {
         slot: r.slot,
         llamadas: r.llamadas,

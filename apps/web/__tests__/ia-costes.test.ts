@@ -25,16 +25,26 @@ describe('coste € por proveedor (#z4)', () => {
     }
   })
 
-  it('sin env el precio es0 (nunca se inventa)', () => {
-    expect(precioSlot('paga')).toBe(0)
+  it('sin env no hay precio (null: nunca se inventa)', () => {
+    expect(precioSlot('paga')).toBeNull()
     process.env.IA_PAGA_PRECIO_EUR_MILLON = '2,5' // no es número válido
-    expect(precioSlot('paga')).toBe(0)
+    expect(precioSlot('paga')).toBeNull()
+    process.env.IA_PAGA_PRECIO_EUR_MILLON = '   ' // vacía
+    expect(precioSlot('paga')).toBeNull()
+  })
+
+  it('env a0 = modelo gratis (0, distinto de "sin precio")', () => {
+    process.env.IA_GRATIS_PRECIO_EUR_MILLON = '0'
+    expect(precioSlot('gratis')).toBe(0)
+    const costes = calcularCostes([resumen('gratis', 1_000_000)], 30)
+    expect(costes[0]!.precioEurMillon).toBe(0)
+    expect(costes[0]!.costeEur).toBe(0)
   })
 
   it('lee el precio de la env IA_<SLOT>_PRECIO_EUR_MILLON', () => {
     process.env.IA_PAGA_PRECIO_EUR_MILLON = '2'
     expect(precioSlot('paga')).toBe(2)
-    expect(precioSlot('gratis')).toBe(0) // cada slot tiene su env
+    expect(precioSlot('gratis')).toBeNull() // cada slot tiene su env
     // El nombre se mayúscula: el slot puede venir en minúsculas
     expect(precioSlot('PAGA')).toBe(2)
   })
