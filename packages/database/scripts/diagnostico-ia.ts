@@ -44,6 +44,12 @@ const CONSULTAS: { titulo: string; sql: string }[] = [
           FROM chat_historial WHERE "creadoEn" > now() - interval '30 days'`,
   },
   {
+    titulo: 'Latidos de crons: ¿siguen corriendo? (el panel usa lo mismo)',
+    sql: `SELECT ruta, max("creadoEn") AS ultimo_latido,
+                 round(EXTRACT(EPOCH FROM (now() - max("creadoEn"))) / 3600, 1) AS horas_desde
+          FROM cron_heartbeats GROUP BY ruta ORDER BY ultimo_latido DESC`,
+  },
+  {
     titulo: 'Errores de la app capturados por el panel (#z1)',
     sql: `SELECT ruta, contexto, count(*) AS veces, max("creadoEn") AS ultimo,
                  max(left(mensaje, 120)) AS ultimo_mensaje

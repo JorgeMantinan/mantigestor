@@ -48,6 +48,13 @@ export function badRequest(error: unknown) {
 }
 
 export function serverError(error: unknown) {
+  // Cuerpo JSON vacío o corto (`await req.json()` sobre un POST sin cuerpo):
+  // es un error del CLIENTE, no del servidor →400 y ni se registra en el
+  // panel (ahí solo interesan los fallos reales). Sin esto, cada prueba con
+  // el cuerpo mal formado colgaba un500 ficticio en `app_errores`.
+  if (error instanceof SyntaxError && /json/i.test(error.message)) {
+    return NextResponse.json({ error: 'Cuerpo JSON inválido' }, { status: 400 })
+  }
   // Solo message: los PostgrestError traen `details` con valores de fila
   // (emails, NIFs) que no deben acabar en los logs de Vercel
   const mensaje = error && typeof error === 'object' && 'message' in error
