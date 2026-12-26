@@ -10,15 +10,27 @@
 // En test no se toca la BD.
 // ============================================================
 
+import { after } from 'next/server'
+
 /** Días que se conservan los latidos (limpieza ocasional) */
 const DIAS_RETENCION = 40
 
-/** Marca que este cron acaba de arrancar (fire-and-forget). */
+/**
+ * Marca que este cron acaba de arrancar (fire-and-forget).
+ *
+ * El volcado va con `after()` de Next: sin él, un cron que RESUELVE RÁPIDO
+ * (p. ej. `push-notifications` que no tiene vencimientos y contesta en milisegundos)
+ * apagaba la función antes de que el insert asíncrono terminara → **latido perdido**
+ * y el panel de salud lo pintaba como "cron muerto". Con `after()` Next espera
+ * a que termine antes de apagar la instancia. Si `after` no estuviera disponible
+ * (contexto fuera de request), se cae al comportamiento anterior: mejor un latido
+ * perdido que un cron roto.
+ */
 export function marcarEjecucionCron(ruta: string): void {
   if (process.env.NODE_ENV === 'test') return
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return
 
-  void (async () => {
+  const volcado = async () => {
     try {
       const { createAdminClient } = await import('@/lib/supabase/admin')
       const admin = createAdminClient()
@@ -35,5 +47,12 @@ export function marcarEjecucionCron(ruta: string): void {
     } catch {
       // silencioso: el diagnóstico nunca puede tumbar un cron
     }
-  })()
+  }
+
+  try {
+    after(volcado())
+  } catch {
+    // Sin contexto de request (tests, scripts): como antes, best-effort
+    void volcado()
+  }
 }
