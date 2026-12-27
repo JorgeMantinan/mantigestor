@@ -119,7 +119,7 @@ export default function FacturasPage() {
       }
       const { data, error } = await query
       if (error) {
-        toast.error('Error al cargar las facturas')
+        toast.error(t('facturas.errorCargar'))
         return
       }
       if (data) {
@@ -127,11 +127,11 @@ export default function FacturasPage() {
         guardarEnCache(cacheKey, data as Factura[])
       }
     } catch {
-      toast.error('Error al cargar las facturas')
+      toast.error(t('facturas.errorCargar'))
     } finally {
       setLoading(false)
     }
-  }, [getSupabase, empresaActiva?.id, perfilActivoId])
+  }, [getSupabase, empresaActiva?.id, perfilActivoId, t])
 
   useEffect(() => { fetchFacturas() }, [fetchFacturas])
 
@@ -153,14 +153,16 @@ export default function FacturasPage() {
       if (error) throw error
       await logAccion('eliminar', 'factura', id, `Factura ${factura?.numero ?? ''} eliminada`)
       setFacturas(prev => prev.filter(f => f.id !== id))
-      toast.success('Factura eliminada')
+      toast.success(t('facturas.facturaEliminada'))
     } catch {
-      toast.error('Error al eliminar la factura')
+      toast.error(t('facturas.errorEliminar'))
     }
   }
 
   const formatMoney = (cents: number, moneda?: string) =>
     formatoMoneda(cents / 100, moneda ?? 'EUR')
+
+  const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
 
   const toggleSort = (campo: OrdenCampo) => {
     if (ordenCampo === campo) {
@@ -197,9 +199,9 @@ export default function FacturasPage() {
       await logAccion('eliminar', 'factura', ids.join(','), `${ids.length} facturas eliminadas`)
       setFacturas(prev => prev.filter(f => !seleccionadas.has(f.id)))
       setSeleccionadas(new Set())
-      toast.success(`${ids.length} factura${ids.length !== 1 ? 's' : ''} eliminada${ids.length !== 1 ? 's' : ''}`)
+      toast.success(t('facturas.facturasEliminadas').replace('{n}', String(ids.length)))
     } catch {
-      toast.error('Error al eliminar las facturas')
+      toast.error(t('facturas.errorEliminarVarias'))
     }
   }
 
@@ -220,9 +222,13 @@ export default function FacturasPage() {
       })
       setFacturas(prev => prev.map(f => seleccionadas.has(f.id) ? { ...f, estado: nuevoEstado } : f))
       setSeleccionadas(new Set())
-      toast.success(`${ids.length} factura${ids.length !== 1 ? 's' : ''} marcada${ids.length !== 1 ? 's' : ''} como ${nuevoEstado}`)
+      toast.success(
+        t('facturas.facturasMarcadas')
+          .replace('{n}', String(ids.length))
+          .replace('{estado}', t(`facturas.${nuevoEstado}`))
+      )
     } catch {
-      toast.error('Error al cambiar el estado de las facturas')
+      toast.error(t('facturas.errorCambiarEstado'))
     } finally {
       setCambiandoEstado(false)
     }
@@ -251,7 +257,7 @@ export default function FacturasPage() {
     ]
 
     const headers = [
-      'Fecha', 'Tipo', 'NÂº Factura', 'Contraparte', 'NIF',
+      'Fecha', 'Tipo', 'Nº Factura', 'Contraparte', 'NIF',
       'Base Imponible', 'IVA', 'Total', 'Estado', 'Moneda',
       'Tipo Cambio', 'Etiquetas',
     ]
@@ -293,7 +299,7 @@ export default function FacturasPage() {
         <thead><tr style="background:#f3f4f6">
           <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">Fecha</th>
           <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">Tipo</th>
-          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">NÂº</th>
+          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">Nº</th>
           <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">Contraparte</th>
           <th style="padding:6px;text-align:right;border-bottom:2px solid #d1d5db">Base</th>
           <th style="padding:6px;text-align:right;border-bottom:2px solid #d1d5db">IVA</th>
@@ -368,7 +374,7 @@ export default function FacturasPage() {
           <p className="text-muted-foreground">{t('facturas.subtitulo')}</p>
           {soloLectura && (
             <span className="inline-block mt-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-              Solo lectura
+              {t('facturas.soloLectura')}
             </span>
           )}
         </div>
@@ -404,7 +410,7 @@ export default function FacturasPage() {
           </div>
           <Button variant="outline" size="sm" className="sm:hidden"
             onClick={() => setMostrarFiltrosMovil(!mostrarFiltrosMovil)}>
-            <Filter className="mr-1 h-4 w-4" /> {mostrarFiltrosMovil ? 'Ocultar filtros' : 'Más filtros'}
+            <Filter className="mr-1 h-4 w-4" /> {mostrarFiltrosMovil ? t('facturas.ocultarFiltros') : t('facturas.masFiltros')}
             {(filtro !== 'todas' || filtroEstado !== 'todos' || fechaDesde || fechaHasta || filtroTag.length > 0) && (
               <span className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
                 {(filtro !== 'todas' ? 1 : 0) + (filtroEstado !== 'todos' ? 1 : 0) + (fechaDesde ? 1 : 0) + (fechaHasta ? 1 : 0) + (filtroTag.length > 0 ? 1 : 0)}
@@ -415,10 +421,10 @@ export default function FacturasPage() {
         <div className={`flex flex-col gap-3 sm:flex-row sm:items-center ${!mostrarFiltrosMovil ? 'hidden sm:flex' : 'flex'}`}>
           <div className="flex items-center gap-2">
             <Input type="date" value={fechaDesde} onChange={e => { setFechaDesde(e.target.value); setPage(0) }}
-              className="w-[150px]" placeholder="Desde" aria-label="Fecha desde" />
+              className="w-[150px]" placeholder={t('facturas.desde')} aria-label={t('facturas.fechaDesdeLabel')} />
             <span className="text-muted-foreground text-xs">—</span>
             <Input type="date" value={fechaHasta} onChange={e => { setFechaHasta(e.target.value); setPage(0) }}
-              className="w-[150px]" placeholder="Hasta" aria-label="Fecha hasta" />
+              className="w-[150px]" placeholder={t('facturas.hasta')} aria-label={t('facturas.fechaHastaLabel')} />
           </div>
           <div className="flex gap-2">
             {(['todas', 'ingreso', 'gasto'] as const).map(f => (
@@ -432,7 +438,7 @@ export default function FacturasPage() {
             {(['todos', 'pendiente', 'pagada', 'vencida'] as const).map(e => (
               <Button key={e} variant={filtroEstado === e ? 'secondary' : 'outline'} size="sm"
                 onClick={() => { setFiltroEstado(e); setPage(0) }}>
-                {e === 'todos' ? 'Todos' : e.charAt(0).toUpperCase() + e.slice(1)}
+                {e === 'todos' ? t('facturas.todos') : mayuscula(t(`facturas.${e}`))}
               </Button>
             ))}
           </div>
@@ -440,7 +446,7 @@ export default function FacturasPage() {
             <Button variant={filtroTag.length > 0 ? 'secondary' : 'outline'} size="sm"
               onClick={() => setMostrarFiltroTag(!mostrarFiltroTag)}>
               <span className="mr-1 h-3 w-3 rounded-full bg-purple-500 inline-block" />
-              Etiquetas{filtroTag.length > 0 ? ` (${filtroTag.length})` : ''}
+              {t('facturas.etiquetas')}{filtroTag.length > 0 ? ` (${filtroTag.length})` : ''}
             </Button>
             {mostrarFiltroTag && (
               <div className="absolute z-50 mt-1 right-0 w-56 rounded-md border bg-popover p-2 shadow-md" role="menu">
@@ -537,7 +543,7 @@ export default function FacturasPage() {
               </li>
             ))}
             {duplicados.length > 3 && (
-              <li className="text-xs">... y {duplicados.length - 3} más</li>
+              <li className="text-xs">{t('facturas.yMas').replace('{n}', String(duplicados.length - 3))}</li>
             )}
           </ul>
         </div>
@@ -574,7 +580,7 @@ export default function FacturasPage() {
               <p className="text-sm text-muted-foreground">
                 {facturas.length === 0
                   ? t('facturas.primeraFactura')
-                  : 'No se encontraron facturas con los filtros aplicados.'}
+                  : t('facturas.sinResultadosFiltros')}
               </p>
             </div>
             {facturas.length === 0 && !soloLectura && (
@@ -587,30 +593,30 @@ export default function FacturasPage() {
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            {visibles.length} factura{visibles.length !== 1 ? 's' : ''}
-            {busqueda && ` Â· Buscando "${busqueda}"`}
+            {t('facturas.nFacturas').replace('{n}', String(visibles.length))}
+            {busqueda && ` · ${t('facturas.buscandoPor').replace('{q}', busqueda)}`}
           </p>
 
           {seleccionadas.size > 0 && (
             <div className="flex items-center gap-2 rounded-lg border bg-muted/50 p-2 flex-wrap">
-              <span className="text-sm font-medium">{seleccionadas.size} seleccionada{seleccionadas.size !== 1 ? 's' : ''}</span>
+              <span className="text-sm font-medium">{t('facturas.nSeleccionadas').replace('{n}', String(seleccionadas.size))}</span>
               <div className="flex-1" />
               {!soloLectura && (
                 <div className="flex items-center gap-1 border-r pr-2">
-                  <span className="text-xs text-muted-estado">Estado:</span>
+                  <span className="text-xs text-muted-estado">{t('common.estado')}:</span>
                   <Button variant="outline" size="sm" disabled={cambiandoEstado} onClick={() => void cambiarEstadoSeleccionadas('pendiente')}>
-                    <Clock className="mr-1 h-3 w-3" /> {cambiandoEstado ? '...' : 'Pendiente'}
+                    <Clock className="mr-1 h-3 w-3" /> {cambiandoEstado ? '...' : mayuscula(t('facturas.pendiente'))}
                   </Button>
                   <Button variant="outline" size="sm" disabled={cambiandoEstado} onClick={() => void cambiarEstadoSeleccionadas('pagada')}>
-                    <CheckCircle className="mr-1 h-3 w-3" /> {cambiandoEstado ? '...' : 'Pagada'}
+                    <CheckCircle className="mr-1 h-3 w-3" /> {cambiandoEstado ? '...' : mayuscula(t('facturas.pagada'))}
                   </Button>
                   <Button variant="outline" size="sm" disabled={cambiandoEstado} onClick={() => void cambiarEstadoSeleccionadas('vencida')}>
-                    <XCircle className="mr-1 h-3 w-3" /> {cambiandoEstado ? '...' : 'Vencida'}
+                    <XCircle className="mr-1 h-3 w-3" /> {cambiandoEstado ? '...' : mayuscula(t('facturas.vencida'))}
                   </Button>
                 </div>
               )}
               <div className="flex items-center gap-1 border-r pr-2">
-                <span className="text-xs text-muted-foreground">Exportar:</span>
+                <span className="text-xs text-muted-foreground">{t('common.exportar')}:</span>
                 <Button variant="outline" size="sm" onClick={() => void exportarSeleccionadasPDF()}>
                   <Download className="mr-1 h-3 w-3" /> PDF
                 </Button>
@@ -634,22 +640,22 @@ export default function FacturasPage() {
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
-                      <Trash2 className="mr-1 h-3 w-3" /> Eliminar
+                      <Trash2 className="mr-1 h-3 w-3" /> {t('common.eliminar')}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Â¿Eliminar {seleccionadas.size} factura{seleccionadas.size !== 1 ? 's' : ''}?</AlertDialogTitle>
-                      <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+                      <AlertDialogTitle>{t('facturas.eliminarSeleccionTitle').replace('{n}', String(seleccionadas.size))}</AlertDialogTitle>
+                      <AlertDialogDescription>{t('facturaDetalle.eliminarDesc')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => void eliminarSeleccionadas()}>Eliminar</AlertDialogAction>
+                      <AlertDialogCancel>{t('common.cancelar')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => void eliminarSeleccionadas()}>{t('common.eliminar')}</AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
               )}
-              <Button variant="ghost" size="sm" onClick={() => setSeleccionadas(new Set())}>Cancelar</Button>
+              <Button variant="ghost" size="sm" onClick={() => setSeleccionadas(new Set())}>{t('common.cancelar')}</Button>
             </div>
           )}
 
@@ -666,27 +672,27 @@ export default function FacturasPage() {
                           className="rounded border-input"
                           checked={visibles.length > 0 && seleccionadas.size === visibles.length}
                           onChange={toggleSeleccionAll}
-                          aria-label="Seleccionar todas"
+                          aria-label={t('facturas.SeleccionarTodas')}
                         />
                       </label>
                     </th>
                     <th className="px-4 py-3 text-left font-medium cursor-pointer select-none" onClick={() => toggleSort('numero')}>
-                      NÂº <SortIcon campo="numero" />
+                      {t('facturas.numeroCorto')} <SortIcon campo="numero" />
                     </th>
-                    <th className="px-4 py-3 text-left font-medium">Tipo</th>
+                    <th className="px-4 py-3 text-left font-medium">{t('facturas.tipo')}</th>
                     <th className="px-4 py-3 text-left font-medium cursor-pointer select-none" onClick={() => toggleSort('emisorReceptor')}>
-                      Contraparte <SortIcon campo="emisorReceptor" />
+                      {t('facturas.emisorReceptor')} <SortIcon campo="emisorReceptor" />
                     </th>
                     <th className="px-4 py-3 text-left font-medium cursor-pointer select-none" onClick={() => toggleSort('fechaEmision')}>
-                      Fecha <SortIcon campo="fechaEmision" />
+                      {t('common.fecha')} <SortIcon campo="fechaEmision" />
                     </th>
-                    <th className="px-4 py-3 text-right font-medium">Base</th>
-                    <th className="px-4 py-3 text-right font-medium">IVA</th>
+                    <th className="px-4 py-3 text-right font-medium">{t('facturas.base')}</th>
+                    <th className="px-4 py-3 text-right font-medium">{t('facturas.iva')}</th>
                     <th className="px-4 py-3 text-right font-medium cursor-pointer select-none" onClick={() => toggleSort('total')}>
-                      Total <SortIcon campo="total" />
+                      {t('common.total')} <SortIcon campo="total" />
                     </th>
-                    <th className="px-4 py-3 text-center font-medium">Estado</th>
-                    <th className="px-4 py-3 text-left font-medium">Etiquetas</th>
+                    <th className="px-4 py-3 text-center font-medium">{t('common.estado')}</th>
+                    <th className="px-4 py-3 text-left font-medium">{t('facturas.etiquetas')}</th>
                     <th className="px-4 py-3 text-right font-medium"></th>
                   </tr>
                 </thead>
@@ -701,7 +707,7 @@ export default function FacturasPage() {
                             className="rounded border-input"
                             checked={seleccionadas.has(f.id)}
                             onChange={() => toggleSeleccion(f.id)}
-                            aria-label={`Seleccionar factura ${f.numero}`}
+                            aria-label={t('facturas.seleccionarFactura').replace('{n}', f.numero)}
                           />
                         </label>
                       </td>
@@ -709,9 +715,9 @@ export default function FacturasPage() {
                       <td className="px-4 py-3 capitalize">
                         {f.tipo === 'rectificativa' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900 dark:text-purple-300">
-                            {f.tags?.includes('nota-credito') ? 'Crédito' : 'Débito'}
+                            {f.tags?.includes('nota-credito') ? t('facturas.credito') : t('facturas.debito')}
                           </span>
-                        ) : f.tipo === 'ingreso' ? 'Emitida' : 'Recibida'}
+                        ) : f.tipo === 'ingreso' ? t('facturas.emitida') : t('facturas.recibida')}
                       </td>
                       <td className="px-4 py-3">{f.emisorReceptor}</td>
                       <td className="px-4 py-3">{new Date(f.fechaEmision).toLocaleDateString('es-ES')}</td>
@@ -726,7 +732,13 @@ export default function FacturasPage() {
                               ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
                               : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300'
                         }`}>
-                          {f.estado}
+                          {f.estado === 'pendiente'
+                            ? t('facturas.pendiente')
+                            : f.estado === 'pagada'
+                              ? t('facturas.pagada')
+                              : f.estado === 'vencida'
+                                ? t('facturas.vencida')
+                                : f.estado}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -751,23 +763,23 @@ export default function FacturasPage() {
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
                           <Link href={`/gestoria/facturas/${f.id}`}>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Ver factura"><ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('facturas.verFactura')}><ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Button>
                           </Link>
                           {!soloLectura && (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="Eliminar factura">
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label={t('facturas.eliminarFactura')}>
                                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle>Â¿Eliminar esta factura?</AlertDialogTitle>
-                                  <AlertDialogDescription>Esta acción no se puede deshacer.</AlertDialogDescription>
+                                  <AlertDialogTitle>{t('facturas.eliminarUnaTitle')}</AlertDialogTitle>
+                                  <AlertDialogDescription>{t('facturaDetalle.eliminarDesc')}</AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => void eliminar(f.id)}>Eliminar</AlertDialogAction>
+                                  <AlertDialogCancel>{t('common.cancelar')}</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => void eliminar(f.id)}>{t('common.eliminar')}</AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
                             </AlertDialog>
@@ -785,14 +797,16 @@ export default function FacturasPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between">
               <p className="text-xs text-muted-foreground">
-                Página {page + 1} de {totalPages}
+                {t('facturas.paginaDe')
+                  .replace('{n}', String(page + 1))
+                  .replace('{total}', String(totalPages))}
               </p>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
-                  <ChevronLeft className="h-4 w-4" /> Anterior
+                  <ChevronLeft className="h-4 w-4" /> {t('common.anterior')}
                 </Button>
                 <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>
-                  Siguiente <ChevronRight className="h-4 w-4" />
+                  {t('common.siguiente')} <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>

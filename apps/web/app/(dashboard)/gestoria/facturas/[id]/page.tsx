@@ -256,10 +256,10 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
         } as unknown as Factura)
         setEditing(false)
       } else {
-        toast.error('Error al guardar la factura')
+        toast.error(t('facturaDetalle.errorGuardarFactura'))
       }
     } catch {
-      toast.error('Error al guardar la factura')
+      toast.error(t('facturaDetalle.errorGuardarFactura'))
     } finally {
       setSaving(false)
     }
@@ -274,7 +274,7 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
       await logAccion('eliminar', 'factura', factura.id, `Factura ${factura.numero} eliminada`)
       router.push('/gestoria/facturas')
     } catch {
-      toast.error('Error al eliminar la factura')
+      toast.error(t('facturaDetalle.errorEliminarFactura'))
       setGuardandoEliminacion(false)
     }
   }
@@ -389,7 +389,7 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
           setFactura({ ...factura, pagosParciales: nuevosPagos })
         }
         await logAccion('crear', 'factura', factura.id, `Pago registrado: ${formatMoney(pagoImporte)} (${pagoMetodo})`, { tipo: 'pago_parcial', importe: pagoImporte, metodo: pagoMetodo })
-        toast.success(`Pago de ${formatMoney(pagoImporte)} registrado`)
+        toast.success(t('facturaDetalle.pagoRegistrado').replace('{importe}', formatMoney(pagoImporte)))
         setPagoDialogOpen(false)
         setPagoImporte(0)
         setPagoNotas('')
@@ -411,7 +411,7 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
     formatoMoneda(cents / 100, factura?.moneda ?? 'EUR')
 
   if (loading) return <div className="text-center text-muted-foreground py-12">{t('facturaDetalle.cargando')}</div>
-  if (!factura) return <div className="text-center text-muted-foreground py-12">Factura no encontrada</div>
+  if (!factura) return <div className="text-center text-muted-foreground py-12">{t('facturaDetalle.noEncontrada')}</div>
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -614,7 +614,13 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
                         ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
                         : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300'
                   }`}>
-                    {factura.estado}
+                    {factura.estado === 'pendiente'
+                      ? t('facturaDetalle.pendiente')
+                      : factura.estado === 'pagada'
+                        ? t('facturaDetalle.pagada')
+                        : factura.estado === 'vencida'
+                          ? t('facturaDetalle.vencida')
+                          : factura.estado}
                   </span>
                   {factura.estado !== 'pagada' && (
                     <AlertDialog>
@@ -629,13 +635,13 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>¿Marcar como pagada?</AlertDialogTitle>
+                          <AlertDialogTitle>{t('facturaDetalle.marcarPagadaTitle')}</AlertDialogTitle>
                           <AlertDialogDescription>
-                            La factura {factura.numero} se marcará como pagada. Esta acción se puede deshacer manualmente.
+                            {t('facturaDetalle.marcarPagadaDesc').replace('{numero}', factura.numero)}
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogCancel>{t('common.cancelar')}</AlertDialogCancel>
                           <AlertDialogAction onClick={async () => {
                             setGuardandoEstado(true)
                             try {
@@ -647,14 +653,14 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
                                 await logAccion('cambio_estado', 'factura', factura.id, `Factura ${factura.numero}: ${estadoAnterior} → pagada`, { antes: { estado: estadoAnterior }, despues: { estado: 'pagada' } })
                                 setFactura({ ...factura, estado: 'pagada' })
                               } else {
-                                toast.error('Error al cambiar el estado')
+                                toast.error(t('facturaDetalle.errorCambiarEstado'))
                               }
                             } catch {
-                              toast.error('Error al cambiar el estado')
+                              toast.error(t('facturaDetalle.errorCambiarEstado'))
                             } finally {
                               setGuardandoEstado(false)
                             }
-                          }} disabled={guardandoEstado}>Confirmar</AlertDialogAction>
+                          }} disabled={guardandoEstado}>{t('common.confirmar')}</AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
@@ -772,18 +778,18 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
       {/* Notas privadas */}
       <Card>
         <CardContent className="pt-6">
-          <h3 className="text-sm font-medium mb-4">{editing ? 'Notas privadas (gestor)' : 'Notas privadas (gestor)'}</h3>
+          <h3 className="text-sm font-medium mb-4">{t('facturaDetalle.notasPrivadasTitulo')}</h3>
           {editing ? (
             <textarea
               value={notasPrivadas}
               onChange={(e) => setNotasPrivadas(e.target.value)}
-              placeholder="Notas privadas visibles solo para el gestor..."
+              placeholder={t('facturaDetalle.notasPrivadasPlaceholder')}
               rows={3}
               className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             />
           ) : (
             <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-              {notasPrivadas || 'Sin notas privadas'}
+              {notasPrivadas || t('facturaDetalle.sinNotasPrivadas')}
             </p>
           )}
         </CardContent>
@@ -912,15 +918,15 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
             </div>
             <div className="rounded-md bg-muted p-3">
               <div className="flex justify-between text-sm">
-                <span>Base:</span>
+                <span>{t('facturaDetalle.resumenBase')}</span>
                 <span>{formatMoney(baseRectificativa)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span>IVA ({ivaRectificativa}%):</span>
+                <span>{t('facturaDetalle.resumenIva').replace('{n}', String(ivaRectificativa))}</span>
                 <span>{formatMoney(Math.round(baseRectificativa * (ivaRectificativa / 100)))}</span>
               </div>
               <div className="flex justify-between text-sm font-medium border-t mt-1 pt-1">
-                <span>Total:</span>
+                <span>{t('facturaDetalle.total')}:</span>
                 <span>{formatMoney(baseRectificativa + Math.round(baseRectificativa * (ivaRectificativa / 100)))}</span>
               </div>
             </div>
@@ -1002,7 +1008,7 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
       {(versiones.length > 0 || cargandoVersiones) && (
         <Card>
           <CardContent className="pt-6">
-            <h3 className="text-sm font-medium mb-4">Historial de versiones</h3>
+            <h3 className="text-sm font-medium mb-4">{t('facturaDetalle.historialVersiones')}</h3>
             {cargandoVersiones ? (
               <p className="text-xs text-muted-foreground">{t('facturaDetalle.cargando')}</p>
             ) : (
@@ -1012,7 +1018,7 @@ export default function FacturaDetailPage(props: { params: Promise<{ id: string 
                     <div className="flex items-center gap-3">
                       <History className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                       <div>
-                        <p className="text-sm font-medium">Versión {v.version}</p>
+                        <p className="text-sm font-medium">{t('facturaDetalle.version').replace('{n}', String(v.version))}</p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(v.creadoEn).toLocaleDateString('es-ES')} {new Date(v.creadoEn).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                         </p>
