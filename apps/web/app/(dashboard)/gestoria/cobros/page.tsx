@@ -10,6 +10,7 @@ import { toast, Toaster } from 'sonner'
 import { formatoMoneda } from '@/lib/divisas'
 import { logAccion } from '@/lib/audit-log'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 import { Landmark, Clock, CheckCircle, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface Factura {
@@ -26,6 +27,7 @@ interface Factura {
 }
 
 export default function CobrosPage() {
+  const { t } = useLanguage()
   const { perfilActivoId } = usePersonaActiva()
   const [facturas, setFacturas] = useState<Factura[]>([])
   const [loading, setLoading] = useState(true)
@@ -87,32 +89,32 @@ export default function CobrosPage() {
       .update({ estado: nuevoEstado })
       .eq('id', facturaId)
     if (error) {
-      toast.error('Error al cambiar estado')
+      toast.error(t('cobros.errorEstado'))
       return
     }
     await logAccion('cambio_estado', 'factura', facturaId, `Estado → ${nuevoEstado}`)
     setFacturas(prev => prev.map(f =>
       f.id === facturaId ? { ...f, estado: nuevoEstado } : f
     ))
-    toast.success(`Factura marcada como ${nuevoEstado}`)
-  }, [])
+    toast.success(t('cobros.facturaMarcada').replace('{estado}', nuevoEstado))
+  }, [t])
 
   const formatMoney = (cents: number) => formatoMoneda(cents / 100, 'EUR')
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Cobros</h1>
-        <p className="text-muted-foreground">Pipeline de cobro de facturas emitidas</p>
+        <h1 className="text-3xl font-heading font-bold tracking-tight">{t('cobros.titulo')}</h1>
+        <p className="text-muted-foreground">{t('cobros.subtitulo')}</p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2">
           <Input type="date" value={fechaDesde} onChange={e => setFechaDesde(e.target.value)}
-            className="w-[150px]" placeholder="Desde" />
+            className="w-[150px]" placeholder={t('cobros.desde')} />
           <span className="text-muted-foreground text-xs">—</span>
           <Input type="date" value={fechaHasta} onChange={e => setFechaHasta(e.target.value)}
-            className="w-[150px]" placeholder="Hasta" />
+            className="w-[150px]" placeholder={t('cobros.hasta')} />
         </div>
       </div>
 
@@ -123,7 +125,7 @@ export default function CobrosPage() {
               <Clock className="h-4 w-4 text-gray-600 dark:text-gray-400" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Pendiente</p>
+              <p className="text-xs text-muted-foreground">{t('cobros.pendiente')}</p>
               <p className="text-sm font-semibold">{formatMoney(totalPendiente)}</p>
             </div>
           </CardContent>
@@ -134,7 +136,7 @@ export default function CobrosPage() {
               <ArrowUpRight className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">En proceso</p>
+              <p className="text-xs text-muted-foreground">{t('cobros.enProceso')}</p>
               <p className="text-sm font-semibold">{formatMoney(totalEnProceso)}</p>
             </div>
           </CardContent>
@@ -145,7 +147,7 @@ export default function CobrosPage() {
               <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Cobrado</p>
+              <p className="text-xs text-muted-foreground">{t('cobros.cobrado')}</p>
               <p className="text-sm font-semibold">{formatMoney(totalCobrado)}</p>
             </div>
           </CardContent>
@@ -156,7 +158,7 @@ export default function CobrosPage() {
               <Landmark className="h-4 w-4 text-primary" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Total</p>
+              <p className="text-xs text-muted-foreground">{t('common.total')}</p>
               <p className="text-sm font-semibold">{formatMoney(totalGeneral)}</p>
             </div>
           </CardContent>
@@ -164,15 +166,15 @@ export default function CobrosPage() {
       </div>
 
       {loading ? (
-        <Card><CardContent className="py-8 text-center text-muted-foreground">Cargando facturas...</CardContent></Card>
+        <Card><CardContent className="py-8 text-center text-muted-foreground">{t('facturas.cargandoFacturas')}</CardContent></Card>
       ) : facturasFiltradas.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-4 py-12">
             <Landmark className="h-12 w-12 text-muted-foreground" />
             <div className="text-center">
-              <p className="font-medium">No hay facturas emitidas</p>
+              <p className="font-medium">{t('kanban.sinEmitidas')}</p>
               <p className="text-sm text-muted-foreground">
-                Crea facturas de tipo &quot;ingreso&quot; para ver el pipeline de cobros
+                {t('cobros.sinFacturasDetalle')}
               </p>
             </div>
           </CardContent>
@@ -186,14 +188,14 @@ export default function CobrosPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between">
               <p className="text-xs text-muted-foreground">
-                Página {page + 1} de {totalPages}
+                {t('cobros.pagina').replace('{x}', String(page + 1)).replace('{y}', String(totalPages))}
               </p>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
-                  <ChevronLeft className="h-4 w-4" /> Anterior
+                  <ChevronLeft className="h-4 w-4" /> {t('common.anterior')}
                 </Button>
                 <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>
-                  Siguiente <ChevronRight className="h-4 w-4" />
+                  {t('common.siguiente')} <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>

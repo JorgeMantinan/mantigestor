@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { useLanguage } from '@/contexts/language-context'
 import { ArrowDownLeft, ArrowUpRight, Clock, Calendar, TrendingUp, Wallet, AlertCircle, RefreshCw } from 'lucide-react'
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -38,6 +39,7 @@ function obtenerRangoFechas() {
 }
 
 export default function CashflowPage() {
+  const { t } = useLanguage()
   const [facturas, setFacturas] = useState<Factura[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -81,12 +83,12 @@ export default function CashflowPage() {
 
       if (facturasData) setFacturas(facturasData as Factura[])
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al cargar datos')
+      setError(e instanceof Error ? e.message : t('cashflow.errorCargar'))
     } finally {
       setLoading(false)
       setLastUpdated(new Date())
     }
-  }, [getSupabase, perfilActivoId])
+  }, [getSupabase, perfilActivoId, t])
 
   useEffect(() => {
     fetchCashflowData()
@@ -166,15 +168,15 @@ export default function CashflowPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-heading font-bold tracking-tight">Flujo de Caja</h1>
+          <h1 className="text-3xl font-heading font-bold tracking-tight">{t('cashflow.titulo')}</h1>
           <p className="text-muted-foreground">
-            Vista en tiempo real de ingresos y gastos
-            {lastUpdated && ` · Actualizado: ${lastUpdated.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`}
+            {t('cashflow.subtitulo')}
+            {lastUpdated && ` · ${t('cashflow.actualizado').replace('{hora}', lastUpdated.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }))}`}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchCashflowData} disabled={loading}>
           <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          Actualizar
+          {t('cashflow.actualizar')}
         </Button>
       </div>
 
@@ -189,7 +191,7 @@ export default function CashflowPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Balance del mes</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('cashflow.balanceMes')}</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -197,14 +199,16 @@ export default function CashflowPage() {
               {formatMoney(balanceNeto)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {ingresosMes > 0 ? `${Math.round((ingresosMes / (ingresosMes + gastosMes)) * 100)}% ingresos` : 'Sin actividad'}
+              {ingresosMes > 0
+                ? t('cashflow.porcentajeIngresos').replace('{n}', String(Math.round((ingresosMes / (ingresosMes + gastosMes)) * 100)))
+                : t('cashflow.sinActividad')}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Hoy</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('cashflow.hoy')}</CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -219,14 +223,14 @@ export default function CashflowPage() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Neto: {formatMoney(ingresosHoy - gastosHoy)}
+              {t('cashflow.neto')} {formatMoney(ingresosHoy - gastosHoy)}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Esta semana</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('cashflow.estaSemana')}</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -241,14 +245,14 @@ export default function CashflowPage() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Neto: {formatMoney(ingresosSemana - gastosSemana)}
+              {t('cashflow.neto')} {formatMoney(ingresosSemana - gastosSemana)}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pendiente cobro</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('cashflow.pendienteCobro')}</CardTitle>
             <Clock className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
@@ -256,7 +260,7 @@ export default function CashflowPage() {
               {formatMoney(pendientesCobro)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {facturas.filter(f => f.tipo === 'ingreso' && f.estado === 'pendiente').length} facturas pendientes
+              {t('cashflow.facturasPendientes').replace('{n}', String(facturas.filter(f => f.tipo === 'ingreso' && f.estado === 'pendiente').length))}
             </p>
           </CardContent>
         </Card>
@@ -265,7 +269,7 @@ export default function CashflowPage() {
       {/* Gráfico de flujo de caja diario */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-medium">Flujo de caja diario — {new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</CardTitle>
+          <CardTitle className="text-sm font-medium">{t('cashflow.graficoDiario').replace('{mes}', new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -288,14 +292,14 @@ export default function CashflowPage() {
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                   <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v.toLocaleString('es-ES')}€`} />
                   <Tooltip
-                    formatter={(value: number, name: string) => [formatMoney(value * 100), name]}
+                    formatter={(value: number, name: string) => [formatMoney(value * 100), t(`cashflow.serie${name}`)]}
                     contentStyle={{ borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
                   />
                   <ReferenceLine
                     x={String(hoy.getDate())}
                     stroke="hsl(var(--primary))"
                     strokeDasharray="4 4"
-                    label={{ value: 'Hoy', position: 'insideTopRight', fontSize: 10, fill: 'hsl(var(--primary))' }}
+                    label={{ value: t('cashflow.hoy'), position: 'insideTopRight', fontSize: 10, fill: 'hsl(var(--primary))' }}
                   />
                   <Area type="monotone" dataKey="Ingresos" stroke="hsl(160, 84%, 39%)" fill="url(#gradCashIn)" strokeWidth={2} />
                   <Area type="monotone" dataKey="Gastos" stroke="hsl(0, 84%, 60%)" fill="url(#gradCashOut)" strokeWidth={2} />
@@ -310,12 +314,12 @@ export default function CashflowPage() {
       {/* Próximos cobros */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-medium">Próximos vencimientos de cobro</CardTitle>
+          <CardTitle className="text-sm font-medium">{t('cashflow.proximosVencimientos')}</CardTitle>
         </CardHeader>
         <CardContent>
           {proximasFacturas.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">
-              No hay cobros próximos programados
+              {t('cashflow.sinCobros')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -342,7 +346,7 @@ export default function CashflowPage() {
                       <div>
                         <p className="text-sm font-medium">{f.emisorReceptor}</p>
                         <p className="text-xs text-muted-foreground">
-                          {f.numero} · Vence: {new Date(f.fechaVencimiento!).toLocaleDateString('es-ES')}
+                          {f.numero} · {t('cashflow.vence').replace('{fecha}', new Date(f.fechaVencimiento!).toLocaleDateString('es-ES'))}
                         </p>
                       </div>
                     </div>
@@ -351,7 +355,11 @@ export default function CashflowPage() {
                       <p className={`text-xs ${
                         diasRestantes <= 3 ? 'text-red-600' : diasRestantes <= 7 ? 'text-yellow-600' : 'text-muted-foreground'
                       }`}>
-                        {diasRestantes === 0 ? 'Hoy' : diasRestantes === 1 ? 'Mañana' : `${diasRestantes} días`}
+                        {diasRestantes === 0
+                          ? t('cashflow.hoy')
+                          : diasRestantes === 1
+                            ? t('cashflow.manana')
+                            : t('cashflow.dias').replace('{n}', String(diasRestantes))}
                       </p>
                     </div>
                   </div>

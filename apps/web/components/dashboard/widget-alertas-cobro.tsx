@@ -19,11 +19,11 @@ interface Factura {
 const formatEuros = (cents: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
 
-const NIVEL_CONFIG: Record<AlertaCobro['nivel'], { color: string; bg: string; label: string }> = {
-  'vencida-mes': { color: 'text-red-600', bg: 'bg-red-500/10', label: '> 30 días' },
-  'vencida-semana': { color: 'text-orange-600', bg: 'bg-orange-500/10', label: '1–7 días' },
-  'vencida-hoy': { color: 'text-yellow-600', bg: 'bg-yellow-500/10', label: 'Hoy' },
-  'por-vencer': { color: 'text-blue-600', bg: 'bg-blue-500/10', label: '≤ 3 días' },
+const NIVEL_CONFIG: Record<AlertaCobro['nivel'], { color: string; bg: string; labelKey: string }> = {
+  'vencida-mes': { color: 'text-red-600', bg: 'bg-red-500/10', labelKey: 'widgetAlertasCobro.nivelVencidaMes' },
+  'vencida-semana': { color: 'text-orange-600', bg: 'bg-orange-500/10', labelKey: 'widgetAlertasCobro.nivelVencidaSemana' },
+  'vencida-hoy': { color: 'text-yellow-600', bg: 'bg-yellow-500/10', labelKey: 'widgetAlertasCobro.nivelVencidaHoy' },
+  'por-vencer': { color: 'text-blue-600', bg: 'bg-blue-500/10', labelKey: 'widgetAlertasCobro.nivelPorVencer' },
 }
 
 export function WidgetAlertasCobro({ facturas }: { facturas: Factura[] }) {
@@ -65,12 +65,12 @@ export function WidgetAlertasCobro({ facturas }: { facturas: Factura[] }) {
                   >
                     <div className={`shrink-0 rounded-md p-1.5 ${cfg.bg}`}>
                       <span className={`text-[10px] font-bold ${cfg.color}`}>
-                        {a.diasVencida > 0 ? `${a.diasVencida}d` : a.diasVencida === 0 ? 'HOY' : `${Math.abs(a.diasVencida)}d`}
+                        {a.diasVencida > 0 ? `${a.diasVencida}d` : a.diasVencida === 0 ? t('widgetAlertasCobro.hoy') : `${Math.abs(a.diasVencida)}d`}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium truncate">{a.cliente}</p>
-                      <p className="text-[10px] text-muted-foreground">{cfg.label}</p>
+                      <p className="text-[10px] text-muted-foreground">{t(cfg.labelKey)}</p>
                     </div>
                     <span className={`text-xs font-semibold ${cfg.color}`}>
                       {formatEuros(a.importe)}

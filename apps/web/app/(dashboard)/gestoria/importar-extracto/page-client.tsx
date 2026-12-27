@@ -131,16 +131,16 @@ export function ImportarExtractoPageClient() {
       })
       if (!res.ok) {
         const data = await res.json()
-        toast.error(data.error ?? 'Error guardando movimientos')
+        toast.error(data.error ?? t('importarExtracto.errorGuardar'))
         return
       }
-      toast.success(`${movimientos.length} movimientos guardados en la base de datos`)
+      toast.success(t('importarExtracto.movimientosGuardados').replace('{n}', String(movimientos.length)))
     } catch {
-      toast.error('Error de conexión')
+      toast.error(t('importarExtracto.errorConexion'))
     } finally {
       setSaving(false)
     }
-  }, [resultado])
+  }, [resultado, t])
 
   return (
     <div className="space-y-6">
@@ -172,7 +172,9 @@ export function ImportarExtractoPageClient() {
                 className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
               >
                 {FORMATOS.map(f => (
-                  <option key={f.value} value={f.value}>{f.label}</option>
+                  <option key={f.value} value={f.value}>
+                    {f.value === 'generico' ? t('importarExtracto.csvGenerico') : f.label}
+                  </option>
                 ))}
               </select>
             </div>

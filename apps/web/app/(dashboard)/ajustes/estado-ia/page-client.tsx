@@ -199,18 +199,18 @@ export function EstadoIAPageClient() {
   /** Exporta el rango consultado a CSV (anti-fórmulas con celdaCsv) */
   const descargarMetricas = () => {
     const filas: string[][] = [
-      [`Por slot (${estado.dias ?? dias} días)`],
+        [t('estadoIA.csvPorSlot').replace('{n}', String(estado.dias ?? dias))],
       ['slot', 'llamadas', 'fallos', 'tokens', 'msMedio', 'ultimoMs', 'ultimaOk', 'ultima'],
       ...historico.porSlot.map(m => [
         m.slot, String(m.llamadas), String(m.fallos), String(m.tokens ?? 0), String(m.msMedio), String(m.ultimoMs),
         m.ultimoOk ? 'si' : 'no', m.ultimo,
       ]),
       [],
-      ['Por día'],
+      [t('estadoIA.csvPorDia')],
       ['dia', 'llamadas', 'fallos', 'msMedio'],
       ...porDia.map(d => [d.dia, String(d.llamadas), String(d.fallos), String(d.msMedio)]),
       [],
-      ['Coste (€)'],
+      [t('estadoIA.csvCoste')],
       ['slot', 'tokens', 'precioEurMillon', 'costeRangoEur', 'estimadoMesEur'],
       ...costes.map(c => [
         c.slot, String(c.tokens), String(c.precioEurMillon), String(c.costeEur), String(c.mesEur),
@@ -461,7 +461,11 @@ export function EstadoIAPageClient() {
                       <div
                         key={d.dia}
                         className="flex h-full flex-1 items-end"
-                        title={`${d.dia}: ${d.llamadas} llamadas, ${d.fallos} fallos, ${d.msMedio} ms`}
+                        title={t('estadoIA.tooltipDia')
+                          .replace('{dia}', d.dia)
+                          .replace('{llamadas}', String(d.llamadas))
+                          .replace('{fallo}', String(d.fallos))
+                          .replace('{ms}', String(d.msMedio))}
                       >
                         <div
                           className="w-full overflow-hidden rounded-t bg-emerald-500/70"

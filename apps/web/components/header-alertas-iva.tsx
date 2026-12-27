@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Lightbulb, AlertTriangle, CheckCircle, ArrowRight, Receipt } from 'lucide-react'
 import Link from 'next/link'
+import { useLanguage } from '@/contexts/language-context'
 
 interface Factura {
   fechaEmision: string
@@ -39,9 +40,9 @@ const ICONOS: Record<string, React.ReactNode> = {
 }
 
 const PRIORIDAD_CONFIG = {
-  alta: { label: 'Alta', className: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' },
-  media: { label: 'Media', className: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400' },
-  baja: { label: 'Baja', className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
+  alta: { labelKey: 'widgetAlertasIva.prioridadAlta', className: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' },
+  media: { labelKey: 'widgetAlertasIva.prioridadMedia', className: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400' },
+  baja: { labelKey: 'widgetAlertasIva.prioridadBaja', className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
 } as const
 
 function getPrioridad(p: 'alta' | 'media' | 'baja') {
@@ -49,6 +50,7 @@ function getPrioridad(p: 'alta' | 'media' | 'baja') {
 }
 
 export function HeaderAlertasIVA() {
+  const { t } = useLanguage()
   const [facturas, setFacturas] = useState<Factura[]>([])
   const [cargando, setCargando] = useState(true)
   const getSupabase = useCallback(() => createClient(), [])
@@ -104,8 +106,8 @@ export function HeaderAlertasIVA() {
     if (diasRestantes <= 15 && diasRestantes > 0) {
       alertas.push({
         tipo: 'plazo',
-        titulo: `Quedan ${diasRestantes} días para presentar el 303`,
-        descripcion: `El plazo vence el ${finTrimestre.toLocaleDateString('es-ES')}.`,
+        titulo: t('widgetAlertasIva.diasPresentar303').replace('{dias}', String(diasRestantes)),
+        descripcion: t('widgetAlertasIva.plazoVence').replace('{fecha}', finTrimestre.toLocaleDateString('es-ES')),
         prioridad: 'alta',
       })
     }
@@ -114,8 +116,8 @@ export function HeaderAlertasIVA() {
       const aFavor = ivaSoportado - ivaRepercutido
       alertas.push({
         tipo: 'optimizacion',
-        titulo: `${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(aFavor / 100)} a tu favor`,
-        descripcion: 'IVA soportado supera al repercutido.',
+        titulo: t('widgetAlertasIva.aTuFavor').replace('{importe}', new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(aFavor / 100)),
+        descripcion: t('widgetAlertasIva.ivaSoportadoSupera'),
         prioridad: 'media',
       })
     }
@@ -124,8 +126,8 @@ export function HeaderAlertasIVA() {
     if (gastosSinDeducir.length > 0) {
       alertas.push({
         tipo: 'recordatorio',
-        titulo: `${gastosSinDeducir.length} gastos sin IVA deducible`,
-        descripcion: 'Verifica si son correctos.',
+        titulo: t('widgetAlertasIva.gastosSinIva').replace('{count}', String(gastosSinDeducir.length)),
+        descripcion: t('widgetAlertasIva.verificarSiCorrectos'),
         prioridad: 'baja',
       })
     }
@@ -134,8 +136,8 @@ export function HeaderAlertasIVA() {
     if (pendientes.length > 3) {
       alertas.push({
         tipo: 'recordatorio',
-        titulo: `${pendientes.length} facturas de gasto pendientes`,
-        descripcion: 'Pagar antes de fin de trimestre permite deducir IVA.',
+        titulo: t('widgetAlertasIva.facturasGastoPendientes').replace('{count}', String(pendientes.length)),
+        descripcion: t('widgetAlertasIva.pagarAntesFinTrimestre'),
         prioridad: 'media',
       })
     }
@@ -149,8 +151,11 @@ export function HeaderAlertasIVA() {
         const total = gastosPendientes.reduce((s, f) => s + Math.round(f.baseImponible * (f.iva / 100)), 0)
         alertas.push({
           tipo: 'deduccion',
-          titulo: 'Deducción IVA anticipada',
-          descripcion: `Paga ${gastosPendientes.length} facturas antes del ${finTrimestre.toLocaleDateString('es-ES')} para deducir ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(total / 100)}.`,
+          titulo: t('widgetAlertasIva.deduccionIvaAnticipada'),
+          descripcion: t('widgetAlertasIva.pagaFacturasAntes')
+            .replace('{count}', String(gastosPendientes.length))
+            .replace('{fecha}', finTrimestre.toLocaleDateString('es-ES'))
+            .replace('{importe}', new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(total / 100)),
           prioridad: 'alta',
         })
       }
@@ -160,11 +165,11 @@ export function HeaderAlertasIVA() {
       const prio: Record<string, number> = { alta: 0, media: 1, baja: 2 }
       return (prio[a.prioridad] ?? 2) - (prio[b.prioridad] ?? 2)
     })
-  }, [facturas])
+  }, [facturas, t])
 
   if (cargando || alertas.length === 0) {
     return (
-      <Button variant="ghost" className="relative h-8 w-8 shrink-0 p-0 text-muted-foreground" disabled aria-label="Alertas IVA">
+      <Button variant="ghost" className="relative h-8 w-8 shrink-0 p-0 text-muted-foreground" disabled aria-label={t('widgetAlertasIva.alertasIva')}>
         <Receipt className="h-5 w-5 shrink-0" size={20} aria-hidden="true" />
       </Button>
     )
@@ -176,7 +181,7 @@ export function HeaderAlertasIVA() {
         <Button
           variant="ghost"
           className="relative h-8 w-8 shrink-0 p-0 text-muted-foreground"
-          aria-label={`Alertas IVA (${alertas.length})`}
+          aria-label={t('widgetAlertasIva.alertasIvaCon').replace('{n}', String(alertas.length))}
         >
           <Receipt className="h-5 w-5 shrink-0" size={20} aria-hidden="true" />
           <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-destructive-foreground">
@@ -186,7 +191,7 @@ export function HeaderAlertasIVA() {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-[320px] max-h-[400px] overflow-y-auto" align="end">
         <div className="px-4 py-2 text-xs font-medium text-muted-foreground">
-          Alertas IVA
+          {t('widgetAlertasIva.alertasIva')}
         </div>
         <DropdownMenuSeparator />
         {alertas.slice(0, 5).map((alerta, i) => {
@@ -203,7 +208,7 @@ export function HeaderAlertasIVA() {
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-medium leading-tight">{alerta.titulo}</p>
                   <Badge variant="secondary" className={`shrink-0 text-[10px] px-1.5 py-0 ${prio.className}`}>
-                    {prio.label}
+                    {t(prio.labelKey)}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">{alerta.descripcion}</p>
@@ -213,13 +218,13 @@ export function HeaderAlertasIVA() {
         })}
         {alertas.length > 5 && (
           <div className="px-4 py-2 text-center text-xs text-muted-foreground">
-            +{alertas.length - 5} más
+            {t('widgetAlertasIva.mas').replace('{n}', String(alertas.length - 5))}
           </div>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="cursor-pointer">
           <Link href="/fiscal?seccion=alertas-iva" className="flex items-center justify-center gap-2 text-sm font-medium">
-            Ver todas las alertas <ArrowRight className="h-4 w-4" />
+            {t('widgetAlertasIva.verTodasAlertas')} <ArrowRight className="h-4 w-4" />
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

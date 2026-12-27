@@ -9,8 +9,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useLanguage } from '@/contexts/language-context'
 
 function ResetPasswordForm() {
+  const { t } = useLanguage()
   const [password, setPassword] = useState('')
   const [confirmar, setConfirmar] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -54,13 +56,13 @@ function ResetPasswordForm() {
     setError(null)
 
     if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres')
+      setError(t('resetPassword.errorLongitud'))
       setCargando(false)
       return
     }
 
     if (password !== confirmar) {
-      setError('Las contraseñas no coinciden')
+      setError(t('register.errorCoincidencia'))
       setCargando(false)
       return
     }
@@ -81,7 +83,7 @@ function ResetPasswordForm() {
     return (
       <Card className="w-full max-w-md">
         <CardContent className="pt-6 text-center text-muted-foreground">
-          Verificando sesión...
+          {t('resetPassword.verificandoSesion')}
         </CardContent>
       </Card>
     )
@@ -94,14 +96,14 @@ function ResetPasswordForm() {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
             <span className="text-xl font-bold text-primary-foreground">M</span>
           </div>
-          <CardTitle className="text-2xl">Contraseña actualizada</CardTitle>
+          <CardTitle className="text-2xl">{t('resetPassword.tituloActualizada')}</CardTitle>
           <CardDescription>
-            Tu contraseña se ha restablecido correctamente.
+            {t('resetPassword.descActualizada')}
           </CardDescription>
         </CardHeader>
         <CardContent className="text-center">
           <Link href="/login">
-            <Button className="w-full">Iniciar sesión</Button>
+            <Button className="w-full">{t('auth.login')}</Button>
           </Link>
         </CardContent>
       </Card>
@@ -114,15 +116,15 @@ function ResetPasswordForm() {
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
           <span className="text-xl font-bold text-primary-foreground">M</span>
         </div>
-        <CardTitle className="text-2xl">Nueva contraseña</CardTitle>
+        <CardTitle className="text-2xl">{t('resetPassword.tituloNueva')}</CardTitle>
         <CardDescription>
-          Introduce tu nueva contraseña
+          {t('resetPassword.descNueva')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="password">Nueva contraseña</Label>
+            <Label htmlFor="password">{t('resetPassword.tituloNueva')}</Label>
             <Input
               id="password"
               type="password"
@@ -134,7 +136,7 @@ function ResetPasswordForm() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirmar">Confirmar contraseña</Label>
+            <Label htmlFor="confirmar">{t('auth.confirmarContrasena')}</Label>
             <Input
               id="confirmar"
               type="password"
@@ -150,7 +152,7 @@ function ResetPasswordForm() {
           )}
 
           <Button type="submit" className="w-full" disabled={cargando}>
-            {cargando ? 'Guardando...' : 'Restablecer contraseña'}
+            {cargando ? t('common.guardando') : t('resetPassword.restablecerContrasena')}
           </Button>
         </form>
       </CardContent>
@@ -159,13 +161,14 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
+  const { t } = useLanguage()
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <Suspense
         fallback={
           <Card className="w-full max-w-md">
             <CardContent className="pt-6 text-center text-muted-foreground">
-              Cargando...
+              {t('common.loading')}
             </CardContent>
           </Card>
         }

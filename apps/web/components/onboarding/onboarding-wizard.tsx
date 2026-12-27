@@ -115,7 +115,7 @@ export function OnboardingWizard({ abierto, onCompletado }: OnboardingWizardProp
                 <Label htmlFor="empresa-nombre">{t('onboarding.nombreEmpresa')}</Label>
                 <Input
                   id="empresa-nombre"
-                  placeholder="Mi Empresa S.L."
+                  placeholder={t('onboarding.placeholderNombreEmpresa')}
                   value={empresaNombre}
                   onChange={(e) => setEmpresaNombre(e.target.value)}
                 />
@@ -133,7 +133,7 @@ export function OnboardingWizard({ abierto, onCompletado }: OnboardingWizardProp
                 <Label htmlFor="empresa-direccion">{t('onboarding.direccion')}</Label>
                 <Input
                   id="empresa-direccion"
-                  placeholder="Calle Ejemplo 123, Madrid"
+                  placeholder={t('onboarding.placeholderDireccion')}
                   value={empresaDireccion}
                   onChange={(e) => setEmpresaDireccion(e.target.value)}
                 />
