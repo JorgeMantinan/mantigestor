@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { textoPlano } from '@/lib/texto-llano'
+import { textoPlano, sinRepeticiones } from '@/lib/texto-llano'
 import { promptSistemaIA } from '@/lib/guia-app'
 
 describe('textoPlano — el chat no pinta Markdown literal (#z5)', () => {
@@ -49,5 +49,40 @@ describe('textoPlano — el chat no pinta Markdown literal (#z5)', () => {
     expect(p).toContain('ESTILO DE RESPUESTA')
     expect(p).toContain('NADA de Markdown')
     expect(p).toContain('Prosa llana')
+    // Anti-repetición (#fallo2): el modelo llegó a repetir un párrafo3 veces
+    expect(p).toContain('NUNCA repitas un párrafo, una frase ni un paso')
+    expect(p).toContain('línea en blanco entre bloques')
+  })
+})
+
+describe('sinRepeticiones — el modelo repite bloques y aquí se cortan', () => {
+  it('quita líneas idénticas consecutivas (el caso real del usuario)', () => {
+    const bruto = [
+      'Presentar el Modelo: Presenta el modelo a través de la sede electrónica de la Agencia Tributaria.',
+      'Presentar el Modelo: Presenta el modelo a través de la sede electrónica de la Agencia Tributaria.',
+      'Presentar el Modelo: Presenta el modelo a través de la sede electrónica de la Agencia Tributaria.',
+      'Revisar y Guardar la Documentación.',
+    ].join('\n')
+    expect(sinRepeticiones(bruto)).toBe(
+      'Presentar el Modelo: Presenta el modelo a través de la sede electrónica de la Agencia Tributaria.\nRevisar y Guardar la Documentación.'
+    )
+  })
+
+  it('quita párrafos idénticos consecutivos aunque tengan saltos', () => {
+    const bruto = 'Primer párrafo.\n\nSegundo párrafo.\n\nSegundo párrafo.'
+    expect(sinRepeticiones(bruto)).toBe('Primer párrafo.\n\nSegundo párrafo.')
+  })
+
+  it('normaliza mayúsculas y espacios al comparar', () => {
+    expect(sinRepeticiones('HOLA  mundo\nhola Mundo')).toBe('HOLA  mundo')
+  })
+
+  it('NO toca repeticiones separadas por otra cosa (énfasis legítimo)', () => {
+    const bruto = 'Dilo claro.\n\nOtra cosa.\n\nDilo claro.'
+    expect(sinRepeticiones(bruto)).toBe(bruto)
+  })
+
+  it('colapsa los saltos de línea sobrantes (A\\n\\n\\nB → A\\n\\nB)', () => {
+    expect(sinRepeticiones('A\n\n\nB')).toBe('A\n\nB')
   })
 })

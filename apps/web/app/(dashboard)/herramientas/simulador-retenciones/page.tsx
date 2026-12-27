@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import { Calculator } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
 
@@ -33,9 +34,17 @@ export default function SimuladorRetencionesPage() {
   // pero SOLO cuando aplica: la cuota SS y los gastos deducibles son propios de los
   // rendimientos del trabajo (nómina). Para profesionales/actividades/capital la base es
   // el importe íntegro (art. 100.2 LIRPF: no se reducen por SS ni por gastos de trabajo).
+  //
+  // El usuario puede SOBRESCRIBIR el valor automático (null = automático): la cuota
+  // real de SS varía según el contrato y conviene poder meterla a mano.
+  const [cuotaSSManual, setCuotaSSManual] = useState<number | null>(null)
+  const [gastosManual, setGastosManual] = useState<number | null>(null)
+
   const esRendimientosTrabajo = tipoContrato === 'general'
-  const seguridadSocial = esRendimientosTrabajo ? Math.round(brutoAnual * 0.065) : 0
-  const reduccionIRPF = esRendimientosTrabajo ? 200000 : 0
+  const cuotaSSAuto = Math.round(brutoAnual * 0.065)
+  const gastosAuto = 200000 //2.000 € (art. 19.2.f)
+  const seguridadSocial = esRendimientosTrabajo ? (cuotaSSManual ?? cuotaSSAuto) : 0
+  const reduccionIRPF = esRendimientosTrabajo ? (gastosManual ?? gastosAuto) : 0
 
   const resultado = useMemo(() => {
     const brutoMensual = brutoAnual / 12
@@ -108,16 +117,42 @@ export default function SimuladorRetencionesPage() {
               </select>
             </div>
             <div className="space-y-2">
-              <Label>{t('simuladorRetenciones.cuotaSSTrabajador')}</Label>
-              <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm">
-                {formatEuro(seguridadSocial / 100)}
+              <div className="flex items-center justify-between gap-2">
+                <Label>{t('simuladorRetenciones.cuotaSSTrabajador')}</Label>
+                {esRendimientosTrabajo && cuotaSSManual !== null && (
+                  <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]"
+                    onClick={() => setCuotaSSManual(null)}>
+                    {t('simuladorRetenciones.auto')}
+                  </Button>
+                )}
               </div>
+              {esRendimientosTrabajo ? (
+                <Input type="number" value={seguridadSocial / 100}
+                  onChange={(e) => setCuotaSSManual(Math.round(parseFloat(e.target.value || '0') * 100))} />
+              ) : (
+                <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground">
+                  {t('simuladorRetenciones.noAplica')}
+                </div>
+              )}
             </div>
             <div className="space-y-2">
-              <Label>{t('simuladorRetenciones.reduccionIRPF')}</Label>
-              <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm">
-                {formatEuro(reduccionIRPF / 100)}
+              <div className="flex items-center justify-between gap-2">
+                <Label>{t('simuladorRetenciones.reduccionIRPF')}</Label>
+                {esRendimientosTrabajo && gastosManual !== null && (
+                  <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px]"
+                    onClick={() => setGastosManual(null)}>
+                    {t('simuladorRetenciones.auto')}
+                  </Button>
+                )}
               </div>
+              {esRendimientosTrabajo ? (
+                <Input type="number" value={reduccionIRPF / 100}
+                  onChange={(e) => setGastosManual(Math.round(parseFloat(e.target.value || '0') * 100))} />
+              ) : (
+                <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground">
+                  {t('simuladorRetenciones.noAplica')}
+                </div>
+              )}
             </div>
             {!esRendimientosTrabajo && (
               <p className="text-xs text-muted-foreground">{t('simuladorRetenciones.soloTrabajo')}</p>

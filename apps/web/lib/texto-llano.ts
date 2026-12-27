@@ -30,3 +30,34 @@ export function textoPlano(texto: string): string {
     // ### Título → Título (los # literales del texto no se tocan)
     .replace(/^#{1,6}\s+/gm, '')
 }
+
+/**
+ * Quita los BLOQUES y LÍNEAS idénticos consecutivos que a veces repite el
+ * modelo ("Presentar el modelo…" tres veces seguidas). Compara en minúsculas
+ * y sin espacios de más, así "HOLA." y " hola " cuentan como la misma.
+ * Solo consecutivos: una repetición intencionada con una frase entre medio
+ * se conserva.
+ */
+export function sinRepeticiones(texto: string): string {
+  const normalizar = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
+
+  //1: dentro de cada párrafo, quita líneas repetidas seguidas
+  const sinLineas = texto
+    .split('\n')
+    .filter((linea, i, arr) => {
+      const actual = normalizar(linea)
+      if (!actual) return true // los saltos de línea se conservan
+      const anterior = i > 0 ? normalizar(arr[i - 1]!) : ''
+      return actual !== anterior
+    })
+    .join('\n')
+
+  //2: quita párrafos consecutivos idénticos (bloques separados en blanco)
+  const parrafos = sinLineas.split(/\n{2,}/)
+  const salida: string[] = []
+  for (const parrafo of parrafos) {
+    if (salida.length > 0 && normalizar(parrafo) === normalizar(salida[salida.length - 1]!)) continue
+    salida.push(parrafo)
+  }
+  return salida.join('\n\n')
+}

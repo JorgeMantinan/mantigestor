@@ -26,7 +26,10 @@ import type { ResumenSlotIA } from '@/lib/ia-metricas'
 
 const CATALOGO: { modelo: RegExp; eurMillon: number; fuente: string }[] = [
   { modelo: /claude-haiku-5/i, eurMillon: 0.47, fuente: 'Anthropic $0,50/M salida ×0,9365' },
-  { modelo: /mistral-small-3\.1/i, eurMillon: 0.52, fuente: 'Cloudflare $0,555/M salida ×0,9365' },
+  // mistral-small respondía SIN NÚMEROS (verificado26/12: "Form (IVA)", "21%" → "%")
+  // y se sustituyó por llama-3.3-70b, que sí los devuelve
+  { modelo: /llama-3\.3-70b/i, eurMillon: 2.11, fuente: 'Cloudflare llama-3.3-70b $2,253/M salida ×0,9365' },
+  { modelo: /mistral-small-3\.1/i, eurMillon: 0.52, fuente: 'Cloudflare $0,555/M salida ×0,9365 (sin uso: perdía dígitos)' },
   { modelo: /:free\b/i, eurMillon: 0, fuente: 'OpenRouter modelo gratuito (:free)' },
   { modelo: /qwen2\.5vl/i, eurMillon: 0, fuente: 'Ollama local: sin coste marginal' },
 ]

@@ -61,6 +61,10 @@ export default function AiPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const getSupabase = useCallback(() => createClient(), [])
 
+  /** "opencode #1" (IA de pago la primera): misma clave que el widget */
+  const [pagaPrimeroDisponible, setPagaPrimeroDisponible] = useState(false)
+  const [pagaPrimeroActivo, setPagaPrimeroActivo] = useState(false)
+
   const sugerencias = [
     t('ai.sugerencia1'),
     t('ai.sugerencia2'),
@@ -71,6 +75,32 @@ export default function AiPage() {
   useEffect(() => {
     getSupabase().auth.getUser().then(({ data: { user } }) => setAuth(!!user))
   }, [getSupabase])
+
+  useEffect(() => {
+    try {
+      setPagaPrimeroActivo(localStorage.getItem('mantigestor_opencode_primero') === '1')
+    } catch { /* sin localStorage */ }
+    // El servidor decide si este usuario puede ver el botón (los correos
+    // autorizados viven en env, nunca llegan al navegador)
+    let cancelado = false
+    fetch('/api/ia/estado')
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { pagaPrimeroDisponible?: boolean } | null) => {
+        if (!cancelado && d?.pagaPrimeroDisponible) setPagaPrimeroDisponible(true)
+      })
+      .catch(() => undefined)
+    return () => { cancelado = true }
+  }, [])
+
+  const alternarPagaPrimero = useCallback(() => {
+    setPagaPrimeroActivo(prev => {
+      const nuevo = !prev
+      try {
+        localStorage.setItem('mantigestor_opencode_primero', nuevo ? '1' : '0')
+      } catch { /* sin localStorage */ }
+      return nuevo
+    })
+  }, [])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -141,6 +171,8 @@ export default function AiPage() {
         // Situar la respuesta en esta pantalla y en el idioma del usuario
         ruta: '/ai',
         idioma,
+        // "opencode #1": el servidor revalida que el correo tenga permiso
+        pagaPrimero: pagaPrimeroActivo,
         ...(fotoAdjunta ? { imagen: fotoAdjunta } : {}),
         // Acción confirmada por el usuario → el servidor la ejecuta
         ...(confirmar
@@ -276,31 +308,46 @@ export default function AiPage() {
               <CardTitle className="text-base">MantiBot</CardTitle>
               <CardDescription>— {t('ai.asistenteConIA')}</CardDescription>
             </div>
-            {mensajes.length === 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => void cargarHistorial()}
-                disabled={cargandoHistorial}
-                className="text-xs text-muted-foreground"
-              >
-                {cargandoHistorial ? t('chat.cargandoHistorial') : t('chat.cargarHistorial')}
-              </Button>
-            )}
-            {mensajes.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => void borrarHistorial()}
-                disabled={borrando}
-                className={cn(
-                  'text-xs',
-                  borrarPendiente ? 'font-semibold text-destructive' : 'text-muted-foreground'
-                )}
-              >
-                {borrarPendiente ? t('chat.confirmarBorrar') : t('chat.limpiarHistorial')}
-              </Button>
-            )}
+            <div className="flex items-center gap-1">
+              {mensajes.length === 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void cargarHistorial()}
+                  disabled={cargandoHistorial}
+                  className="text-xs text-muted-foreground"
+                >
+                  {cargandoHistorial ? t('chat.cargandoHistorial') : t('chat.cargarHistorial')}
+                </Button>
+              )}
+              {mensajes.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void borrarHistorial()}
+                  disabled={borrando}
+                  className={cn(
+                    'text-xs',
+                    borrarPendiente ? 'font-semibold text-destructive' : 'text-muted-foreground'
+                  )}
+                >
+                  {borrarPendiente ? t('chat.confirmarBorrar') : t('chat.limpiarHistorial')}
+                </Button>
+              )}
+              {/* "opencode #1": igual que en el widget flotante */}
+              {pagaPrimeroDisponible && (
+                <Button
+                  variant={pagaPrimeroActivo ? 'default' : 'ghost'}
+                  size="sm"
+                  className="h-7 px-2 text-[10px] font-semibold"
+                  onClick={alternarPagaPrimero}
+                  aria-pressed={pagaPrimeroActivo}
+                  title={t('chat.pagaPrimeroTitulo')}
+                >
+                  opencode #1
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="flex flex-1 flex-col overflow-hidden p-0">

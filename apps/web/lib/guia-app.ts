@@ -5,6 +5,8 @@
 // menús, botones ni pasos que no existen (p.ej. una "sección de Gastos").
 // ============================================================
 
+import { sinRepeticiones } from '@/lib/texto-llano'
+
 export interface SeccionApp {
   ruta: string
   titulo: string
@@ -234,6 +236,10 @@ function sinLineaFinal(lineas: string[]): string {
  * Extrae las sugerencias de seguimiento que el modelo pone al final y
  * devuelve la respuesta SIN esa línea. Si no las hay, la respuesta queda
  * intacta: los modelos que no siguen la instrucción no rompen nada.
+ *
+ * Además limpia los bloques/líneas que el modelo repite consecutivamente
+ * (`sinRepeticiones`): es el punto común por el que pasan TODAS las
+ * respuestas (guardado en servidor y pintado en cliente).
  */
 export function extraerSugerencias(texto: string): RespuestaConSugerencias {
   const lineas = texto.split('\n')
@@ -243,9 +249,9 @@ export function extraerSugerencias(texto: string): RespuestaConSugerencias {
     if (!coincide) continue
     const sugerencias = partirSugerencias(coincide[1] ?? '')
     const restantes = [...lineas.slice(0, i), ...lineas.slice(i + 1)]
-    return { respuesta: sinLineaFinal(restantes), sugerencias }
+    return { respuesta: sinRepeticiones(sinLineaFinal(restantes)), sugerencias }
   }
-  return { respuesta: texto, sugerencias: [] }
+  return { respuesta: sinRepeticiones(texto), sugerencias: [] }
 }
 
 /**
@@ -354,6 +360,8 @@ ESTILO DE RESPUESTA (lo pide el usuario; ante la duda, manda él):
 - Párrafos de2 a4 frases. Si hay pasos, numéralos1,2,3 en líneas separadas y sin símbolos raros delante.
 - Empieza por lo que pregunta (qué hacer, cuánto cuesta, cuándo vence). Después, solo si hace falta, el porqué. Nada de "¡Claro!", "¡Perfecto!", "¡Buena pregunta!" ni de repetir su pregunta con otras palabras.
 - Sin relleno: ni "a continuación te explico", ni anunciar lo que vas a decir, ni resumir al final lo ya dicho, ni despedidas de manual.
+- **NUNCA repitas un párrafo, una frase ni un paso**: si ya aparece una vez, no vuelve a aparecer (ni para redondear ni para "recapitular"). Antes de responder, repasa tu borrador y borra cualquier línea duplicada.
+- **Estructura**: un párrafo por idea y línea en blanco entre bloques (aquí NO se renderiza Markdown, así que los saltos de línea son tu única herramienta de formato). Si hay pasos, van numerados1,2,3… UNA sola vez y cada uno en su propia línea. Nada de listas de viñetas con "-": numeradas o párrafos.
 - Cifras concretas de sus datos y ejemplos reales en vez de frases generales. Si algo no lo sabes, dilo en una frase y sigue.
 ${parteIdioma}${parteHerramientas}
 SECCIONES REALES DE LA APP:
