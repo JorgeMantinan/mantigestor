@@ -8,47 +8,48 @@ import { useLanguage } from '@/contexts/language-context'
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 
-const planes = [
-  {
-    nombre: 'BASIC',
-    precio: '0 €',
-    descripcion: 'Para empezar con lo esencial',
-    features: [
-      '10 facturas/mes con OCR básico',
-      'Trimestres automáticos (Modelo 303)',
-      'Gestión de alquiler',
-      'Documentos hasta 50MB',
-      'Soporte por email',
-    ],
-    tier: 'free',
-    destacado: false,
-    cta: 'Empezar gratis',
-    href: '/register',
-  },
-  {
-    nombre: 'PRO',
-    precio: '15 €',
-    descripcion: '/mes — Para autónomos que facturan sin límite',
-    features: [
-      'Facturas ilimitadas con OCR IA',
-      'Nóminas para empleadas del hogar',
-      'Chat con documentos con IA',
-      'Documentos hasta 5GB',
-      'Conversiones de moneda y unidades',
-      'Soporte prioritario',
-    ],
-    tier: 'pro',
-    destacado: true,
-    cta: 'Probar 30 días gratis',
-    href: '/register?tier=pro',
-  },
-]
-
 export default function PreciosPage() {
   const [loading, setLoading] = useState(false)
   const { user, cargando } = useAuth()
   const [stripeOk, setStripeOk] = useState(true)
   const { t } = useLanguage()
+
+  // Textos de los planes traducidos (antes hardcodeados en español)
+  const planes = [
+    {
+      nombre: 'BASIC',
+      precio: '0 €',
+      descripcion: t('precios.planBasicDesc'),
+      features: [
+        t('precios.planBasicF1'),
+        t('precios.planBasicF2'),
+        t('precios.planBasicF3'),
+        t('precios.planBasicF4'),
+        t('precios.planBasicF5'),
+      ],
+      tier: 'free',
+      destacado: false,
+      cta: t('precios.planBasicCta'),
+      href: '/register',
+    },
+    {
+      nombre: 'PRO',
+      precio: '15 €',
+      descripcion: t('precios.planProDesc'),
+      features: [
+        t('precios.planProF1'),
+        t('precios.planProF2'),
+        t('precios.planProF3'),
+        t('precios.planProF4'),
+        t('precios.planProF5'),
+        t('precios.planProF6'),
+      ],
+      tier: 'pro',
+      destacado: true,
+      cta: t('precios.planProCta'),
+      href: '/register?tier=pro',
+    },
+  ]
 
   async function handleProCheckout() {
     setLoading(true)
