@@ -10,13 +10,13 @@ import { Building2, User, Trash2, Pencil, Plus } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
 
 const CATEGORIAS_GASTO = [
-  { value: 'hipoteca', label: 'Hipoteca' },
-  { value: 'comunidad', label: 'Comunidad' },
-  { value: 'seguro', label: 'Seguro' },
-  { value: 'ibi', label: 'IBI' },
-  { value: 'derrama', label: 'Derrama' },
-  { value: 'reparacion', label: 'Reparación' },
-  { value: 'otros', label: 'Otros' },
+  { value: 'hipoteca', label: 'propertyCard.catHipoteca' },
+  { value: 'comunidad', label: 'propertyCard.catComunidad' },
+  { value: 'seguro', label: 'propertyCard.catSeguro' },
+  { value: 'ibi', label: 'propertyCard.catIbi' },
+  { value: 'derrama', label: 'propertyCard.catDerrama' },
+  { value: 'reparacion', label: 'propertyCard.catReparacion' },
+  { value: 'otros', label: 'propertyCard.catOtros' },
 ] as const
 
 interface Gasto {
@@ -208,7 +208,7 @@ export const PropertyCard = memo(function PropertyCard({
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                   <option value="">{t('propertyCard.seleccionar')}</option>
                   {CATEGORIAS_GASTO.map((c) => (
-                    <option key={c.value} value={c.value}>{c.label}</option>
+                    <option key={c.value} value={c.value}>{t(c.label)}</option>
                   ))}
                 </select>
               </div>
@@ -218,7 +218,7 @@ export const PropertyCard = memo(function PropertyCard({
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="descripcion">{t('propertyCard.descripcionOpcional')}</Label>
-                <Input id="descripcion" name="descripcion" placeholder="Recibo comunidad enero 2026" />
+                <Input id="descripcion" name="descripcion" placeholder={t('propertyCard.placeholderDescripcion')} />
               </div>
               <div className="flex items-end gap-2 sm:col-span-4">
                 <Button type="submit" disabled={guardando}>{guardando ? t('alquiler.guardando') : t('propertyCard.anadir')}</Button>
@@ -236,7 +236,7 @@ export const PropertyCard = memo(function PropertyCard({
                 return (
                   <div key={g.id} className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2 text-sm">
                     <div className="flex items-center gap-3">
-                      <span className="font-medium">{categoria?.label ?? g.concepto}</span>
+                      <span className="font-medium">{categoria ? t(categoria.label) : g.concepto}</span>
                       {g.descripcion && <span className="text-muted-foreground">· {g.descripcion}</span>}
                     </div>
                     <div className="flex items-center gap-2">

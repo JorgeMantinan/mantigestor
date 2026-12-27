@@ -19,18 +19,21 @@ import {
   FileCheck,
 } from 'lucide-react'
 import { CASOS_DEMO } from '@/lib/demo/casos'
+import { useLanguage } from '@/contexts/language-context'
 
+// Claves i18n (no textos): las etiquetas se resuelven con t() al renderizar
 const ETIQUETAS_PERFIL_FISCAL: Record<string, string> = {
-  autonomo: 'Autónomo',
-  sociedad: 'Sociedad',
-  empleado: 'Empleado',
-  alquilador: 'Alquilador',
+  autonomo: 'demo.perfilAutonomo',
+  sociedad: 'demo.perfilSociedad',
+  empleado: 'demo.perfilEmpleado',
+  alquilador: 'demo.perfilAlquilador',
 }
 
 export default function DemoInicio() {
   const [creando, setCreando] = useState(false)
   const [casoClave, setCasoClave] = useState(CASOS_DEMO[0]?.clave ?? 'lucia-diseno')
   const router = useRouter()
+  const { t } = useLanguage()
 
   const getSupabase = useCallback(() => createClient(), [])
 
@@ -43,32 +46,32 @@ export default function DemoInicio() {
   const secciones = [
     {
       icon: Receipt,
-      titulo: `${emitidas} facturas emitidas`,
-      descripcion: 'Cobros con sus bases imponibles e IVA, listos para el modelo 303.',
+      titulo: t('demo.facturasEmitidas').replace('{n}', String(emitidas)),
+      descripcion: t('demo.facturasEmitidasDesc'),
       visible: emitidas > 0,
     },
     {
       icon: Landmark,
-      titulo: `${gastos} gastos deducibles`,
-      descripcion: 'Compras, alquileres, suministros y seguros categorizados.',
+      titulo: t('demo.gastosDeducibles').replace('{n}', String(gastos)),
+      descripcion: t('demo.gastosDeduciblesDesc'),
       visible: gastos > 0,
     },
     {
       icon: Home,
-      titulo: `${caso.propiedades.length} propiedades en alquiler`,
-      descripcion: 'Con inquilinos, rentas y fechas de contrato.',
+      titulo: t('demo.propiedadesAlquiler').replace('{n}', String(caso.propiedades.length)),
+      descripcion: t('demo.propiedadesAlquilerDesc'),
       visible: caso.propiedades.length > 0,
     },
     {
       icon: Users,
-      titulo: `${caso.nominas.length} nóminas`,
-      descripcion: 'Retenciones de IRPF y seguridad social calculadas automáticamente.',
+      titulo: t('demo.nominas').replace('{n}', String(caso.nominas.length)),
+      descripcion: t('demo.nominasDesc'),
       visible: caso.nominas.length > 0,
     },
     {
       icon: FileCheck,
-      titulo: 'Modelos fiscales generados',
-      descripcion: 'Los modelos 303, 111 y 130 de 2026 quedan calculados y guardados.',
+      titulo: t('demo.modelosGenerados'),
+      descripcion: t('demo.modelosGeneradosDesc'),
       visible: true,
     },
   ].filter(s => s.visible)
@@ -83,12 +86,12 @@ export default function DemoInicio() {
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
-        toast.error(data?.error ?? 'No se pudo crear la sesión de demostración')
+        toast.error(data?.error ?? t('demo.errorCrearSesion'))
         return
       }
       const data = await res.json()
       if (!data.email || !data.password) {
-        toast.error('La demo no devolvió credenciales válidas, inténtalo de nuevo')
+        toast.error(t('demo.errorCredenciales'))
         return
       }
       const { error: authError } = await getSupabase().auth.signInWithPassword({
@@ -96,13 +99,13 @@ export default function DemoInicio() {
         password: data.password,
       })
       if (authError) {
-        toast.error(`No se pudo iniciar la sesión de demostración: ${authError.message}`)
+        toast.error(t('demo.errorLogin').replace('{error}', authError.message))
         return
       }
-      toast.success(`Datos de ${data.usuario ?? caso.nombre} creados, explorando MantiGestor...`)
+      toast.success(t('demo.exitoCreado').replace('{usuario}', data.usuario ?? caso.nombre))
       router.push('/dashboard')
     } catch {
-      toast.error('Error de conexión al crear la demo')
+      toast.error(t('demo.errorConexion'))
     } finally {
       setCreando(false)
     }
@@ -115,54 +118,57 @@ export default function DemoInicio() {
           <Sparkles className="h-7 w-7" aria-hidden="true" />
         </div>
         <h1 className="text-3xl font-heading font-bold tracking-tight">
-          Explora MantiGestor con datos de ejemplo
+          {t('demo.titulo')}
         </h1>
         <p className="max-w-xl text-muted-foreground">
-          Elige un perfil de demostración y te creamos una sesión con sus datos
-          ({caso.nombre}, {caso.actividad.toLowerCase()}). Sin registro, sin tarjeta. Navega por
-          facturas, modelos fiscales, nóminas y alquileres para ver cómo funciona todo.
+          {t('demo.descripcion')
+            .replace('{nombre}', caso.nombre)
+            .replace('{actividad}', caso.actividad.toLowerCase())}
         </p>
         <Button size="lg" className="text-base px-8" onClick={() => void crearDemo()} disabled={creando}>
           {creando ? (
             <>
               <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
-              Creando datos de ejemplo...
+              {t('demo.botonCreando')}
             </>
           ) : (
             <>
               <Database className="mr-2 h-5 w-5" aria-hidden="true" />
-              Explorar con datos de ejemplo
+              {t('demo.botonExplorar')}
             </>
           )}
         </Button>
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
           <ArrowRight className="h-3 w-3" aria-hidden="true" />
-          Serás dirigido al panel principal al terminar
+          {t('demo.redirigiendo')}
         </p>
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold">Elige tu perfil de demostración</h2>
+        <h2 className="text-sm font-semibold">{t('demo.eligePerfil')}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          {CASOS_DEMO.map(c => (
-            <button
-              key={c.clave}
-              type="button"
-              onClick={() => setCasoClave(c.clave)}
-              className={`rounded-lg border p-4 text-left transition-colors ${
-                c.clave === casoClave
-                  ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                  : 'hover:border-primary/40'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold">{c.nombre}</p>
-                <Badge variant="outline">{ETIQUETAS_PERFIL_FISCAL[c.perfilFiscal] ?? c.perfilFiscal}</Badge>
-              </div>
-              <p className="mt-0.5 text-xs font-medium text-muted-foreground">{c.actividad}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{c.descripcion}</p>
-            </button>
-          ))}
+          {CASOS_DEMO.map(c => {
+            const claveEtiqueta = ETIQUETAS_PERFIL_FISCAL[c.perfilFiscal]
+            return (
+              <button
+                key={c.clave}
+                type="button"
+                onClick={() => setCasoClave(c.clave)}
+                className={`rounded-lg border p-4 text-left transition-colors ${
+                  c.clave === casoClave
+                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                    : 'hover:border-primary/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">{c.nombre}</p>
+                  <Badge variant="outline">{claveEtiqueta ? t(claveEtiqueta) : c.perfilFiscal}</Badge>
+                </div>
+                <p className="mt-0.5 text-xs font-medium text-muted-foreground">{c.actividad}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{c.descripcion}</p>
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -170,7 +176,7 @@ export default function DemoInicio() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Receipt className="h-5 w-5 text-primary" aria-hidden="true" />
-            Esto es lo que verás con {caso.nombre}
+            {t('demo.verasCon').replace('{nombre}', caso.nombre)}
           </CardTitle>
           <CardDescription>{caso.descripcion}</CardDescription>
         </CardHeader>
@@ -190,8 +196,8 @@ export default function DemoInicio() {
       </Card>
 
       <div className="flex items-center justify-center gap-2 rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">
-        <Badge variant="outline" className="shrink-0">Demo</Badge>
-        Todos los datos son ficticios y nunca se mezclan con datos reales de tu cuenta.
+        <Badge variant="outline" className="shrink-0">{t('demo.demoBadge')}</Badge>
+        {t('demo.datosFicticios')}
       </div>
     </div>
   )

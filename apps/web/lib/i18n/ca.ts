@@ -117,6 +117,67 @@ export const ca = {
     placeholderEmail: 'tu@email.com',
   },
 
+  // Demo (pàgina /demo)
+  demo: {
+    titulo: "Explora MantiGestor amb dades d'exemple",
+    descripcion:
+      'Tria un perfil de demostració i et creem una sessió amb les seves dades ({nombre}, {actividad}). Sense registre, sense targeta. Navega per factures, models fiscals, nòmines i lloguers per veure com funciona tot.',
+    botonCreando: "Creant dades d'exemple...",
+    botonExplorar: "Explorar amb dades d'exemple",
+    redirigiendo: 'Seràs redirigit al panell principal en acabar',
+    eligePerfil: 'Tria el teu perfil de demostració',
+    verasCon: 'Això és el que veuràs amb {nombre}',
+    datosFicticios: 'Totes les dades són fictícies i mai es barregen amb dades reals del teu compte.',
+    demoBadge: 'Demo',
+    perfilAutonomo: 'Autònom',
+    perfilSociedad: 'Societat',
+    perfilEmpleado: 'Empleat',
+    perfilAlquilador: 'Llogater',
+    facturasEmitidas: '{n} factures emeses',
+    facturasEmitidasDesc: 'Cobraments amb les seves bases imposables i IVA, preparats per al model 303.',
+    gastosDeducibles: '{n} despeses deduïbles',
+    gastosDeduciblesDesc: 'Compres, lloguers, subministraments i assegurances categoritzats.',
+    propiedadesAlquiler: '{n} propietats en lloguer',
+    propiedadesAlquilerDesc: 'Amb inquilins, rendes i dates de contracte.',
+    nominas: '{n} nòmines',
+    nominasDesc: "Retencions d'IRPF i seguretat social calculades automàticament.",
+    modelosGenerados: 'Models fiscals generats',
+    modelosGeneradosDesc: 'Els models 303, 111 i 130 de 2026 queden calculats i desats.',
+    errorCrearSesion: "No s'ha pogut crear la sessió de demostració",
+    errorCredenciales: 'La demo no ha retornat credencials vàlides, torna-ho a provar',
+    errorLogin: "No s'ha pogut iniciar la sessió de demostració: {error}",
+    exitoCreado: 'Dades de {usuario} creades, explorant MantiGestor...',
+    errorConexion: 'Error de connexió en crear la demo',
+  },
+
+  // Confirmar associació (/confirmar-asociacion)
+  confirmarAsociacion: {
+    enlaceInvalido: "Enllaç d'invitació no vàlid.",
+    yaAceptada: 'Aquesta invitació ja ha estat acceptada anteriorment.',
+    emailIncorrecto:
+      "Aquesta invitació és per a {email}, però has iniciat sessió com a {usuario}. Tanca la sessió i torna a obrir l'enllaç.",
+    errorConfirmar: "Error en confirmar l'associació.",
+    errorRed: 'Error de xarxa en confirmar.',
+    iniciarSesionTitulo: 'Inicia sessió per confirmar',
+    logueadoComo: "Has d'estar iniciat sessió com a",
+    paraAceptarAsociacion: 'per acceptar aquesta associació.',
+    iniciarSesion: 'Iniciar sessió',
+    crearCuenta: 'Crear un compte nou',
+    errorTitulo: 'Error',
+    irDashboard: 'Anar al panell',
+    exitoTitulo: 'Associació confirmada!',
+    exitoAhora: 'Ara',
+    exitoPuedeGestionar: 'pot gestionar les teves dades fiscals.',
+    exitoSinGestor: "L'associació s'ha completat correctament.",
+    titulo: 'Confirmar associació',
+    unGestor: 'Un gestor',
+    quiereAsociarse: 'vol associar-se al teu compte per gestionar les teves dades fiscals.',
+    permisoDesc:
+      'En confirmar, aquesta persona podrà veure i gestionar les teves factures, trimestres i altres documents fiscals en el teu nom.',
+    rechazar: 'Rebutjar',
+    confirmar: 'Confirmar',
+  },
+
   // Dashboard
   dashboard: {
     titulo: 'Tauler de control',
@@ -319,6 +380,14 @@ export const ca = {
     eliminarGasto: 'Eliminar gasto',
     eliminarGastoTitle: '¿Eliminar gasto?',
     eliminarGastoDesc: 'Esta acción no se puede deshacer.',
+    catHipoteca: 'Hipoteca',
+    catComunidad: 'Comunitat',
+    catSeguro: 'Assegurança',
+    catIbi: 'IBI',
+    catDerrama: 'Derrama',
+    catReparacion: 'Reparació',
+    catOtros: 'Altres',
+    placeholderDescripcion: 'Rebut comunitat gener 2026',
   },
 
   // Kanban
@@ -939,6 +1008,13 @@ export const ca = {
     anadirFactura: 'Añadir tu primera factura',
     explorarCalculadoras: 'Explorar calculadoras fiscales',
     completar: 'Completar',
+    tipoUsuario: "Tipus d'usuari",
+    datosFiscales: 'Dades fiscals',
+    necesidades: 'Necessitats',
+    listo: 'Llest',
+    seleccionaNecesidades: 'Selecciona el que necessites per a la teva activitat',
+    todoListo: 'Tot a punt. Ja pots començar a utilitzar MantiGestor.',
+    saludoFinal: 'Benvingut!',
   },
 
   // Nomina form
@@ -2916,6 +2992,43 @@ export const ca = {
     avisoCalculoOrientativo:
       'Càlcul orientatiu: no inclou deduccions autonòmiques específiques, aportacions a plans de pensions ni altres partides particulars. Consulta la declaració oficial abans de presentar.',
     introduceRentas: 'Introdueix les teves rendes per calcular',
+  },
+
+  // Calculadora del Model 202 (pagament fraccionat IS)
+  calculadora202: {
+    titulo: 'Modelo 202 — Pagament fraccionat IS {year}',
+    descripcion:
+      "Pagaments fraccionats de l'Impost sobre Societats (art. 40 LIS): modalitat de quota íntegra (18 %) o opcional per base imposable (5/7 o 19/20 del tipus de gravamen; obligatòria si la xifra de negocis supera 6.000.000 €).",
+    modalidad: 'Modalitat',
+    modalidadAyudaTitulo: 'Modalitat de càlcul',
+    modalidadAyudaContenido:
+      'Quota íntegra (art. 40.2): 18 % sobre la quota del darrer període presentat. Base imposable (art. 40.3): 5/7 del tipus (arrodoniment per defecte) si la xifra de negocis és inferior a 10 M€ — amb tipus general: 17 % — o 19/20 del tipus (arrodoniment per excés) si és igual o superior — amb tipus general: 24 %. Obligatòria la de base si la xifra de negocis supera 6.000.000 €.',
+    opcionCuota: 'Quota íntegra (18 %) — art. 40.2',
+    opcionBase: 'Base imposable — art. 40.3',
+    entidad: 'Entitat',
+    entidadAyudaTitulo: "Tipus de gravamen de l'entitat",
+    entidadAyudaContenido:
+      "S'usa per calcular el percentatge de la modalitat per base (5/7 o 19/20 del tipus). Tipus vigents el 2026: general 25 %, dimensió reduïda 23 %, micropime 21 % (tram de més de 50.000 €), nova creació 15 %.",
+    cifraNegocios10M:
+      "La xifra de negocis de l'entitat és igual o superior a 10.000.000 € (19/20 del tipus, arrodonit per excés)",
+    cuotaLabel: 'Quota íntegra minorada darrer període (€)',
+    cuotaAyudaTitulo: 'Quota íntegra minorada',
+    cuotaAyudaContenido:
+      'Quota íntegra del darrer període presentat, minorada per deduccions, bonificacions i retencions i ingressos a compte (art. 40.2 LIS).',
+    baseLabel: 'Base imposable del període (€)',
+    baseAyudaTitulo: 'Base imposable del període',
+    baseAyudaContenido:
+      'Base imposable dels 3, 9 o 11 primers mesos (segons el termini) minorada en bonificacions, retencions i ingressos a compte (art. 40.3 LIS).',
+    pagosLabel: "Pagaments anteriors de l'any (€)",
+    pagosAyudaTitulo: 'Pagaments fraccionats anteriors',
+    pagosAyudaContenido:
+      "Pagaments fraccionats ja ingressats en l'exercici (es minoren en la modalitat per base).",
+    tipoAplicable: 'Tipus aplicable',
+    baseCalculo: 'Base de càlcul',
+    importePlazo: 'Import per al termini',
+    pagosAnteriores: 'Pagaments anteriors',
+    totalPlazo: 'Total a pagar en aquest termini',
+    totalAnual: 'Total any (3 terminis: abr, oct, dic)',
   },
 
   // Assistent "El meu primer trimestre"

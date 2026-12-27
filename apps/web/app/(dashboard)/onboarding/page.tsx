@@ -10,13 +10,14 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { ChevronRight, ChevronLeft, CheckCircle, Receipt, FileText, Landmark, Users, Calculator, Home, Wallet, Sparkles, Clipboard } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
 
+// Cada título es una clave i18n: se traduce al renderizar
 const PASOS = [
-  { titulo: 'Bienvenido', icono: Sparkles },
-  { titulo: 'Tipo de usuario', icono: Users },
-  { titulo: 'Datos fiscales', icono: Landmark },
-  { titulo: 'Necesidades', icono: Clipboard },
-  { titulo: 'Primeros pasos', icono: CheckCircle },
-  { titulo: 'Listo', icono: Sparkles },
+  { titulo: 'onboarding.bienvenido', icono: Sparkles },
+  { titulo: 'onboarding.tipoUsuario', icono: Users },
+  { titulo: 'onboarding.datosFiscales', icono: Landmark },
+  { titulo: 'onboarding.necesidades', icono: Clipboard },
+  { titulo: 'onboarding.primerosPasos', icono: CheckCircle },
+  { titulo: 'onboarding.listo', icono: Sparkles },
 ]
 
 const COMUNIDADES = [
@@ -46,6 +47,7 @@ export default function OnboardingPage() {
   const anterior = () => setPaso(p => Math.max(p - 1, 0))
 
   const completado = paso === PASOS.length - 1
+  const pasoActual = PASOS[paso]
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-8">
@@ -53,7 +55,7 @@ export default function OnboardingPage() {
       <div className="space-y-2">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>{t('onboarding.paso')} {paso + 1} {t('onboarding.de')} {PASOS.length}</span>
-          <span>{PASOS[paso]?.titulo}</span>
+          <span>{pasoActual ? t(pasoActual.titulo) : ''}</span>
         </div>
         <div className="h-2 w-full rounded-full bg-muted">
           <div
@@ -197,7 +199,7 @@ export default function OnboardingPage() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-xl font-bold">{t('guia.queNecesitas')}</h2>
-                <p className="text-sm text-muted-foreground">Selecciona lo que necesitas para tu actividad</p>
+                <p className="text-sm text-muted-foreground">{t('onboarding.seleccionaNecesidades')}</p>
               </div>
               <div className="space-y-3">
                 {[
@@ -258,8 +260,8 @@ export default function OnboardingPage() {
                 <CheckCircle className="h-10 w-10 text-emerald-600" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold">{t('onboarding.bienvenido')}!</h2>
-                <p className="mt-2 text-muted-foreground">Todo listo. Ya puedes empezar a usar MantiGestor.</p>
+                <h2 className="text-2xl font-bold">{t('onboarding.saludoFinal')}</h2>
+                <p className="mt-2 text-muted-foreground">{t('onboarding.todoListo')}</p>
               </div>
             </div>
           )}

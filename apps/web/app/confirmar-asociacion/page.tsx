@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button'
 import { CheckCircle, XCircle, Loader2, LogIn } from 'lucide-react'
 import Link from 'next/link'
+import { useLanguage } from '@/contexts/language-context'
 
 export default function ConfirmarAsociacionPage() {
   return (
@@ -26,13 +27,14 @@ function ConfirmarAsociacion() {
   const [mensaje, setMensaje] = useState('')
   const [invitadorEmail, setInvitadorEmail] = useState('')
   const [invitadorNombre, setInvitadorNombre] = useState('')
+  const { t } = useLanguage()
 
   const getSupabase = useCallback(() => createClient(), [])
 
   useEffect(() => {
     if (!invitacionId || !email) {
       setEstado('error')
-      setMensaje('Enlace de invitación inválido.')
+      setMensaje(t('confirmarAsociacion.enlaceInvalido'))
       return
     }
 
@@ -45,7 +47,7 @@ function ConfirmarAsociacion() {
 
         if (infoData.aceptada) {
           setEstado('error')
-          setMensaje('Esta invitación ya fue aceptada anteriormente.')
+          setMensaje(t('confirmarAsociacion.yaAceptada'))
           return
         }
 
@@ -65,7 +67,11 @@ function ConfirmarAsociacion() {
 
       if (user.email !== email) {
         setEstado('error')
-        setMensaje(`Esta invitación es para ${email}, pero estás logueado como ${user.email}. Cierra sesión y vuelve a abrir el enlace.`)
+        setMensaje(
+          t('confirmarAsociacion.emailIncorrecto')
+            .replace('{email}', email)
+            .replace('{usuario}', user.email ?? '')
+        )
         return
       }
 
@@ -74,7 +80,7 @@ function ConfirmarAsociacion() {
 
     fetchData()
     return () => ctrl.abort()
-  }, [invitacionId, email, getSupabase])
+  }, [invitacionId, email, getSupabase, t])
 
   const handleConfirmar = async () => {
     setEstado('cargando')
@@ -88,7 +94,7 @@ function ConfirmarAsociacion() {
 
       if (!res.ok) {
         setEstado('error')
-        setMensaje(data.error || 'Error al confirmar la asociación.')
+        setMensaje(data.error || t('confirmarAsociacion.errorConfirmar'))
         return
       }
 
@@ -97,7 +103,7 @@ function ConfirmarAsociacion() {
       setEstado('exito')
     } catch {
       setEstado('error')
-      setMensaje('Error de red al confirmar.')
+      setMensaje(t('confirmarAsociacion.errorRed'))
     }
   }
 
@@ -115,17 +121,17 @@ function ConfirmarAsociacion() {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <LogIn className="mx-auto mb-4 h-12 w-12 text-primary" />
-            <CardTitle>Inicia sesión para confirmar</CardTitle>
+            <CardTitle>{t('confirmarAsociacion.iniciarSesionTitulo')}</CardTitle>
             <CardDescription>
-              Necesitas estar logueado como <strong>{email}</strong> para aceptar esta asociación.
+              {t('confirmarAsociacion.logueadoComo')} <strong>{email}</strong> {t('confirmarAsociacion.paraAceptarAsociacion')}
             </CardDescription>
           </CardHeader>
           <CardFooter className="flex flex-col gap-3">
             <Link href={`/login?next=/confirmar-asociacion?invitacion=${invitacionId}&email=${encodeURIComponent(email ?? '')}`} className="w-full">
-              <Button className="w-full">Iniciar sesión</Button>
+              <Button className="w-full">{t('confirmarAsociacion.iniciarSesion')}</Button>
             </Link>
             <Link href={`/register?invitacion=${invitacionId}&email=${encodeURIComponent(email ?? '')}`} className="w-full">
-              <Button variant="outline" className="w-full">Crear cuenta nueva</Button>
+              <Button variant="outline" className="w-full">{t('confirmarAsociacion.crearCuenta')}</Button>
             </Link>
           </CardFooter>
         </Card>
@@ -139,12 +145,12 @@ function ConfirmarAsociacion() {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <XCircle className="mx-auto mb-4 h-12 w-12 text-destructive" />
-            <CardTitle>Error</CardTitle>
+            <CardTitle>{t('confirmarAsociacion.errorTitulo')}</CardTitle>
             <CardDescription>{mensaje}</CardDescription>
           </CardHeader>
           <CardFooter>
             <Link href="/dashboard" className="w-full">
-              <Button variant="outline" className="w-full">Ir al dashboard</Button>
+              <Button variant="outline" className="w-full">{t('confirmarAsociacion.irDashboard')}</Button>
             </Link>
           </CardFooter>
         </Card>
@@ -158,15 +164,15 @@ function ConfirmarAsociacion() {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <CheckCircle className="mx-auto mb-4 h-12 w-12 text-green-500" />
-            <CardTitle>¡Asociación confirmada!</CardTitle>
+            <CardTitle>{t('confirmarAsociacion.exitoTitulo')}</CardTitle>
             <CardDescription>
-              {invitadorEmail && <>Ahora <strong>{invitadorEmail}</strong> puede gestionar tus datos fiscales.</>}
-              {!invitadorEmail && <>La asociación se ha completado correctamente.</>}
+              {invitadorEmail && <>{t('confirmarAsociacion.exitoAhora')} <strong>{invitadorEmail}</strong> {t('confirmarAsociacion.exitoPuedeGestionar')}</>}
+              {!invitadorEmail && <>{t('confirmarAsociacion.exitoSinGestor')}</>}
             </CardDescription>
           </CardHeader>
           <CardFooter>
             <Link href="/dashboard" className="w-full">
-              <Button className="w-full">Ir al dashboard</Button>
+              <Button className="w-full">{t('confirmarAsociacion.irDashboard')}</Button>
             </Link>
           </CardFooter>
         </Card>
@@ -178,24 +184,24 @@ function ConfirmarAsociacion() {
     <div className="flex min-h-screen items-center justify-center px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle>Confirmar asociación</CardTitle>
+          <CardTitle>{t('confirmarAsociacion.titulo')}</CardTitle>
           <CardDescription>
             {invitadorNombre
-              ? <><strong>{invitadorNombre}</strong> ({invitadorEmail})</>
-              : <strong>{invitadorEmail || 'Un gestor'}</strong>
-            } quiere asociarse a tu cuenta para gestionar tus datos fiscales.
+              ? <><strong>{invitadorNombre}</strong> ({invitadorEmail}) {t('confirmarAsociacion.quiereAsociarse')}</>
+              : <><strong>{invitadorEmail || t('confirmarAsociacion.unGestor')}</strong> {t('confirmarAsociacion.quiereAsociarse')}</>
+            }
           </CardDescription>
         </CardHeader>
         <CardContent className="text-center">
           <p className="text-sm text-muted-foreground mb-4">
-            Al confirmar, esta persona podrá ver y gestionar tus facturas, trimestres y otros documentos fiscales en tu nombre.
+            {t('confirmarAsociacion.permisoDesc')}
           </p>
         </CardContent>
         <CardFooter className="flex gap-3">
           <Link href="/dashboard" className="flex-1">
-            <Button variant="outline" className="w-full">Rechazar</Button>
+            <Button variant="outline" className="w-full">{t('confirmarAsociacion.rechazar')}</Button>
           </Link>
-          <Button onClick={handleConfirmar} className="flex-1">Confirmar</Button>
+          <Button onClick={handleConfirmar} className="flex-1">{t('confirmarAsociacion.confirmar')}</Button>
         </CardFooter>
       </Card>
     </div>

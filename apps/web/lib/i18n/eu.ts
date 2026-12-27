@@ -117,6 +117,68 @@ export const eu = {
     placeholderEmail: 'zu@email.com',
   },
 
+  // Demo orria (/demo)
+  demo: {
+    titulo: 'Arakatu MantiGestor adibideko datuekin',
+    descripcion:
+      'Aukeratu demo profil bat eta saio bat sortuko dizugu bere datuekin ({nombre}, {actividad}). Erregistratu gabe, txartelik gabe. Fakturak, zerga ereduak, nominak eta alokairuak arakatu ikusteko nola funtzionatzen duen dena.',
+    botonCreando: 'Adibideko datuak sortzen...',
+    botonExplorar: 'Arakatu adibideko datuekin',
+    redirigiendo: 'Amaitzean panel nagusira eramango zaitu',
+    eligePerfil: 'Aukeratu zure demo profila',
+    verasCon: 'Hau ikusiko duzu {nombre}rekin',
+    datosFicticios:
+      'Datu guztiak asmatuak dira eta inoiz ez dira nahasten zure kontuko benetako datuekin.',
+    demoBadge: 'Demo',
+    perfilAutonomo: 'Autonomoa',
+    perfilSociedad: 'Enpresa',
+    perfilEmpleado: 'Langilea',
+    perfilAlquilador: 'Alokatzailea',
+    facturasEmitidas: '{n} jaulkitako faktura',
+    facturasEmitidasDesc: 'Oinarri zergadunekin eta IVArekin jasotakoak, 303 eredurako prest.',
+    gastosDeducibles: '{n} ken daitezkeen gastu',
+    gastosDeduciblesDesc: 'Erosketak, alokairuak, hornidurak eta aseguruak sailkatuta.',
+    propiedadesAlquiler: '{n} alokairuko etxe',
+    propiedadesAlquilerDesc: 'Alokatzaileekin, errentekin eta kontratu-datarekin.',
+    nominas: '{n} nomina',
+    nominasDesc: 'IRPF erretentzioak eta gizarte segurantza automatikoki kalkulatuta.',
+    modelosGenerados: 'Sortutako zerga ereduak',
+    modelosGeneradosDesc: '2026ko 303, 111 eta 130 ereduak kalkulatuta eta gordeta.',
+    errorCrearSesion: 'Ezin izan da demo saioa sortu',
+    errorCredenciales: 'Demak ez ditu baliozko sarbide-daturik itzuli, saiatu berriro',
+    errorLogin: 'Ezin izan da demo saioa hasi: {error}',
+    exitoCreado: '{usuario} datuak sortu dira, MantiGestor arakatzen...',
+    errorConexion: 'Errorea demoa sortzean',
+  },
+
+  // Elkartea baieztatu (/confirmar-asociacion)
+  confirmarAsociacion: {
+    enlaceInvalido: 'Gonbidapen-ligatze baliogabea.',
+    yaAceptada: 'Gonbidapen hau lehendik onartu da.',
+    emailIncorrecto:
+      'Gonbidapen hau {email}rentzako da, baina {usuario} gisa saioa hasita zaude. Itxi saioa eta ireki berriro ligatzea.',
+    errorConfirmar: 'Errorea elkarketa baieztatzean.',
+    errorRed: 'Sare-errorea baieztatzean.',
+    iniciarSesionTitulo: 'Hasi saioa baieztatzeko',
+    logueadoComo: 'Saioa hasi behar duzu',
+    paraAceptarAsociacion: 'kontuan elkarketa hau onartzeko.',
+    iniciarSesion: 'Saioa hasi',
+    crearCuenta: 'Kontu berria sortu',
+    errorTitulo: 'Errorea',
+    irDashboard: 'Taulara joan',
+    exitoTitulo: 'Elkarketa baieztatuta!',
+    exitoAhora: 'Orain',
+    exitoPuedeGestionar: 'zure fiskal datuak kudeatu ditzake.',
+    exitoSinGestor: 'Elkarketa behar bezala amaitu da.',
+    titulo: 'Elkarketa baieztatu',
+    unGestor: 'Kudeatzaile bat',
+    quiereAsociarse: 'zure kontuarekin elkarketa egin nahi du zure fiskal datuak kudeatzeko.',
+    permisoDesc:
+      'Baieztatzean, pertsona honek zure fakturak, hiruhilabetekoak eta beste zerga dokumentu batzuk ikusi eta kudeatu ahal izango ditu zure izenean.',
+    rechazar: 'Errefusatu',
+    confirmar: 'Baieztatu',
+  },
+
   // Dashboard
   dashboard: {
     titulo: 'Tauler de control',
@@ -319,6 +381,14 @@ export const eu = {
     eliminarGasto: 'Eliminar gasto',
     eliminarGastoTitle: '¿Eliminar gasto?',
     eliminarGastoDesc: 'Esta acción no se puede deshacer.',
+    catHipoteca: 'Hipoteka',
+    catComunidad: 'Komunitatea',
+    catSeguro: 'Asegurua',
+    catIbi: 'IBI',
+    catDerrama: 'Derrama',
+    catReparacion: 'Konponketa',
+    catOtros: 'Besteak',
+    placeholderDescripcion: 'Komunitatearen ordainagiria, 2026ko urtarrila',
   },
 
   // Kanban
@@ -939,6 +1009,13 @@ export const eu = {
     anadirFactura: 'Añadir tu primera factura',
     explorarCalculadoras: 'Explorar calculadoras fiscales',
     completar: 'Completar',
+    tipoUsuario: 'Erabiltzaile mota',
+    datosFiscales: 'Datu fiskalak',
+    necesidades: 'Beharrak',
+    listo: 'Prest',
+    seleccionaNecesidades: 'Aukeratu zure jarduerarako behar duzuna',
+    todoListo: 'Dena prest. MantiGestor erabiltzen has zaitezke orain.',
+    saludoFinal: 'Ongi etorri!',
   },
 
   // Nomina form
@@ -2916,6 +2993,43 @@ export const eu = {
     avisoCalculoOrientativo:
       'Kalkulu orientatibua: ez ditu eskualdeko kenketa berezirik, pentsio-planetako ekarpenik ez eta bestelako partikularrak. Kontsultatu adierazpen ofiziala aurkeztu aurretik.',
     introduceRentas: 'Sartu zure errendimenduak kalkulatzeko',
+  },
+
+  // 202 ereduaren kalkulagailua (IS zatikako ordainketa)
+  calculadora202: {
+    titulo: '202 eredua — IS zatikako ordainketa {year}',
+    descripcion:
+      'Sosien gaineko zergaren zatikako ordainketak (40. art. LIS): kuota osoa modalitatea (18 %) edo oinarri zergadunaren arabera aukerakoa (5/7 edo 19/20 tipoaren; derrigorrezkoa fakturazioak 6.000.000 € gainditzen badu).',
+    modalidad: 'Kalkulu modalitatea',
+    modalidadAyudaTitulo: 'Kalkulu modalitatea',
+    modalidadAyudaContenido:
+      'Kuota osoa (40.2 art.): aurkeztutako azken epearen kuotaren %18. Oinarri zergaduna (40.3 art.): tipoaren 5/7 (lehenetsiaren arabera biribildua) fakturazioa 10 M€ baino txikiagoa bada — orokorrean: %17 — edo tipoaren 19/20 (gehiegiz biribildua) berdin edo handiagoa bada — orokorrean: %24. Oinarrikoa derrigorrezkoa da fakturazioak 6.000.000 € gainditzen badu.',
+    opcionCuota: 'Kuota osoa (18 %) — 40.2 art.',
+    opcionBase: 'Oinarri zergaduna — 40.3 art.',
+    entidad: 'Erakundea',
+    entidadAyudaTitulo: 'Erakundearen zerga-tasa',
+    entidadAyudaContenido:
+      'Oinarriko modalitatearen ehunekoa kalkultzeko erabiltzen da (tipoaren 5/7 edo 19/20). 2026ko tasoak: orokorra %25, dimentsio murriztua %23, mikropyme %21 (50.000 € gorako tartea), sortu berria %15.',
+    cifraNegocios10M:
+      'Erakundeko fakturazioa 10.000.000 € edo handiagoa da (tipoaren 19/20, gehiegiz biribildua)',
+    cuotaLabel: 'Azken epearen kuota osoa gutxitua (€)',
+    cuotaAyudaTitulo: 'Gutxitutako kuota osoa',
+    cuotaAyudaContenido:
+      'Aurkeztutako azken epearen kuota osoa, deduzio, bonuazio eta aurretik atxandutako erretentzioengatik gutxitua (40.2 art. LIS).',
+    baseLabel: 'Epearen oinarri zergaduna (€)',
+    baseAyudaTitulo: 'Epearen oinarri zergaduna',
+    baseAyudaContenido:
+      'Lehen 3, 9 edo 11 hilabetetako oinarri zergaduna (eparen arabera), bonuazio, erretentzio eta konturako ordainketengatik gutxitua (40.3 art. LIS).',
+    pagosLabel: 'Urteko aurreko ordainketak (€)',
+    pagosAyudaTitulo: 'Aurreko zatikako ordainketak',
+    pagosAyudaContenido:
+      'Urtean ordaindutako zatikako ordainketak (oinarriko modalitatean gutxitzen dira).',
+    tipoAplicable: 'Aplikatuko den tasa',
+    baseCalculo: 'Kalkulu-oinarria',
+    importePlazo: 'Epe honetako zenbatekoa',
+    pagosAnteriores: 'Aurreko ordainketak',
+    totalPlazo: 'Epe honetan ordaindu beharrekoa',
+    totalAnual: 'Urteko guztira (3 epeak: api, urr, abe)',
   },
 
   // "Nire lehen hiruhilekoa" laguntzailea

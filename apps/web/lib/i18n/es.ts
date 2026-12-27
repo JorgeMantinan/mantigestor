@@ -117,6 +117,67 @@ export const es = {
     placeholderEmail: 'tu@email.com',
   },
 
+  // Demo (página /demo)
+  demo: {
+    titulo: 'Explora MantiGestor con datos de ejemplo',
+    descripcion:
+      'Elige un perfil de demostración y te creamos una sesión con sus datos ({nombre}, {actividad}). Sin registro, sin tarjeta. Navega por facturas, modelos fiscales, nóminas y alquileres para ver cómo funciona todo.',
+    botonCreando: 'Creando datos de ejemplo...',
+    botonExplorar: 'Explorar con datos de ejemplo',
+    redirigiendo: 'Serás dirigido al panel principal al terminar',
+    eligePerfil: 'Elige tu perfil de demostración',
+    verasCon: 'Esto es lo que verás con {nombre}',
+    datosFicticios: 'Todos los datos son ficticios y nunca se mezclan con datos reales de tu cuenta.',
+    demoBadge: 'Demo',
+    perfilAutonomo: 'Autónomo',
+    perfilSociedad: 'Sociedad',
+    perfilEmpleado: 'Empleado',
+    perfilAlquilador: 'Alquilador',
+    facturasEmitidas: '{n} facturas emitidas',
+    facturasEmitidasDesc: 'Cobros con sus bases imponibles e IVA, listos para el modelo 303.',
+    gastosDeducibles: '{n} gastos deducibles',
+    gastosDeduciblesDesc: 'Compras, alquileres, suministros y seguros categorizados.',
+    propiedadesAlquiler: '{n} propiedades en alquiler',
+    propiedadesAlquilerDesc: 'Con inquilinos, rentas y fechas de contrato.',
+    nominas: '{n} nóminas',
+    nominasDesc: 'Retenciones de IRPF y seguridad social calculadas automáticamente.',
+    modelosGenerados: 'Modelos fiscales generados',
+    modelosGeneradosDesc: 'Los modelos 303, 111 y 130 de 2026 quedan calculados y guardados.',
+    errorCrearSesion: 'No se pudo crear la sesión de demostración',
+    errorCredenciales: 'La demo no devolvió credenciales válidas, inténtalo de nuevo',
+    errorLogin: 'No se pudo iniciar la sesión de demostración: {error}',
+    exitoCreado: 'Datos de {usuario} creados, explorando MantiGestor...',
+    errorConexion: 'Error de conexión al crear la demo',
+  },
+
+  // Confirmar asociación de un gestor (/confirmar-asociacion)
+  confirmarAsociacion: {
+    enlaceInvalido: 'Enlace de invitación inválido.',
+    yaAceptada: 'Esta invitación ya fue aceptada anteriormente.',
+    emailIncorrecto:
+      'Esta invitación es para {email}, pero estás logueado como {usuario}. Cierra sesión y vuelve a abrir el enlace.',
+    errorConfirmar: 'Error al confirmar la asociación.',
+    errorRed: 'Error de red al confirmar.',
+    iniciarSesionTitulo: 'Inicia sesión para confirmar',
+    logueadoComo: 'Necesitas estar logueado como',
+    paraAceptarAsociacion: 'para aceptar esta asociación.',
+    iniciarSesion: 'Iniciar sesión',
+    crearCuenta: 'Crear cuenta nueva',
+    errorTitulo: 'Error',
+    irDashboard: 'Ir al dashboard',
+    exitoTitulo: '¡Asociación confirmada!',
+    exitoAhora: 'Ahora',
+    exitoPuedeGestionar: 'puede gestionar tus datos fiscales.',
+    exitoSinGestor: 'La asociación se ha completado correctamente.',
+    titulo: 'Confirmar asociación',
+    unGestor: 'Un gestor',
+    quiereAsociarse: 'quiere asociarse a tu cuenta para gestionar tus datos fiscales.',
+    permisoDesc:
+      'Al confirmar, esta persona podrá ver y gestionar tus facturas, trimestres y otros documentos fiscales en tu nombre.',
+    rechazar: 'Rechazar',
+    confirmar: 'Confirmar',
+  },
+
   // Dashboard
   dashboard: {
     titulo: 'Panel de control',
@@ -319,6 +380,14 @@ export const es = {
     eliminarGasto: 'Eliminar gasto',
     eliminarGastoTitle: '¿Eliminar gasto?',
     eliminarGastoDesc: 'Esta acción no se puede deshacer.',
+    catHipoteca: 'Hipoteca',
+    catComunidad: 'Comunidad',
+    catSeguro: 'Seguro',
+    catIbi: 'IBI',
+    catDerrama: 'Derrama',
+    catReparacion: 'Reparación',
+    catOtros: 'Otros',
+    placeholderDescripcion: 'Recibo comunidad enero 2026',
   },
 
   // Kanban
@@ -939,6 +1008,13 @@ export const es = {
     anadirFactura: 'Añadir tu primera factura',
     explorarCalculadoras: 'Explorar calculadoras fiscales',
     completar: 'Completar',
+    tipoUsuario: 'Tipo de usuario',
+    datosFiscales: 'Datos fiscales',
+    necesidades: 'Necesidades',
+    listo: 'Listo',
+    seleccionaNecesidades: 'Selecciona lo que necesitas para tu actividad',
+    todoListo: 'Todo listo. Ya puedes empezar a usar MantiGestor.',
+    saludoFinal: '¡Bienvenido!',
   },
 
   // Nomina form
@@ -2916,6 +2992,43 @@ export const es = {
     avisoCalculoOrientativo:
       'Cálculo orientativo: no incluye deducciones autonómicas específicas, aportaciones a planes de pensiones ni otras partidas particulares. Consulta la declaración oficial antes de presentar.',
     introduceRentas: 'Introduce tus rentas para calcular',
+  },
+
+  // Calculadora del Modelo 202 (pago fraccionado IS)
+  calculadora202: {
+    titulo: 'Modelo 202 — Pago fraccionado IS {year}',
+    descripcion:
+      'Pagos fraccionados del Impuesto sobre Sociedades (art. 40 LIS): modalidad cuota íntegra (18 %) u opcional por base imponible (5/7 o 19/20 del tipo de gravamen; obligatoria si la cifra de negocios supera 6.000.000 €).',
+    modalidad: 'Modalidad',
+    modalidadAyudaTitulo: 'Modalidad de cálculo',
+    modalidadAyudaContenido:
+      'Cuota íntegra (art. 40.2): 18 % sobre la cuota del último período presentado. Base imponible (art. 40.3): 5/7 del tipo (redondeado por defecto) si la cifra de negocios es inferior a 10 M€ — con tipo general: 17 % — o 19/20 del tipo (redondeado por exceso) si es igual o superior — con tipo general: 24 %. Obligatoria la de base si la cifra de negocios supera 6.000.000 €.',
+    opcionCuota: 'Cuota íntegra (18 %) — art. 40.2',
+    opcionBase: 'Base imponible — art. 40.3',
+    entidad: 'Entidad',
+    entidadAyudaTitulo: 'Tipo de gravamen de la entidad',
+    entidadAyudaContenido:
+      'Se usa para calcular el porcentaje de la modalidad por base (5/7 o 19/20 del tipo). Tipos vigentes en 2026: general 25 %, reducida dimensión 23 %, micropyme 21 % (tramo de más de 50.000 €), nueva creación 15 %.',
+    cifraNegocios10M:
+      'La cifra de negocios de la entidad es igual o superior a 10.000.000 € (19/20 del tipo, redondeado por exceso)',
+    cuotaLabel: 'Cuota íntegra minorada último periodo (€)',
+    cuotaAyudaTitulo: 'Cuota íntegra minorada',
+    cuotaAyudaContenido:
+      'Cuota íntegra del último período presentado, minorada por deducciones, bonificaciones y retenciones e ingresos a cuenta (art. 40.2 LIS).',
+    baseLabel: 'Base imponible del periodo (€)',
+    baseAyudaTitulo: 'Base imponible del periodo',
+    baseAyudaContenido:
+      'Base imponible de los 3, 9 u 11 primeros meses (según el plazo) minorada en bonificaciones, retenciones e ingresos a cuenta (art. 40.3 LIS).',
+    pagosLabel: 'Pagos anteriores del año (€)',
+    pagosAyudaTitulo: 'Pagos fraccionados anteriores',
+    pagosAyudaContenido:
+      'Pagos fraccionados ya ingresados en el ejercicio (se minoran en la modalidad por base).',
+    tipoAplicable: 'Tipo aplicable',
+    baseCalculo: 'Base de cálculo',
+    importePlazo: 'Importe por plazo',
+    pagosAnteriores: 'Pagos anteriores',
+    totalPlazo: 'Total a pagar este plazo',
+    totalAnual: 'Total año (3 plazos: abr, oct, dic)',
   },
 
   // Wizard "Mi primer trimestre"

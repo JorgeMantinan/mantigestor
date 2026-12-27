@@ -119,6 +119,67 @@ export const en: DeepTraducciones = {
     placeholderEmail: 'you@email.com',
   },
 
+  // Demo page (/demo)
+  demo: {
+    titulo: 'Explore MantiGestor with sample data',
+    descripcion:
+      'Choose a demo profile and we will create a session with its data ({nombre}, {actividad}). No sign-up, no card. Browse invoices, tax forms, payslips and rentals to see how everything works.',
+    botonCreando: 'Creating sample data...',
+    botonExplorar: 'Explore with sample data',
+    redirigiendo: 'You will be taken to the main dashboard when it finishes',
+    eligePerfil: 'Choose your demo profile',
+    verasCon: 'Here is what you will see with {nombre}',
+    datosFicticios: 'All data is fictional and is never mixed with real data from your account.',
+    demoBadge: 'Demo',
+    perfilAutonomo: 'Freelancer',
+    perfilSociedad: 'Company',
+    perfilEmpleado: 'Employee',
+    perfilAlquilador: 'Landlord',
+    facturasEmitidas: '{n} issued invoices',
+    facturasEmitidasDesc: 'Payments with their net amounts and VAT, ready for form 303.',
+    gastosDeducibles: '{n} deductible expenses',
+    gastosDeduciblesDesc: 'Purchases, rent, utilities and insurance, categorised.',
+    propiedadesAlquiler: '{n} rental properties',
+    propiedadesAlquilerDesc: 'With tenants, rent and contract dates.',
+    nominas: '{n} payslips',
+    nominasDesc: 'IRPF withholdings and social security calculated automatically.',
+    modelosGenerados: 'Generated tax forms',
+    modelosGeneradosDesc: 'Forms 303, 111 and 130 for 2026 are calculated and saved.',
+    errorCrearSesion: 'Could not create the demo session',
+    errorCredenciales: 'The demo did not return valid credentials, please try again',
+    errorLogin: 'Could not start the demo session: {error}',
+    exitoCreado: 'Data for {usuario} created, exploring MantiGestor...',
+    errorConexion: 'Connection error while creating the demo',
+  },
+
+  // Confirm association (/confirmar-asociacion)
+  confirmarAsociacion: {
+    enlaceInvalido: 'Invalid invitation link.',
+    yaAceptada: 'This invitation has already been accepted.',
+    emailIncorrecto:
+      'This invitation is for {email}, but you are signed in as {usuario}. Sign out and open the link again.',
+    errorConfirmar: 'Error confirming the association.',
+    errorRed: 'Network error while confirming.',
+    iniciarSesionTitulo: 'Sign in to confirm',
+    logueadoComo: 'You need to be signed in as',
+    paraAceptarAsociacion: 'to accept this association.',
+    iniciarSesion: 'Sign in',
+    crearCuenta: 'Create a new account',
+    errorTitulo: 'Error',
+    irDashboard: 'Go to the dashboard',
+    exitoTitulo: 'Association confirmed!',
+    exitoAhora: 'Now',
+    exitoPuedeGestionar: 'can manage your tax data.',
+    exitoSinGestor: 'The association has been completed successfully.',
+    titulo: 'Confirm association',
+    unGestor: 'A tax manager',
+    quiereAsociarse: 'wants to link to your account to manage your tax data.',
+    permisoDesc:
+      'By confirming, this person will be able to view and manage your invoices, quarters and other tax documents on your behalf.',
+    rechazar: 'Reject',
+    confirmar: 'Confirm',
+  },
+
   // Dashboard
   dashboard: {
     titulo: 'Dashboard',
@@ -321,6 +382,14 @@ export const en: DeepTraducciones = {
     eliminarGasto: 'Delete expense',
     eliminarGastoTitle: 'Delete expense?',
     eliminarGastoDesc: 'This action cannot be undone.',
+    catHipoteca: 'Mortgage',
+    catComunidad: 'Community fees',
+    catSeguro: 'Insurance',
+    catIbi: 'IBI',
+    catDerrama: 'Special levy',
+    catReparacion: 'Repair',
+    catOtros: 'Other',
+    placeholderDescripcion: 'Community fee receipt, January 2026',
   },
 
   // Kanban
@@ -949,6 +1018,13 @@ export const en: DeepTraducciones = {
     anadirFactura: 'Add your first invoice',
     explorarCalculadoras: 'Explore tax calculators',
     completar: 'Complete',
+    tipoUsuario: 'User type',
+    datosFiscales: 'Tax details',
+    necesidades: 'Needs',
+    listo: 'All set',
+    seleccionaNecesidades: 'Select what you need for your business',
+    todoListo: 'All set. You can start using MantiGestor now.',
+    saludoFinal: 'Welcome!',
   },
 
   // Nomina form
@@ -2918,6 +2994,43 @@ export const en: DeepTraducciones = {
     avisoCalculoOrientativo:
       'Indicative calculation: it does not include specific regional deductions, pension plan contributions or other particular items. Check the official return before filing.',
     introduceRentas: 'Enter your income to calculate',
+  },
+
+  // Modelo 202 calculator (IS instalment payment)
+  calculadora202: {
+    titulo: 'Modelo 202 — IS instalment payment {year}',
+    descripcion:
+      'Instalment payments of corporate income tax (art. 40 LIS): full-liability option (18 %) or optional based on taxable base (5/7 or 19/20 of the tax rate; mandatory if turnover exceeds 6,000,000 €).',
+    modalidad: 'Calculation method',
+    modalidadAyudaTitulo: 'Calculation method',
+    modalidadAyudaContenido:
+      'Full liability (art. 40.2): 18 % of the quota for the last period filed. Taxable base (art. 40.3): 5/7 of the rate (rounded down by default) if turnover is below 10 M€ — 17 % at the general rate — or 19/20 of the rate (rounded up) if it is at or above — 24 % at the general rate. The base option is mandatory if turnover exceeds 6,000,000 €.',
+    opcionCuota: 'Full liability (18 %) — art. 40.2',
+    opcionBase: 'Taxable base — art. 40.3',
+    entidad: 'Entity',
+    entidadAyudaTitulo: 'Entity tax rate',
+    entidadAyudaContenido:
+      'Used to calculate the percentage of the base option (5/7 or 19/20 of the rate). Rates in 2026: general 25 %, reduced size 23 %, micro-enterprise 21 % (band above 50,000 €), newly created 15 %.',
+    cifraNegocios10M:
+      "The entity's turnover is 10,000,000 € or more (19/20 of the rate, rounded up)",
+    cuotaLabel: 'Reduced last-period liability (€)',
+    cuotaAyudaTitulo: 'Reduced full liability',
+    cuotaAyudaContenido:
+      'Full liability of the last period filed, reduced by deductions, allowances and withholdings on account (art. 40.2 LIS).',
+    baseLabel: 'Taxable base for the period (€)',
+    baseAyudaTitulo: 'Taxable base for the period',
+    baseAyudaContenido:
+      'Taxable base for the first 3, 9 or 11 months (depending on the deadline), reduced by allowances, withholdings and payments on account (art. 40.3 LIS).',
+    pagosLabel: 'Previous payments this year (€)',
+    pagosAyudaTitulo: 'Previous instalments',
+    pagosAyudaContenido:
+      'Instalments already paid during the year (deducted under the base option).',
+    tipoAplicable: 'Applicable rate',
+    baseCalculo: 'Calculation base',
+    importePlazo: 'Amount for this instalment',
+    pagosAnteriores: 'Previous payments',
+    totalPlazo: 'Total due for this instalment',
+    totalAnual: 'Annual total (3 instalments: Apr, Oct, Dec)',
   },
 
   // "My first quarter" wizard
