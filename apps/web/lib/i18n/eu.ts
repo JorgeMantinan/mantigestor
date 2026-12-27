@@ -679,6 +679,13 @@ export const eu = {
     dia: 'Día',
     pagar: 'Pagar',
     pagado: 'Pagado',
+    catAlquiler: 'Errenta',
+    catSuministros: 'Hornidura',
+    catInternet: 'Internet',
+    catSeguro: 'Asegurua',
+    catSuscripciones: 'Harpidetzak',
+    catTransporte: 'Garraioa',
+    catOtros: 'Besteak',
   },
 
   // Ajustes
@@ -1257,6 +1264,29 @@ export const eu = {
     mes_octubre: 'Urria',
     mes_noviembre: 'Azaroa',
     mes_diciembre: 'Abendua',
+  },
+
+  // Hilabeteak eta asteako egunak (ordainketa errepikakorreko eta nominen egutegiak)
+  calendario: {
+    mes_enero: 'Urtarrila',
+    mes_febrero: 'Otsaila',
+    mes_marzo: 'Martxoa',
+    mes_abril: 'Apirila',
+    mes_mayo: 'Maiatza',
+    mes_junio: 'Ekaina',
+    mes_julio: 'Uztaila',
+    mes_agosto: 'Abuztua',
+    mes_septiembre: 'Iraila',
+    mes_octubre: 'Urria',
+    mes_noviembre: 'Azaroa',
+    mes_diciembre: 'Abendua',
+    dia_lun: 'Al',
+    dia_mar: 'Ar',
+    dia_mie: 'Az',
+    dia_jue: 'Og',
+    dia_vie: 'Or',
+    dia_sab: 'Lr',
+    dia_dom: 'Ig',
   },
 
   // Header
@@ -2688,6 +2718,33 @@ export const eu = {
     deshacer: 'Deshacer',
     limpiar: 'Limpiar',
     guardarFirma: 'Guardar firma',
+  },
+
+  // Ziurtagiri digitalak (sinadura eta AEAT ereduen aurkezpena)
+  certificados: {
+    titulo: 'Ziurtagiri digitalak',
+    subtitulo: 'Kudeatu zure ziurtagiri digitalak Fiskaltzari deklarazioak sinatu eta aurkezteko',
+    subirCertificado: 'Ziurtagiria igo',
+    formatos: 'Onartutako formatuak: PKCS#12 (.pfx edo .p12)',
+    contrasenaLabel: 'Ziurtagiriaren pasahitza',
+    contrasenaPlaceholder: 'Sartu pasahitza',
+    leyendo: 'Ziurtagiria irakurtzen...',
+    seleccionarArchivo: 'Aukeratu .pfx / .p12 fitxategia',
+    notaPrivacidad: 'Zure ziurtagiria EZ da zerbitzarian gordetzen. Oinarrizko informazioa bakarrik gordetzen da (aliasa, emailea, iraungitze-data).',
+    registrados: 'Erregistratutako ziurtagiriak',
+    activo: 'Aktiboa',
+    caducado: 'Iraungita',
+    emisor: 'Emailea',
+    sujeto: 'Gaia',
+    valido: 'Baliozkoa',
+    serie: 'Seriea',
+    activar: 'Aktibatu',
+    vacioTitulo: 'Ez dago ziurtagiririk',
+    vacioDescripcion: 'Igo PKCS#12 ziurtagiri digital bat deklarazioak sinatzeko',
+    errorSinPassword: 'Sartu ziurtagiriaren pasahitza',
+    errorCaducado: 'Ziurtagiria iraungita dago',
+    errorDuplicado: 'Ziurtagiri hori erregistratuta dago dagoenik',
+    errorLeer: 'Errorea ziurtagiria irakurtzean',
   },
 
   // Alertas IVA

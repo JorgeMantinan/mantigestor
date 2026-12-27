@@ -680,6 +680,13 @@ export const en: DeepTraducciones = {
     dia: 'Day',
     pagar: 'Pay',
     pagado: 'Paid',
+    catAlquiler: 'Rent',
+    catSuministros: 'Utilities',
+    catInternet: 'Internet',
+    catSeguro: 'Insurance',
+    catSuscripciones: 'Subscriptions',
+    catTransporte: 'Transport',
+    catOtros: 'Other',
   },
 
   // Ajustes
@@ -1258,6 +1265,29 @@ export const en: DeepTraducciones = {
     mes_octubre: 'October',
     mes_noviembre: 'November',
     mes_diciembre: 'December',
+  },
+
+  // Months and weekdays (recurring payments and payroll calendars)
+  calendario: {
+    mes_enero: 'January',
+    mes_febrero: 'February',
+    mes_marzo: 'March',
+    mes_abril: 'April',
+    mes_mayo: 'May',
+    mes_junio: 'June',
+    mes_julio: 'July',
+    mes_agosto: 'August',
+    mes_septiembre: 'September',
+    mes_octubre: 'October',
+    mes_noviembre: 'November',
+    mes_diciembre: 'December',
+    dia_lun: 'Mon',
+    dia_mar: 'Tue',
+    dia_mie: 'Wed',
+    dia_jue: 'Thu',
+    dia_vie: 'Fri',
+    dia_sab: 'Sat',
+    dia_dom: 'Sun',
   },
 
   // Header
@@ -2689,6 +2719,33 @@ export const en: DeepTraducciones = {
     deshacer: 'Undo',
     limpiar: 'Clear',
     guardarFirma: 'Save signature',
+  },
+
+  // Digital certificates (sign and submit AEAT forms)
+  certificados: {
+    titulo: 'Digital Certificates',
+    subtitulo: 'Manage your digital certificates to sign and submit tax returns to the Tax Agency',
+    subirCertificado: 'Upload certificate',
+    formatos: 'Supported formats: PKCS#12 (.pfx or .p12)',
+    contrasenaLabel: 'Certificate password',
+    contrasenaPlaceholder: 'Enter the password',
+    leyendo: 'Reading certificate...',
+    seleccionarArchivo: 'Select .pfx / .p12 file',
+    notaPrivacidad: 'Your certificate is NOT stored on the server. Only basic information is kept (alias, issuer, expiry date).',
+    registrados: 'Saved certificates',
+    activo: 'Active',
+    caducado: 'Expired',
+    emisor: 'Issuer',
+    sujeto: 'Subject',
+    valido: 'Valid',
+    serie: 'Serial no.',
+    activar: 'Activate',
+    vacioTitulo: 'No certificates',
+    vacioDescripcion: 'Upload a PKCS#12 digital certificate to sign tax returns',
+    errorSinPassword: 'Enter the certificate password',
+    errorCaducado: 'The certificate has expired',
+    errorDuplicado: 'This certificate is already registered',
+    errorLeer: 'Error reading the certificate',
   },
 
   // VAT Alerts

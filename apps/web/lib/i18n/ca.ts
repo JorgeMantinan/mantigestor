@@ -678,6 +678,13 @@ export const ca = {
     dia: 'Día',
     pagar: 'Pagar',
     pagado: 'Pagado',
+    catAlquiler: 'Lloguer',
+    catSuministros: 'Subministraments',
+    catInternet: 'Internet',
+    catSeguro: 'Assegurances',
+    catSuscripciones: 'Subscripcions',
+    catTransporte: 'Transport',
+    catOtros: 'Altres',
   },
 
   // Ajustes
@@ -1256,6 +1263,29 @@ export const ca = {
     mes_octubre: 'Octubre',
     mes_noviembre: 'Novembre',
     mes_diciembre: 'Desembre',
+  },
+
+  // Mesos i dies de la setmana (calendari de pagos recurrents i nòmines)
+  calendario: {
+    mes_enero: 'Gener',
+    mes_febrero: 'Febrer',
+    mes_marzo: 'Març',
+    mes_abril: 'Abril',
+    mes_mayo: 'Maig',
+    mes_junio: 'Juny',
+    mes_julio: 'Juliol',
+    mes_agosto: 'Agost',
+    mes_septiembre: 'Setembre',
+    mes_octubre: 'Octubre',
+    mes_noviembre: 'Novembre',
+    mes_diciembre: 'Desembre',
+    dia_lun: 'Dl',
+    dia_mar: 'Dm',
+    dia_mie: 'Dc',
+    dia_jue: 'Dj',
+    dia_vie: 'Dv',
+    dia_sab: 'Ds',
+    dia_dom: 'Dg',
   },
 
   // Header
@@ -2687,6 +2717,33 @@ export const ca = {
     deshacer: 'Deshacer',
     limpiar: 'Limpiar',
     guardarFirma: 'Guardar firma',
+  },
+
+  // Certificats digitals (signar i presentar models a l'AEAT)
+  certificados: {
+    titulo: 'Certificats digitals',
+    subtitulo: 'Gestiona els teus certificats digitals per signar i presentar declaracions a Hisenda',
+    subirCertificado: 'Pujar certificat',
+    formatos: 'Formats admesos: PKCS#12 (.pfx o .p12)',
+    contrasenaLabel: 'Contrasenya del certificat',
+    contrasenaPlaceholder: 'Introdueix la contrasenya',
+    leyendo: 'Llegint certificat...',
+    seleccionarArchivo: 'Selecciona el fitxer .pfx / .p12',
+    notaPrivacidad: 'El teu certificat NO s’emmagatzema al servidor. Només es guarda informació bàsica (àlies, emissor, data de caducitat).',
+    registrados: 'Certificats registrats',
+    activo: 'Actiu',
+    caducado: 'Caducat',
+    emisor: 'Emissor',
+    sujeto: 'Subjecte',
+    valido: 'Vàlid',
+    serie: 'Núm. de sèrie',
+    activar: 'Activar',
+    vacioTitulo: 'No hi ha certificats',
+    vacioDescripcion: 'Puja un certificat digital PKCS#12 per poder signar declaracions',
+    errorSinPassword: 'Introdueix la contrasenya del certificat',
+    errorCaducado: 'El certificat està caducat',
+    errorDuplicado: 'Aquest certificat ja està registrat',
+    errorLeer: 'Error en llegir el certificat',
   },
 
   // Alertas IVA

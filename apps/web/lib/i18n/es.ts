@@ -678,6 +678,13 @@ export const es = {
     dia: 'Día',
     pagar: 'Pagar',
     pagado: 'Pagado',
+    catAlquiler: 'Alquiler',
+    catSuministros: 'Suministros',
+    catInternet: 'Internet',
+    catSeguro: 'Seguro',
+    catSuscripciones: 'Suscripciones',
+    catTransporte: 'Transporte',
+    catOtros: 'Otros',
   },
 
   // Ajustes
@@ -1256,6 +1263,29 @@ export const es = {
     mes_octubre: 'Octubre',
     mes_noviembre: 'Noviembre',
     mes_diciembre: 'Diciembre',
+  },
+
+  // Meses y días de la semana (calendarios de pagos recurrentes y nóminas)
+  calendario: {
+    mes_enero: 'Enero',
+    mes_febrero: 'Febrero',
+    mes_marzo: 'Marzo',
+    mes_abril: 'Abril',
+    mes_mayo: 'Mayo',
+    mes_junio: 'Junio',
+    mes_julio: 'Julio',
+    mes_agosto: 'Agosto',
+    mes_septiembre: 'Septiembre',
+    mes_octubre: 'Octubre',
+    mes_noviembre: 'Noviembre',
+    mes_diciembre: 'Diciembre',
+    dia_lun: 'Lun',
+    dia_mar: 'Mar',
+    dia_mie: 'Mié',
+    dia_jue: 'Jue',
+    dia_vie: 'Vie',
+    dia_sab: 'Sáb',
+    dia_dom: 'Dom',
   },
 
   // Header
@@ -2687,6 +2717,33 @@ export const es = {
     deshacer: 'Deshacer',
     limpiar: 'Limpiar',
     guardarFirma: 'Guardar firma',
+  },
+
+  // Certificados digitales (firma y presentación ante la AEAT)
+  certificados: {
+    titulo: 'Certificados Digitales',
+    subtitulo: 'Gestiona tus certificados digitales para firmar y presentar declaraciones ante Hacienda',
+    subirCertificado: 'Subir certificado',
+    formatos: 'Formatos soportados: PKCS#12 (.pfx o .p12)',
+    contrasenaLabel: 'Contraseña del certificado',
+    contrasenaPlaceholder: 'Introduce la contraseña',
+    leyendo: 'Leyendo certificado...',
+    seleccionarArchivo: 'Seleccionar archivo .pfx / .p12',
+    notaPrivacidad: 'Tu certificado NO se almacena en el servidor. Solo se guarda información básica (alias, emisor, fecha de caducidad).',
+    registrados: 'Certificados registrados',
+    activo: 'Activo',
+    caducado: 'Caducado',
+    emisor: 'Emisor',
+    sujeto: 'Sujeto',
+    valido: 'Válido',
+    serie: 'Serie',
+    activar: 'Activar',
+    vacioTitulo: 'No hay certificados',
+    vacioDescripcion: 'Sube un certificado digital PKCS#12 para poder firmar declaraciones',
+    errorSinPassword: 'Introduce la contraseña del certificado',
+    errorCaducado: 'El certificado está caducado',
+    errorDuplicado: 'Este certificado ya está registrado',
+    errorLeer: 'Error al leer el certificado',
   },
 
   // Alertas IVA

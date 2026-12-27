@@ -6,10 +6,10 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ChevronLeft, ChevronRight, Briefcase, User, ArrowUpDown, ArrowUp, ArrowDown, Download } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
 
-const MESES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-]
+const CLAVES_MESES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+] as const
 
 const formatMoney = (cents: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
@@ -47,6 +47,7 @@ interface Props {
 
 export const NominaTable = memo(function NominaTable({ paginadas, visibles, page, totalPages, ordenCampo, ordenDir, busqueda, toggleSort, setPage, onDelete, onDownloadPdf, soloLectura }: Props) {
   const { t } = useLanguage()
+  const meses = CLAVES_MESES.map(m => t(`calendario.mes_${m}`))
   const SortIcon = ({ campo }: { campo: OrdenCampo }) => {
     if (ordenCampo !== campo) return <ArrowUpDown className="ml-1 h-3 w-3 opacity-40" />
     return ordenDir === 'asc'
@@ -99,7 +100,7 @@ export const NominaTable = memo(function NominaTable({ paginadas, visibles, page
                     )}
                   </td>
                   <td className="px-4 py-3">{n.empleada}</td>
-                  <td className="px-4 py-3">{MESES[n.mes - 1]} {n.anyo}</td>
+                  <td className="px-4 py-3">{meses[n.mes - 1]} {n.anyo}</td>
                   <td className="px-4 py-3 text-right">{n.irpf}%</td>
                   <td className="px-4 py-3 text-right">{formatMoney(n.seguridadSocial)}</td>
                   <td className="px-4 py-3 text-right">{formatMoney(n.salarioBruto)}</td>

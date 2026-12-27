@@ -405,12 +405,12 @@ export default function AiPage() {
                     : msg.content}
                   {msg.role === 'assistant' && msg.truncado && (
                     <span className="mt-1 block text-xs text-amber-600 dark:text-amber-400">
-                      ⚠ Respuesta cortada por el límite de tokens: pregunta «continúa».
+                      {t('chat.truncado')}
                     </span>
                   )}
                   {msg.role === 'assistant' && msg.parcial && (
                     <span className="mt-1 block text-xs text-amber-600 dark:text-amber-400">
-                      ⚠ Se cortó la conexión a mitad de respuesta: inténtalo de nuevo.
+                      {t('chat.parcial')}
                     </span>
                   )}
                   {msg.role === 'assistant' && nombreProveedor(msg.proveedor) && (

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { KeyRound, Upload, AlertTriangle, Trash2, Clock, Shield } from 'lucide-react'
 import { leerCertificado, esCertificadoValido, type CertificadoInfo } from '@/lib/hacienda-firma'
+import { useLanguage } from '@/contexts/language-context'
 
 interface CertificadoAlmacenado {
   id: string
@@ -17,6 +18,7 @@ interface CertificadoAlmacenado {
 }
 
 export default function CertificadosPage() {
+  const { t } = useLanguage()
   const [certificados, setCertificados] = useState<CertificadoAlmacenado[]>([])
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -27,7 +29,7 @@ export default function CertificadosPage() {
     if (!file) return
 
     if (!password.trim()) {
-      setError('Introduce la contraseña del certificado')
+      setError(t('certificados.errorSinPassword'))
       return
     }
 
@@ -38,14 +40,14 @@ export default function CertificadosPage() {
       const info = await leerCertificado(file, password)
 
       if (!esCertificadoValido(info)) {
-        setError('El certificado está caducado')
+        setError(t('certificados.errorCaducado'))
         setSubiendo(false)
         return
       }
 
       const duplicado = certificados.some(c => c.info.numeroSerie === info.numeroSerie)
       if (duplicado) {
-        setError('Este certificado ya está registrado')
+        setError(t('certificados.errorDuplicado'))
         setSubiendo(false)
         return
       }
@@ -60,12 +62,12 @@ export default function CertificadosPage() {
       setCertificados(prev => [...prev, nuevo])
       setPassword('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al leer el certificado')
+      setError(err instanceof Error ? err.message : t('certificados.errorLeer'))
     } finally {
       setSubiendo(false)
       e.target.value = ''
     }
-  }, [password, certificados])
+  }, [password, certificados, t])
 
   const handleEliminar = useCallback((id: string) => {
     setCertificados(prev => prev.filter(c => c.id !== id))
@@ -80,10 +82,10 @@ export default function CertificadosPage() {
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <KeyRound className="h-6 w-6" />
-          Certificados Digitales
+          {t('certificados.titulo')}
         </h1>
         <p className="text-muted-foreground">
-          Gestiona tus certificados digitales para firmar y presentar declaraciones ante Hacienda
+          {t('certificados.subtitulo')}
         </p>
       </div>
 
@@ -94,7 +96,7 @@ export default function CertificadosPage() {
             <p className="text-red-700 dark:text-red-300">{error}</p>
           </div>
           <Button variant="ghost" size="sm" className="mt-2" onClick={() => setError(null)}>
-            Cerrar
+            {t('common.cerrar')}
           </Button>
         </div>
       )}
@@ -103,19 +105,19 @@ export default function CertificadosPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5" />
-            Subir certificado
+            {t('certificados.subirCertificado')}
           </CardTitle>
           <CardDescription>
-            Formatos soportados: PKCS#12 (.pfx o .p12)
+            {t('certificados.formatos')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="cert-password">Contraseña del certificado</Label>
+            <Label htmlFor="cert-password">{t('certificados.contrasenaLabel')}</Label>
             <Input
               id="cert-password"
               type="password"
-              placeholder="Introduce la contraseña"
+              placeholder={t('certificados.contrasenaPlaceholder')}
               value={password}
               onChange={e => setPassword(e.target.value)}
             />
@@ -127,12 +129,12 @@ export default function CertificadosPage() {
                   {subiendo ? (
                     <>
                       <Clock className="mr-2 h-4 w-4 animate-spin" />
-                      Leyendo certificado...
+                      {t('certificados.leyendo')}
                     </>
                   ) : (
                     <>
                       <Upload className="mr-2 h-4 w-4" />
-                      Seleccionar archivo .pfx / .p12
+                      {t('certificados.seleccionarArchivo')}
                     </>
                   )}
                 </span>
@@ -148,14 +150,14 @@ export default function CertificadosPage() {
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            Tu certificado NO se almacena en el servidor. Solo se guarda información básica (alias, emisor, fecha de caducidad).
+            {t('certificados.notaPrivacidad')}
           </p>
         </CardContent>
       </Card>
 
       {certificados.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-lg font-semibold">Certificados registrados</h2>
+          <h2 className="text-lg font-semibold">{t('certificados.registrados')}</h2>
           {certificados.map(cert => {
             const valido = esCertificadoValido(cert.info)
             return (
@@ -168,26 +170,26 @@ export default function CertificadosPage() {
                         <span className="font-medium">{cert.info.alias}</span>
                         {cert.activo && (
                           <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-                            Activo
+                            {t('certificados.activo')}
                           </Badge>
                         )}
                         {!valido && (
-                          <Badge variant="destructive">Caducado</Badge>
+                          <Badge variant="destructive">{t('certificados.caducado')}</Badge>
                         )}
                       </div>
                       <div className="text-sm text-muted-foreground space-y-0.5">
-                        <p>Emisor: {cert.info.emisor}</p>
-                        <p>Sujeto: {cert.info.sujeto}</p>
+                        <p>{t('certificados.emisor')}: {cert.info.emisor}</p>
+                        <p>{t('certificados.sujeto')}: {cert.info.sujeto}</p>
                         <p>
-                          Válido: {new Date(cert.info.fechaInicio).toLocaleDateString('es-ES')} — {new Date(cert.info.fechaFin).toLocaleDateString('es-ES')}
+                          {t('certificados.valido')}: {new Date(cert.info.fechaInicio).toLocaleDateString('es-ES')} — {new Date(cert.info.fechaFin).toLocaleDateString('es-ES')}
                         </p>
-                        <p className="text-xs">Serie: {cert.info.numeroSerie}</p>
+                        <p className="text-xs">{t('certificados.serie')}: {cert.info.numeroSerie}</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
                       {!cert.activo && valido && (
                         <Button variant="outline" size="sm" onClick={() => handleActivar(cert.id)}>
-                          Activar
+                          {t('certificados.activar')}
                         </Button>
                       )}
                       <Button
@@ -211,9 +213,9 @@ export default function CertificadosPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <KeyRound className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-lg font-medium">No hay certificados</p>
+            <p className="text-lg font-medium">{t('certificados.vacioTitulo')}</p>
             <p className="text-muted-foreground text-sm">
-              Sube un certificado digital PKCS#12 para poder firmar declaraciones
+              {t('certificados.vacioDescripcion')}
             </p>
           </CardContent>
         </Card>

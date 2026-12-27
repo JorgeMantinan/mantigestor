@@ -40,12 +40,23 @@ import {
 } from '@/lib/pagos-recurrentes'
 import { useLanguage } from '@/contexts/language-context'
 
-const MESES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-]
+const CLAVES_MESES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+] as const
 
-const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+const CLAVES_DIAS_SEMANA = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'] as const
+
+/** Categorías guardadas en localStorage (valor en español) → clave i18n para pintarlas */
+const CLAVES_CATEGORIAS: Record<string, string> = {
+  Alquiler: 'catAlquiler',
+  Suministros: 'catSuministros',
+  Internet: 'catInternet',
+  Seguro: 'catSeguro',
+  Suscripciones: 'catSuscripciones',
+  Transporte: 'catTransporte',
+  Otros: 'catOtros',
+}
 
 const fmtEuro = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n)
 
@@ -61,6 +72,12 @@ const FORM_VACIO: FormState = { concepto: '', importe: '', dia_pago: '1', catego
 
 export default function PagosRecurrentesPage() {
   const { t } = useLanguage()
+  const meses = CLAVES_MESES.map(m => t(`calendario.mes_${m}`))
+  const diasSemana = CLAVES_DIAS_SEMANA.map(d => t(`calendario.dia_${d}`))
+  const nombreCategoria = (cat: string) => {
+    const clave = CLAVES_CATEGORIAS[cat]
+    return clave ? t(`pagosRecurrentes.${clave}`) : cat
+  }
   const [pagos, setPagos] = useState<PagoRecurrente[]>([])
   const [dialogAbierto, setDialogAbierto] = useState(false)
   const [editandoId, setEditandoId] = useState<string | null>(null)
@@ -252,7 +269,7 @@ export default function PagosRecurrentesPage() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-medium truncate">{pago.concepto}</span>
-                            <span className="text-xs rounded-full bg-muted px-2 py-0.5 shrink-0">{pago.categoria}</span>
+                            <span className="text-xs rounded-full bg-muted px-2 py-0.5 shrink-0">{nombreCategoria(pago.categoria)}</span>
                           </div>
                           <p className="text-xs text-muted-foreground">
                             {t('pagosRecurrentes.dia')} {pago.dia_pago} · {fmtEuro(pago.importe)}
@@ -310,7 +327,7 @@ export default function PagosRecurrentesPage() {
                   ‹
                 </Button>
                 <span className="text-sm font-medium min-w-[120px] text-center">
-                  {MESES[mesCalendario]} {anyoCalendario}
+                  {meses[mesCalendario]} {anyoCalendario}
                 </span>
                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => cambiarMes(1)}>
                   ›
@@ -320,7 +337,7 @@ export default function PagosRecurrentesPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-7 gap-1 text-center">
-              {DIAS_SEMANA.map(d => (
+              {diasSemana.map(d => (
                 <div key={d} className="text-xs font-medium text-muted-foreground py-1">{d}</div>
               ))}
               {celdasCalendario.map((dia, idx) => {
@@ -409,7 +426,7 @@ export default function PagosRecurrentesPage() {
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {CATEGORIAS_PAGO.map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>{nombreCategoria(cat)}</option>
                 ))}
               </select>
             </div>

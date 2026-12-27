@@ -678,6 +678,13 @@ export const gl = {
     dia: 'Día',
     pagar: 'Pagar',
     pagado: 'Pagado',
+    catAlquiler: 'Aluguer',
+    catSuministros: 'Subministros',
+    catInternet: 'Internet',
+    catSeguro: 'Seguros',
+    catSuscripciones: 'Subscricións',
+    catTransporte: 'Transporte',
+    catOtros: 'Outros',
   },
 
   // Ajustes
@@ -1256,6 +1263,29 @@ export const gl = {
     mes_octubre: 'Outubro',
     mes_noviembre: 'Novembro',
     mes_diciembre: 'Decembro',
+  },
+
+  // Meses e días da semana (calendario de pagos recurrentes e nóminas)
+  calendario: {
+    mes_enero: 'Xaneiro',
+    mes_febrero: 'Febreiro',
+    mes_marzo: 'Marzo',
+    mes_abril: 'Abril',
+    mes_mayo: 'Maio',
+    mes_junio: 'Xuño',
+    mes_julio: 'Xullo',
+    mes_agosto: 'Agosto',
+    mes_septiembre: 'Setembro',
+    mes_octubre: 'Outubro',
+    mes_noviembre: 'Novembro',
+    mes_diciembre: 'Decembro',
+    dia_lun: 'Lun',
+    dia_mar: 'Mar',
+    dia_mie: 'Mér',
+    dia_jue: 'Xov',
+    dia_vie: 'Ven',
+    dia_sab: 'Sáb',
+    dia_dom: 'Dom',
   },
 
   // Header
@@ -2687,6 +2717,33 @@ export const gl = {
     deshacer: 'Deshacer',
     limpiar: 'Limpiar',
     guardarFirma: 'Guardar firma',
+  },
+
+  // Certificados dixitais (sinatura e presentación de modelos na AEAT)
+  certificados: {
+    titulo: 'Certificados dixitais',
+    subtitulo: 'Xestiona os teus certificados dixitais para asinar e presentar declaracións na Facenda',
+    subirCertificado: 'Subir certificado',
+    formatos: 'Formatos admitidos: PKCS#12 (.pfx ou .p12)',
+    contrasenaLabel: 'Contrasinal do certificado',
+    contrasenaPlaceholder: 'Introduce o contrasinal',
+    leyendo: 'Lenndo certificado...',
+    seleccionarArchivo: 'Selecciona o ficheiro .pfx / .p12',
+    notaPrivacidad: 'O teu certificado NON se almacena no servidor. Só se garda información básica (alias, emisor, data de caducidade).',
+    registrados: 'Certificados rexistrados',
+    activo: 'Activo',
+    caducado: 'Caducado',
+    emisor: 'Emisor',
+    sujeto: 'Suxeito',
+    valido: 'Válido',
+    serie: 'Núm. de serie',
+    activar: 'Activar',
+    vacioTitulo: 'Non hai certificados',
+    vacioDescripcion: 'Sube un certificado dixital PKCS#12 para poder asinar declaracións',
+    errorSinPassword: 'Introduce o contrasinal do certificado',
+    errorCaducado: 'O certificado está caducado',
+    errorDuplicado: 'Este certificado xa está rexistrado',
+    errorLeer: 'Error ao ler o certificado',
   },
 
   // Alertas IVA
