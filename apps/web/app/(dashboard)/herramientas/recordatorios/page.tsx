@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { Plus, Trash2, Pencil, CheckCircle, Clock, AlertTriangle, Calendar, List, ListChecks } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
+import { type Idioma } from '@/lib/i18n'
 import {
   listarRecordatorios,
   crearRecordatorio,
@@ -34,6 +35,15 @@ import {
   type Repetir,
 } from '@/lib/recordatorios-custom'
 
+/** Locale de fechas según el idioma activo (evita pintar meses en español) */
+const LOCALES_FECHA: Record<Idioma, string> = {
+  es: 'es-ES',
+  en: 'en-GB',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
+
 const TIPOS: TipoRecordatorio[] = ['factura_vencimiento', 'modelo_fiscal', 'pago_recibido', 'personalizado']
 const REPETIR_OPCIONES: Repetir[] = ['no', 'diario', 'semanal', 'mensual', 'anual']
 
@@ -44,8 +54,9 @@ const TIPO_COLORS: Record<TipoRecordatorio, string> = {
   personalizado: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
 }
 
-const DIAS_SEMANA = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']
-const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+/** Sufijos de las claves i18n `recordatorios.dia_*` y `recordatorios.mes_*` (no son textos visibles) */
+const DIAS_SEMANA = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom']
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 interface FormState {
   titulo: string
@@ -63,13 +74,14 @@ const FORM_VACIO: FormState = {
   repetir: 'no',
 }
 
-function fmtFechaCorta(iso: string): string {
+function fmtFechaCorta(iso: string, locale: string): string {
   const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })
+  return d.toLocaleDateString(locale, { day: '2-digit', month: 'short' })
 }
 
 export default function RecordatoriosPage() {
-  const { t } = useLanguage()
+  const { t, idioma } = useLanguage()
+  const locale = LOCALES_FECHA[idioma]
   const [recordatorios, setRecordatorios] = useState<Recordatorio[]>([])
   const [dialogAbierto, setDialogAbierto] = useState(false)
   const [editandoId, setEditandoId] = useState<string | null>(null)
@@ -322,7 +334,7 @@ export default function RecordatoriosPage() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-xs text-muted-foreground whitespace-nowrap">
-                        {fmtFechaCorta(rec.fecha)}
+                        {fmtFechaCorta(rec.fecha, locale)}
                       </span>
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => abrirEditar(rec)}>
                         <Pencil className="h-3 w-3" />
@@ -360,7 +372,7 @@ export default function RecordatoriosPage() {
                   &laquo;
                 </Button>
                 <span className="text-sm font-medium min-w-[140px] text-center">
-                  {MESES[mesCalendario.getMonth()]} {mesCalendario.getFullYear()}
+                  {t(`recordatorios.mes_${MESES[mesCalendario.getMonth()]}`)} {mesCalendario.getFullYear()}
                 </span>
                 <Button variant="outline" size="sm" onClick={() => navMes(1)}>
                   &raquo;
@@ -372,7 +384,7 @@ export default function RecordatoriosPage() {
             <div className="grid grid-cols-7 gap-1">
               {DIAS_SEMANA.map(d => (
                 <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">
-                  {d}
+                  {t(`recordatorios.dia_${d}`)}
                 </div>
               ))}
               {diasDelMes.map((dia, i) => {
@@ -413,7 +425,7 @@ export default function RecordatoriosPage() {
             {diaSeleccionado && (
               <div className="mt-4 border-t pt-4">
                 <p className="text-sm font-medium mb-2">
-                  {fmtFechaCorta(diaSeleccionado)} — {recordatoriosDiaSeleccionado.length} recordatorio(s)
+                  {fmtFechaCorta(diaSeleccionado, locale)} — {t('recordatorios.recordatoriosDelDia').replace('{count}', String(recordatoriosDiaSeleccionado.length))}
                 </p>
                 {recordatoriosDiaSeleccionado.length === 0 ? (
                   <p className="text-xs text-muted-foreground">{t('recordatorios.sinRecordatoriosDia')}</p>

@@ -7,6 +7,16 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { VistaPreviaPlantilla } from '@/components/vista-previa-plantilla'
 import { NOMBRES_PLANTILLAS, type PlantillaFactura } from '@/lib/factura-cliente-pdf'
 import { useLanguage } from '@/contexts/language-context'
+import { type Idioma } from '@/lib/i18n'
+
+/** Locale de fechas según el idioma activo (evita pintar meses en español) */
+const LOCALES_FECHA: Record<Idioma, string> = {
+  es: 'es-ES',
+  en: 'en-GB',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
 
 interface FacturaHeaderProps {
   facturaNumero: string
@@ -52,7 +62,7 @@ export function FacturaHeader({
   guardandoEliminacion,
   vistaPreviaDatos,
 }: FacturaHeaderProps) {
-  const { t } = useLanguage()
+  const { t, idioma } = useLanguage()
 
   return (
     <div className="flex items-center justify-between">
@@ -68,15 +78,15 @@ export function FacturaHeader({
           </h1>
           <p className="text-sm text-muted-foreground">
             {facturaTipo === 'ingreso' ? t('facturaDetalle.emitida') : t('facturaDetalle.recibida')} —{' '}
-            {new Date(fechaEmision).toLocaleDateString('es-ES')}
+            {new Date(fechaEmision).toLocaleDateString(LOCALES_FECHA[idioma])}
           </p>
         </div>
       </div>
       <div className="flex gap-2">
         <VistaPreviaPlantilla datos={vistaPreviaDatos} />
         <select value={plantilla} onChange={(e) => onPlantillaChange(e.target.value as PlantillaFactura)} className="h-8 rounded border border-input bg-background px-2 text-xs">
-          {(Object.entries(NOMBRES_PLANTILLAS) as Array<[PlantillaFactura, string]>).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
+          {(Object.keys(NOMBRES_PLANTILLAS) as Array<PlantillaFactura>).map(k => (
+            <option key={k} value={k}>{t(`plantillas.${k}`)}</option>
           ))}
         </select>
         <Button variant="outline" size="sm" onClick={onEmailOpen}>

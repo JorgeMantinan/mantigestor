@@ -8,41 +8,42 @@ import { useLanguage } from '@/contexts/language-context'
 
 interface WidgetConfig {
   id: string
-  label: string
+  /** Sufijo de la clave i18n `widgetConfig.<clave>` (no es un texto visible) */
+  clave: string
   visible: boolean
 }
 
 const WIDGETS_PREDETERMINADOS: Omit<WidgetConfig, 'visible'>[] = [
-  { id: 'sparklines', label: 'Sparklines en KPIs' },
-  { id: 'chart-ingresos', label: 'Gráfica ingresos/gastos' },
-  { id: 'chart-cashflow', label: 'Flujo de caja' },
-  { id: 'chart-evolucion', label: 'Evolución mensual' },
-  { id: 'chart-iva', label: 'IVA trimestral' },
-  { id: 'chart-alquiler', label: 'Alquiler' },
-  { id: 'chart-categorias', label: 'Categorías gasto' },
-  { id: 'chart-presupuesto', label: 'Presupuesto vs real' },
-  { id: 'chart-comparativa', label: 'Comparativa mensual' },
-  { id: 'chart-interanual', label: 'Interanual' },
-  { id: 'chart-prediccion', label: 'Predicción' },
-  { id: 'chart-gastos-categoria', label: 'Gastos por categoría' },
-  { id: 'chart-waterfall', label: 'Cascada ingresos/gastos' },
-  { id: 'calendario', label: 'Calendario fiscal' },
-  { id: 'actividad', label: 'Actividad reciente' },
-  { id: 'ultimas-facturas', label: 'Últimas facturas' },
-  { id: 'alertas-iva', label: 'Alertas IVA' },
-  { id: 'comparativa-sector', label: 'Comparativa sector' },
-  { id: 'heatmap', label: 'Mapa de ingresos' },
-  { id: 'top-gastos', label: 'Top gastos' },
-  { id: 'prediccion', label: 'Predicción gastos' },
-  { id: 'cobro', label: 'Ratio de cobro' },
-  { id: 'benchmarking', label: 'Benchmarking IA' },
-  { id: 'alertas-inteligentes', label: 'Alertas inteligentes' },
-  { id: 'exportar', label: 'Exportación rápida' },
-  { id: 'score-fiscal', label: 'Score fiscal' },
-  { id: 'forecasting', label: 'Predicción IA' },
-  { id: 'clientes', label: 'Análisis de clientes' },
-  { id: 'comparativa-anual', label: 'Comparativa interanual' },
-  { id: 'alertas-cobro', label: 'Alertas de cobro' },
+  { id: 'sparklines', clave: 'sparklines' },
+  { id: 'chart-ingresos', clave: 'graficaIngresosGastos' },
+  { id: 'chart-cashflow', clave: 'flujoDeCaja' },
+  { id: 'chart-evolucion', clave: 'evolucionMensual' },
+  { id: 'chart-iva', clave: 'ivaTrimestral' },
+  { id: 'chart-alquiler', clave: 'alquiler' },
+  { id: 'chart-categorias', clave: 'categoriasGasto' },
+  { id: 'chart-presupuesto', clave: 'presupuestoVsReal' },
+  { id: 'chart-comparativa', clave: 'comparativaMensual' },
+  { id: 'chart-interanual', clave: 'interanual' },
+  { id: 'chart-prediccion', clave: 'prediccion' },
+  { id: 'chart-gastos-categoria', clave: 'gastosPorCategoria' },
+  { id: 'chart-waterfall', clave: 'cascadaIngresosGastos' },
+  { id: 'calendario', clave: 'calendarioFiscal' },
+  { id: 'actividad', clave: 'actividadReciente' },
+  { id: 'ultimas-facturas', clave: 'ultimasFacturas' },
+  { id: 'alertas-iva', clave: 'alertasIva' },
+  { id: 'comparativa-sector', clave: 'comparativaSector' },
+  { id: 'heatmap', clave: 'mapaDeIngresos' },
+  { id: 'top-gastos', clave: 'topGastos' },
+  { id: 'prediccion', clave: 'prediccionGastos' },
+  { id: 'cobro', clave: 'ratioDeCobro' },
+  { id: 'benchmarking', clave: 'benchmarkingIa' },
+  { id: 'alertas-inteligentes', clave: 'alertasInteligentes' },
+  { id: 'exportar', clave: 'exportacionRapida' },
+  { id: 'score-fiscal', clave: 'scoreFiscal' },
+  { id: 'forecasting', clave: 'prediccionIa' },
+  { id: 'clientes', clave: 'analisisDeClientes' },
+  { id: 'comparativa-anual', clave: 'comparativaInteranual' },
+  { id: 'alertas-cobro', clave: 'alertasDeCobro' },
 ]
 
 const STORAGE_KEY = 'dashboard-widgets'
@@ -108,7 +109,7 @@ export function WidgetCustomizer({ widgets, onToggle, onReset }: {
               className="flex items-center gap-2 w-full px-2 py-1.5 rounded text-sm hover:bg-muted transition-colors"
             >
               <GripVertical className="h-3 w-3 text-muted-foreground" />
-              <span className="flex-1 text-left">{w.label}</span>
+              <span className="flex-1 text-left">{t(`widgetConfig.${w.clave}`)}</span>
               {w.visible ? (
                 <Eye className="h-3.5 w-3.5 text-green-600" />
               ) : (

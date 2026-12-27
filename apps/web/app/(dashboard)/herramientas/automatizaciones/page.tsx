@@ -17,7 +17,17 @@ import {
 } from '@/components/ui/dialog'
 import { Plus, Trash2, Pencil, Play, Zap, Clock, CheckCircle, Bell, Mail, Flag, RefreshCw } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
+import { type Idioma } from '@/lib/i18n'
 import { listarReglas, crearRegla, actualizarRegla, eliminarRegla, toggleActiva, registrarEjecucion, listarHistorial, getCondicionLabel, getAccionLabel, type Regla, type TipoCondicion, type TipoAccion, type EjecucionHistorial, type FacturaInput } from '@/lib/automatizaciones'
+
+/** Locale de fechas según el idioma activo (evita pintar meses en español) */
+const LOCALES_FECHA: Record<Idioma, string> = {
+  es: 'es-ES',
+  en: 'en-GB',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
 
 const TIPOS_CONDICION: TipoCondicion[] = [
   'importe_mayor_que',
@@ -77,13 +87,14 @@ const ACCION_ICONS: Record<TipoAccion, typeof Bell> = {
   cambiar_estado: RefreshCw,
 }
 
-const fmtFecha = (iso: string) => {
+const fmtFecha = (iso: string, locale: string) => {
   const d = new Date(iso)
-  return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleDateString(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export default function AutomatizacionesPage() {
-  const { t } = useLanguage()
+  const { t, idioma } = useLanguage()
+  const locale = LOCALES_FECHA[idioma]
   const [reglas, setReglas] = useState<Regla[]>([])
   const [historial, setHistorial] = useState<EjecucionHistorial[]>([])
   const [dialogAbierto, setDialogAbierto] = useState(false)
@@ -244,7 +255,9 @@ export default function AutomatizacionesPage() {
           <CardContent className="py-3">
             <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-300">
               <CheckCircle className="h-4 w-4" />
-              {`${resultadoEjecucion.reglas} reglas evaluadas, ${resultadoEjecucion.facturas} facturas afectadas`}
+              {t('automatizaciones.resultadoEjecucion')
+                .replace('{reglas}', String(resultadoEjecucion.reglas))
+                .replace('{facturas}', String(resultadoEjecucion.facturas))}
             </div>
           </CardContent>
         </Card>
@@ -291,7 +304,7 @@ export default function AutomatizacionesPage() {
             <div className="flex items-center gap-2">
               <Clock className="h-5 w-5 text-orange-500" />
               <span className="text-sm font-bold">
-                {historial.length > 0 && historial[0] ? fmtFecha(historial[0].fecha) : '—'}
+                {historial.length > 0 && historial[0] ? fmtFecha(historial[0].fecha, locale) : '—'}
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
@@ -385,7 +398,7 @@ export default function AutomatizacionesPage() {
                     </div>
                     <p className="text-muted-foreground truncate">{ejecucion.facturaConcepto}</p>
                     <p className="text-muted-foreground mt-0.5">{ejecucion.accionEjecutada}</p>
-                    <p className="text-muted-foreground mt-0.5">{fmtFecha(ejecucion.fecha)}</p>
+                    <p className="text-muted-foreground mt-0.5">{fmtFecha(ejecucion.fecha, locale)}</p>
                   </div>
                 ))}
               </div>
@@ -399,7 +412,7 @@ export default function AutomatizacionesPage() {
           <DialogHeader>
             <DialogTitle>{editandoId ? t('automatizaciones.editarRegla') : t('automatizaciones.nuevaRegla')}</DialogTitle>
             <DialogDescription>
-              {t('automatizaciones configurarRegla')}
+              {t('automatizaciones.configurarRegla')}
             </DialogDescription>
           </DialogHeader>
 
@@ -440,7 +453,7 @@ export default function AutomatizacionesPage() {
                         condicion: { ...f.condicion, valor: e.target.value },
                       }))
                     }
-                    placeholder={form.condicion.tipo === 'categoria_es' ? 'material_limpieza' : form.condicion.tipo === 'cliente_es' ? 'Nombre cliente' : '1000'}
+                    placeholder={form.condicion.tipo === 'categoria_es' ? 'material_limpieza' : form.condicion.tipo === 'cliente_es' ? t('automatizaciones.nombreClientePlaceholder') : '1000'}
                     className="flex-1"
                   />
                 )}
@@ -456,7 +469,7 @@ export default function AutomatizacionesPage() {
                   }
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <option value="">Seleccionar categoría...</option>
+                  <option value="">{t('automatizaciones.seleccionarCategoria')}</option>
                   {CATEGORIAS_FACTURA.map(cat => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
@@ -493,7 +506,7 @@ export default function AutomatizacionesPage() {
                       accion: { ...f.accion, parametros: { ...f.accion.parametros, mensaje: e.target.value } },
                     }))
                   }
-                  placeholder="Mensaje de la notificación"
+                  placeholder={t('automatizaciones.mensajeNotificacion')}
                   className="mt-2"
                 />
               )}
@@ -509,7 +522,7 @@ export default function AutomatizacionesPage() {
                   }
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mt-2"
                 >
-                  <option value="">Seleccionar estado...</option>
+                  <option value="">{t('automatizaciones.seleccionarEstado')}</option>
                   {ESTADOS_FACTURA.map(ef => (
                     <option key={ef} value={ef}>{ef}</option>
                   ))}
