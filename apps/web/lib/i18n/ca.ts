@@ -2501,5 +2501,226 @@ export const ca = {
     siPagasFacturas: 'Si pagas {count} facturas antes del {fecha}, podrás deducir {importe} de IVA.',
     marcarComoPagadas: 'Marcar como pagadas',
   },
+
+  // Landing pública (hero, funcionalitats, plans, testimonis, FAQ, CTA)
+  landing: {
+    // Capçalera
+    irDashboard: 'Anar al tauler',
+    probarDemo: 'Provar la demo',
+    iniciarSesion: 'Iniciar sessió',
+    crearCuenta: 'Crear compte',
+    // Hero
+    heroDisponible: 'Ja disponible per a autònoms a Espanya',
+    heroTitulo: 'Gestiona la teva activitat com a autònom',
+    heroTituloResalta: 'amb IA',
+    heroSubtitulo:
+      'Fotografia factures, controla l’IVA i l’IRPF, prepara la declaració de la renda i gestiona tot el teu negoci. Tot en un sol lloc, amb intel·ligència artificial.',
+    empiezaGratis: 'Comença gratis',
+    verPrecios: 'Veure preus',
+    // Funcionalitats
+    featuresTitulo: 'Tot el que necessites com a autònom',
+    featuresSubtitulo:
+      'Eines dissenyades específicament per a autònoms espanyols. Sense complicacions, sense coneixements comptables.',
+    feature1Titulo: 'Factures amb IA',
+    feature1Desc:
+      'Fotografia qualsevol factura o tiquet i l’IA extreu les dades automàticament. Inclusió les manuscrites.',
+    feature2Titulo: 'Control fiscal',
+    feature2Desc:
+      'Models 303, 130, 111, 100 i més. Càlculs automàtics amb alertes de venciments i guies pas a pas.',
+    feature3Titulo: 'Nòmines i retencions',
+    feature3Desc:
+      'Genera nòmines, calcula retencions d’IRPF i gestiona els teus empleats sense complicacions.',
+    feature4Titulo: 'Lloguers',
+    feature4Desc:
+      'Controla propietats, llogaters, cobraments i despeses deduïbles dels teus lloguers.',
+    feature5Titulo: 'Documents',
+    feature5Desc:
+      'Emmagatzema i organitza tots els teus documents fiscals. Còpia de seguretat automàtica al núvol.',
+    feature6Titulo: 'Escanejar tiquets',
+    feature6Desc:
+      'Escaneja tiquets de despeses deduïbles amb la càmera del mòbil i puja’ls al instant.',
+    // Preus
+    pricingTitulo: 'Plans simples, sense sorpreses',
+    pricingSubtitulo: 'Comença gratis i escala quan ho necessitis.',
+    masPopular: 'Més popular',
+    planBasicoNombre: 'Bàsic',
+    planBasicoPrecio: 'Gratuït',
+    planBasicoDesc: 'Per a autònoms que comencen',
+    planBasicoF1: '10 factures al mes',
+    planBasicoF2: 'Trimestres automàtics',
+    planBasicoF3: '10 alumnes/propietats',
+    planBasicoF4: 'Lloguer bàsic',
+    planBasicoF5: '50MB de documents',
+    planBasicoCta: 'Començar gratis',
+    planProNombre: 'PRO',
+    planProPrecio: '15 $/mes',
+    planProDesc: 'Per a autònoms que creixen',
+    planProF1: 'Factures il·limitades',
+    planProF2: 'Nòmines i retencions',
+    planProF3: 'Alumnes/propietats il·limitats',
+    planProF4: 'Assistent amb IA',
+    planProF5: '5GB de documents',
+    planProF6: 'Conversió de divises',
+    planProF7: 'Benchmarking',
+    planProCta: 'Provar 30 dies gratis',
+    // Testimonis
+    testiTitulo: 'El que diuen els nostres usuaris',
+    testiSubtitulo: 'Autònoms reals que ja confien en MantiGestor.',
+    testi1Rol: 'Dissenyadora freelance',
+    testi1Texto:
+      'MantiGestor m’ha estalviat hores cada trimestre. Abans usava Excel i ara tot és automàtic. L’IA per escanejar factures és increïble.',
+    testi2Rol: 'Consultor TI',
+    testi2Texto:
+      'Com a autònom amb diversos clients, controlar factures i preparar declaracions era un suplici. Ara ho tinc tot en un lloc i no em perdo cap termini.',
+    testi3Rol: 'Arquitecta',
+    testi3Texto:
+      'La part de lloguers és perfecta. Controlo les meves 3 propietats, llogaters i despeses deduïbles sense complicacions. Molt recomanable.',
+    // FAQ
+    faqTitulo: 'Preguntes freqüents',
+    faq1Pregunta: 'Necessito coneixements comptables?',
+    faq1Respuesta:
+      'No. MantiGestor està dissenyat per a autònoms sense formació comptable. L’IA et guia pas a pas en cada procés.',
+    faq2Pregunta: 'Les meves dades estan segures?',
+    faq2Respuesta:
+      'Sí. Fem servir Supabase (PostgreSQL) amb xifratge en trànsit i en repòs. Les teves dades mai es comparteixen amb tercers.',
+    faq3Pregunta: 'Puc provar-lo abans de pagar?',
+    faq3Respuesta:
+      'És clar! El pla Bàsic és gratuït i el PRO inclou 30 dies de prova sense compromís.',
+    faq4Pregunta: 'Admet diversos autònoms?',
+    faq4Respuesta:
+      'Sí. Pots gestionar múltiples perfils (cònjuge, familiars) des d’un sol compte amb el sistema multi-persona.',
+    faq5Pregunta: 'Quins models fiscals admet?',
+    faq5Respuesta:
+      'Admetem més de 30 models: 303, 130, 111, 100, 347, 349, 190, 200, plusvalua municipal i molts més.',
+    // CTA final
+    ctaTitulo: 'Preparat per simplificar la teva fiscalitat?',
+    ctaSubtitulo:
+      'Uneix-te a milers d’autònoms que ja gestionen el seu negoci amb MantiGestor. Comença gratis, sense targeta de crèdit.',
+  },
+
+  // Eina: despeses deduïbles
+  gastosDeducibles: {
+    titulo: 'Quines despeses puc deduir?',
+    subtitulo:
+      'Marca les despeses que s’apliquen a la teva situació per generar la teva llista personalitzada',
+    gastosSeleccionados: 'Despeses seleccionades',
+    deTotal: 'de {total}',
+    documentacionNecesaria: 'Documentació necessària',
+    tiposDocumento: '{count} tipus de document necessaris',
+    marcaParaVer: 'Marca despeses per veure la documentació',
+    deducible: '{pct}% deduïble',
+    tuLista: 'La teva llista de deduccions',
+    consejoTitulo: 'Consell',
+    consejoTexto:
+      'Guarda totes les factures i tiquets. L’Agència Tributària pot sol·licitar-los en una inspecció. Mantén una còpia digital organitzada per categoria.',
+    // Categories
+    catSuministros: 'Subministraments',
+    catAlquiler: 'Lloguer',
+    catMaterialOficina: 'Material d’oficina',
+    catFormacion: 'Formació',
+    catSeguros: 'Assegurances',
+    catProfesionales: 'Professionals',
+    catDietas: 'Dietes i manutenció',
+    catTransporte: 'Transport',
+    catFinancieros: 'Despeses financeres',
+    // Descripcions
+    descAgua: 'Aigua',
+    descElectricidad: 'Electricitat',
+    descGas: 'Gas',
+    descInternet: 'Internet i telefonia',
+    descAlquilerLocal: 'Lloguer local / oficina',
+    descAlquilerVehiculo: 'Lloguer de vehicle professional',
+    descMaterialOficina: 'Material d’oficina (paper, tóner, etc.)',
+    descEquipamientoInformatico: 'Equipament informàtic',
+    descCursos: 'Cursos i formació professional',
+    descLibros: 'Llibres i publicacions tècniques',
+    descSeguroResponsabilidad: 'Assegurança de responsabilitat civil',
+    descSeguroMedico: 'Assegurança mèdica privada',
+    descAbogados: 'Advocats i assessors legals',
+    descContable: 'Comptable / gestoria',
+    descPeritos: 'Perits i auditories',
+    descComidas: 'Àpats de treball',
+    descTransporteDesplazamientos: 'Transport en desplaçaments',
+    descGasolina: 'Gasolina professional',
+    descTransportePublico: 'Transport públic',
+    descParking: 'Aparcament i peatges',
+    descIntereses: 'Interessos de préstecs professionals',
+    descComisiones: 'Comissions bancàries',
+    // Documentació
+    docAgua: 'Factura d’aigua',
+    docLuz: 'Factura de llum',
+    docGas: 'Factura de gas',
+    docInternet: 'Factura d’internet/telèfon',
+    docContratoLocal: 'Contracte d’arrendament + factura',
+    docContratoVehiculo: 'Contracte + factura + justificant d’ús professional',
+    docCompra: 'Factura de compra',
+    docCertificado: 'Factura + certificat d’assistència',
+    docPolizaFactura: 'Pòlissa + factura',
+    docPolizaRecibo: 'Pòlissa + rebut domiciliat',
+    docProfesional: 'Factura del professional',
+    docTicketViaje: 'Tiquet/factura + justificant de viatge/reunió',
+    docBilleteViaje: 'Bitllet / factura + justificant de viatge',
+    docGasolinera: 'Tiquet de gasolinera + llibre de despeses',
+    docBillete: 'Bitllet o abonament',
+    docTicketFactura: 'Tiquet / factura',
+    docExtractoContrato: 'Extracte bancari + contracte de préstec',
+    docExtracto: 'Extracte bancari',
+    // Notes
+    notaMixedUse: 'Si és de doble ús, només el % professional',
+    notaAmortizable: 'Amortitzable si > 300€',
+    notaSeguroEmpleados: 'Deduïble per a autònoms amb empleats',
+    notaDietas: 'Màx. 26,67€/dia sense pernocta, 53,34€/amb pernocta (2026)',
+    notaGasolina: 'Només despesa/% ús professional',
+  },
+
+  // Eina: escanejar tiquet
+  escanearTicket: {
+    titulo: 'Escanejar tiquet amb càmera',
+    subtitulo:
+      'Fes servir la càmera del dispositiu per capturar un tiquet i extreure les dades automàticament',
+    pagaPrimeroTitulo: 'Prioritzar la IA de pagament (OpenCode Go)',
+    pagaPrimeroActivo: 'IA de pagament la primera (OpenCode Go) en aquest dispositiu.',
+    pagaPrimeroInactivo:
+      'Per defecte s’usa la IA gratuïta. Premeu perquè OpenCode Go vagi la primera.',
+    errorCamara: 'No s’ha pogut accedir a la càmera. Verifica els permisos del navegador.',
+    errorProcesar: 'Error en processar la imatge. Torna-ho a provar.',
+    errorProcesarImagen: 'Error en processar la imatge',
+    errorTamano: 'La imatge supera la mida màxima de 5MB',
+    errorFormato: 'Format no compatible. Fes servir JPG, PNG, WebP o GIF',
+    sinSesion: 'No hi ha sessió iniciada',
+    errorGuardar: 'Error en guardar la factura',
+    metodoCaptura: 'Selecciona el mètode de captura',
+    metodoCapturaDesc: 'Fes una foto del tiquet o puja una imatge',
+    abrirCamara: 'Obrir càmera',
+    o: 'o',
+    subirImagen: 'Pujar imatge del tiquet',
+    camaraActiva: 'Càmera activa',
+    encuadraTicket: 'Emmarca el tiquet i prem capturar',
+    procesando: 'Processant...',
+    capturar: 'Capturar',
+    datosExtraidos: 'Dades extretes',
+    revisaDatos: 'Revisa i corregeix les dades abans de guardar',
+    lecturaIA: 'Lectura amb IA',
+    altTicket: 'Tiquet capturat',
+    proveedor: 'Proveïdor',
+    concepto: 'Concepte',
+    baseImponible: 'Base imposable',
+    ivaPorcentaje: 'IVA (%)',
+    ivaImporte: 'IVA (€)',
+    resumen: 'Resum:',
+    resumenLinea: '{proveedor} · {fecha} · Base: {base} + IVA {iva}% ({importeIva}) =',
+    descuentoLinea:
+      'Preu total {precioTotal} − descompte {descuento}% (bons) → pagat',
+    desgloseTitulo: 'Desglossament del tiquet',
+    desgloseAviso:
+      'Desglossament orientatiu generat per OCR: pot contenir errors. Revisa’l abans de guardar.',
+    guardarFactura: 'Guardar com a factura rebuda',
+    facturaGuardada: 'Factura desada',
+    fotoGuardada: 'Foto del tiquet desada a Documents.',
+    sinFoto: 'La factura no ha tingut foto adjunta.',
+    verDocumentos: 'Veure a Documents',
+    escanearOtro: 'Escanejar un altre tiquet',
+    verFacturas: 'Veure factures',
+  },
 } as const
 

@@ -2501,5 +2501,226 @@ export const gl = {
     siPagasFacturas: 'Si pagas {count} facturas antes del {fecha}, podrás deducir {importe} de IVA.',
     marcarComoPagadas: 'Marcar como pagadas',
   },
+
+  // Landing pública (hero, características, plans, testemuños, FAQ, CTA)
+  landing: {
+    // Cabeceira
+    irDashboard: 'Ir ao panel',
+    probarDemo: 'Probar a demo',
+    iniciarSesion: 'Iniciar sesión',
+    crearCuenta: 'Crear conta',
+    // Hero
+    heroDisponible: 'Xa dispoñible para autónomos en España',
+    heroTitulo: 'Xestiona a túa actividade como autónomo',
+    heroTituloResalta: 'con IA',
+    heroSubtitulo:
+      'Fotografía facturas, controla o teu IVA e IRPF, prepara a declaración da renda e xestiona todo o teu negocio. Todo nun só lugar, con intelixencia artificial.',
+    empiezaGratis: 'Comeza gratis',
+    verPrecios: 'Ver prezos',
+    // Características
+    featuresTitulo: 'Todo o que necesitas como autónomo',
+    featuresSubtitulo:
+      'Ferramentas deseñadas especificamente para autónomos españoles. Sen complicacións, sen coñecementos contables.',
+    feature1Titulo: 'Facturas con IA',
+    feature1Desc:
+      'Fotografía calquera factura ou tique e a IA extrae os datos automaticamente. Incluso manuscritos.',
+    feature2Titulo: 'Control fiscal',
+    feature2Desc:
+      'Modelos 303, 130, 111, 100 e máis. Cálculos automáticos con alertas de vencementos e guías paso a paso.',
+    feature3Titulo: 'Nóminas e retencións',
+    feature3Desc:
+      'Xera nóminas, calcula retencións de IRPF e xestiona os teus empregados de xeito sinxelo.',
+    feature4Titulo: 'Alugueres',
+    feature4Desc:
+      'Controla propiedades, inquilinos, cobros e gastos deducibles dos teus alugueres.',
+    feature5Titulo: 'Documentos',
+    feature5Desc:
+      'Almacena e organiza todos os teus documentos fiscais. Copia de seguridade automática na nube.',
+    feature6Titulo: 'Escanear tiques',
+    feature6Desc:
+      'Escanea tiques de gastos deducibles coa cámara do móbil e súbeos ao instante.',
+    // Prezos
+    pricingTitulo: 'Planos simples, sen sorpresas',
+    pricingSubtitulo: 'Comeza gratis e escala cando o necesites.',
+    masPopular: 'Máis popular',
+    planBasicoNombre: 'Básico',
+    planBasicoPrecio: 'Gratuito',
+    planBasicoDesc: 'Para autónomos que comezan',
+    planBasicoF1: '10 facturas ao mes',
+    planBasicoF2: 'Trimestres automáticos',
+    planBasicoF3: '10 alumnos/propiedades',
+    planBasicoF4: 'Aluguer básico',
+    planBasicoF5: '50MB de documentos',
+    planBasicoCta: 'Comezar gratis',
+    planProNombre: 'PRO',
+    planProPrecio: '15 $/mes',
+    planProDesc: 'Para autónomos que crecen',
+    planProF1: 'Facturas ilimitadas',
+    planProF2: 'Nóminas e retencións',
+    planProF3: 'Alumnos/propiedades ilimitados',
+    planProF4: 'Asistente con IA',
+    planProF5: '5GB de documentos',
+    planProF6: 'Conversións de divisa',
+    planProF7: 'Benchmarking',
+    planProCta: 'Probar 30 días gratis',
+    // Testemuños
+    testiTitulo: 'O que din os nosos usuarios',
+    testiSubtitulo: 'Autónomos reais que xa confían en MantiGestor.',
+    testi1Rol: 'Deseñadora freelance',
+    testi1Texto:
+      'MantiGestor aforroume horas cada trimestre. Antes usaba Excel e agora todo é automático. A IA para escanear facturas é increíble.',
+    testi2Rol: 'Consultor TI',
+    testi2Texto:
+      'Como autónomo con varios clientes, controlar facturas e preparar declaracións era un suplicio. Agora téñoo todo nun sitio e non me perdo ningunha data.',
+    testi3Rol: 'Arquitecta',
+    testi3Texto:
+      'A parte de alugueres é perfecta. Controlo as miñas 3 propiedades, inquilinos e gastos deducibles sen complicacións. Moi recomendable.',
+    // FAQ
+    faqTitulo: 'Preguntas frecuentes',
+    faq1Pregunta: 'Necesito coñecementos contables?',
+    faq1Respuesta:
+      'Non. MantiGestor está deseñado para autónomos sen formación contable. A IA lévache paso a paso por cada proceso.',
+    faq2Pregunta: 'Están seguros os meus datos?',
+    faq2Respuesta:
+      'Sí. Usamos Supabase (PostgreSQL) con cifrado en tránsito e en repouso. Os teus datos nunca se comparten con terceiros.',
+    faq3Pregunta: 'Podo probalo antes de pagar?',
+    faq3Respuesta:
+      'Por suposto! O plan Básico é gratuíto e o PRO inclúe 30 días de proba sen compromiso.',
+    faq4Pregunta: 'Soporta varios autónomos?',
+    faq4Respuesta:
+      'Sí. Podes xestionar múltiples perfis (cónxuxe, familiares) desde unha soa conta co sistema multi-persoa.',
+    faq5Pregunta: 'Que modelos fiscais soporta?',
+    faq5Respuesta:
+      'Soportamos máis de 30 modelos: 303, 130, 111, 100, 347, 349, 190, 200, plusvalía municipal e moitos máis.',
+    // CTA final
+    ctaTitulo: 'Estás listo para simplificar a túa fiscalidade?',
+    ctaSubtitulo:
+      'Únete a miles de autónomos que xa xestionan o seu negocio con MantiGestor. Comeza gratis, sen tarxeta de crédito.',
+  },
+
+  // Ferramenta: gastos deducibles
+  gastosDeducibles: {
+    titulo: 'Que gastos podo deducir?',
+    subtitulo:
+      'Marca os gastos que se aplican á túa situación para xerar a túa lista personalizada',
+    gastosSeleccionados: 'Gastos seleccionados',
+    deTotal: 'de {total}',
+    documentacionNecesaria: 'Documentación necesaria',
+    tiposDocumento: '{count} tipo(s) de documento necesarios',
+    marcaParaVer: 'Marca gastos para ver a documentación',
+    deducible: '{pct}% deducible',
+    tuLista: 'A túa lista de deducións',
+    consejoTitulo: 'Consello',
+    consejoTexto:
+      'Garda todas as facturas e tiques. A Axencia Tributaria pode solicitalos nunha inspección. Mantén unha copia digital organizada por categoría.',
+    // Categorías
+    catSuministros: 'Subministros',
+    catAlquiler: 'Aluguer',
+    catMaterialOficina: 'Material de oficina',
+    catFormacion: 'Formación',
+    catSeguros: 'Seguros',
+    catProfesionales: 'Profesionais',
+    catDietas: 'Dietas e manutención',
+    catTransporte: 'Transporte',
+    catFinancieros: 'Gastos financeiros',
+    // Descricións
+    descAgua: 'Auga',
+    descElectricidad: 'Electricidade',
+    descGas: 'Gas',
+    descInternet: 'Internet e telefonía',
+    descAlquilerLocal: 'Aluguer local / oficina',
+    descAlquilerVehiculo: 'Aluguer de vehículo profesional',
+    descMaterialOficina: 'Material de oficina (papel, tóner, etc.)',
+    descEquipamientoInformatico: 'Equipamento informático',
+    descCursos: 'Cursos e formación profesional',
+    descLibros: 'Libros e publicacións técnicas',
+    descSeguroResponsabilidad: 'Seguro de responsabilidade civil',
+    descSeguroMedico: 'Seguro médico privado',
+    descAbogados: 'Avogados e asesores legais',
+    descContable: 'Contable / xestoría',
+    descPeritos: 'Peritos e auditorías',
+    descComidas: 'Comidas de traballo',
+    descTransporteDesplazamientos: 'Transporte en desprazamentos',
+    descGasolina: 'Gasolina profesional',
+    descTransportePublico: 'Transporte público',
+    descParking: 'Aparcamento e peaxes',
+    descIntereses: 'Intereses de préstamos profesionais',
+    descComisiones: 'Comisións bancarias',
+    // Documentación
+    docAgua: 'Factura de auga',
+    docLuz: 'Factura de luz',
+    docGas: 'Factura de gas',
+    docInternet: 'Factura de internet/teléfono',
+    docContratoLocal: 'Contrato de arrendamento + factura',
+    docContratoVehiculo: 'Contrato + factura + xustificativo de uso profesional',
+    docCompra: 'Factura de compra',
+    docCertificado: 'Factura + certificado de asistencia',
+    docPolizaFactura: 'Póliza + factura',
+    docPolizaRecibo: 'Póliza + recibo domiciliado',
+    docProfesional: 'Factura do profesional',
+    docTicketViaje: 'Tique/factura + xustificativo de viaxe/reunión',
+    docBilleteViaje: 'Billete / factura + xustificativo de viaxe',
+    docGasolinera: 'Tique de gasolina + libro de gastos',
+    docBillete: 'Billete ou abono',
+    docTicketFactura: 'Tique / factura',
+    docExtractoContrato: 'Extracto bancario + contrato de préstamo',
+    docExtracto: 'Extracto bancario',
+    // Notas
+    notaMixedUse: 'Se é de uso mixto, só o % profesional',
+    notaAmortizable: 'Amortizable se superan os 300€',
+    notaSeguroEmpleados: 'Deducible para autónomos con empregados',
+    notaDietas: 'Máx. 26,67€/día sen pernocta, 53,34€/con pernocta (2026)',
+    notaGasolina: 'Só gasto/% uso profesional',
+  },
+
+  // Ferramenta: escanear tique
+  escanearTicket: {
+    titulo: 'Escanear tique coa cámara',
+    subtitulo:
+      'Usa a cámara do dispositivo para capturar un tique e extraer os datos automaticamente',
+    pagaPrimeroTitulo: 'Priorizar a IA de pago (OpenCode Go)',
+    pagaPrimeroActivo: 'IA de pago a primeira (OpenCode Go) neste dispositivo.',
+    pagaPrimeroInactivo:
+      'Por defecto úsase a IA gratis. Preme para que OpenCode Go vaia a primeira.',
+    errorCamara: 'Non se puido acceder á cámara. Verifica os permisos do navegador.',
+    errorProcesar: 'Erro ao procesar a imaxe. Intenta de novo.',
+    errorProcesarImagen: 'Erro ao procesar a imaxe',
+    errorTamano: 'A imaxe supera o tamaño máximo de 5MB',
+    errorFormato: 'Formato non soportado. Usa JPG, PNG, WebP ou GIF',
+    sinSesion: 'Non hai sesión iniciada',
+    errorGuardar: 'Erro ao gardar a factura',
+    metodoCaptura: 'Selecciona o método de captura',
+    metodoCapturaDesc: 'Toma unha foto do tique ou sube unha imaxe',
+    abrirCamara: 'Abrir cámara',
+    o: 'ou',
+    subirImagen: 'Subir imaxe do tique',
+    camaraActiva: 'Cámara activa',
+    encuadraTicket: 'Encaixa o tique e preme capturar',
+    procesando: 'Procesando...',
+    capturar: 'Capturar',
+    datosExtraidos: 'Datos extraídos',
+    revisaDatos: 'Revisa e corrixe os datos antes de gardar',
+    lecturaIA: 'Lectura con IA',
+    altTicket: 'Tique capturado',
+    proveedor: 'Provedor',
+    concepto: 'Concepto',
+    baseImponible: 'Base imposable',
+    ivaPorcentaje: 'IVA (%)',
+    ivaImporte: 'IVA (€)',
+    resumen: 'Resumo:',
+    resumenLinea: '{proveedor} · {fecha} · Base: {base} + IVA {iva}% ({importeIva}) =',
+    descuentoLinea:
+      'Prezo total {precioTotal} − desconto {descuento}% (bonos) → pagado',
+    desgloseTitulo: 'Desglose do tique',
+    desgloseAviso:
+      'Desglose orientativo xerado por OCR: pode conter erros. Revísoo antes de gardar.',
+    guardarFactura: 'Gardar como factura recibida',
+    facturaGuardada: 'Factura gardada',
+    fotoGuardada: 'Foto do tique gardada en Documentos.',
+    sinFoto: 'A factura non levaría foto adxunta.',
+    verDocumentos: 'Ver en Documentos',
+    escanearOtro: 'Escanear outro tique',
+    verFacturas: 'Ver facturas',
+  },
 } as const
 

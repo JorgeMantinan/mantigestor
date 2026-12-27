@@ -2501,6 +2501,227 @@ export const es = {
     siPagasFacturas: 'Si pagas {count} facturas antes del {fecha}, podrás deducir {importe} de IVA.',
     marcarComoPagadas: 'Marcar como pagadas',
   },
+
+  // Landing pública (hero, features, planes, testimonios, FAQ, CTA)
+  landing: {
+    // Cabecera
+    irDashboard: 'Ir al dashboard',
+    probarDemo: 'Probar demo',
+    iniciarSesion: 'Iniciar sesión',
+    crearCuenta: 'Crear cuenta',
+    // Hero
+    heroDisponible: 'Ya disponible para autónomos en España',
+    heroTitulo: 'Gestiona tu actividad como autónomo',
+    heroTituloResalta: 'con IA',
+    heroSubtitulo:
+      'Fotografía facturas, controla tu IVA e IRPF, prepara la declaración de la renta y gestiona todo tu negocio. Todo en un solo lugar, con inteligencia artificial.',
+    empiezaGratis: 'Empieza gratis',
+    verPrecios: 'Ver precios',
+    // Features
+    featuresTitulo: 'Todo lo que necesitas como autónomo',
+    featuresSubtitulo:
+      'Herramientas diseñadas específicamente para autónomos españoles. Sin complicaciones, sin conocimientos contables.',
+    feature1Titulo: 'Facturas con IA',
+    feature1Desc:
+      'Fotografía cualquier factura o ticket y la IA extrae los datos automáticamente. Incluso manuscritos.',
+    feature2Titulo: 'Control fiscal',
+    feature2Desc:
+      'Modelo 303, 130, 111, 100 y más. Cálculos automáticos con alertas de vencimientos y guías paso a paso.',
+    feature3Titulo: 'Nóminas y retenciones',
+    feature3Desc:
+      'Genera nóminas, calcula retenciones IRPF y gestiona tus empleados de forma sencilla.',
+    feature4Titulo: 'Alquileres',
+    feature4Desc:
+      'Controla propiedades, inquilinos, cobros y gastos deducibles de tus alquileres.',
+    feature5Titulo: 'Documentos',
+    feature5Desc:
+      'Almacena y organiza todos tus documentos fiscales. Backup automático en la nube.',
+    feature6Titulo: 'Escanear tickets',
+    feature6Desc:
+      'Escanea tickets de gastos deducibles con la cámara de tu móvil y súbelos al instante.',
+    // Precios
+    pricingTitulo: 'Planes simples, sin sorpresas',
+    pricingSubtitulo: 'Empieza gratis y escala cuando lo necesites.',
+    masPopular: 'Más popular',
+    planBasicoNombre: 'Básico',
+    planBasicoPrecio: 'Gratis',
+    planBasicoDesc: 'Para autónomos que empiezan',
+    planBasicoF1: '10 facturas al mes',
+    planBasicoF2: 'Trimestres automáticos',
+    planBasicoF3: '10 alumnos/propiedades',
+    planBasicoF4: 'Alquiler básico',
+    planBasicoF5: '50MB documentos',
+    planBasicoCta: 'Empezar gratis',
+    planProNombre: 'PRO',
+    planProPrecio: '$15/mes',
+    planProDesc: 'Para autónomos que crecen',
+    planProF1: 'Facturas ilimitadas',
+    planProF2: 'Nóminas y retenciones',
+    planProF3: 'Alumnos/propiedades ilimitados',
+    planProF4: 'IA asistente',
+    planProF5: '5GB documentos',
+    planProF6: 'Conversiones de divisa',
+    planProF7: 'Benchmarking',
+    planProCta: 'Prueba 30 días gratis',
+    // Testimonios
+    testiTitulo: 'Lo que dicen nuestros usuarios',
+    testiSubtitulo: 'Autónomos reales que ya confían en MantiGestor.',
+    testi1Rol: 'Diseñadora freelance',
+    testi1Texto:
+      'MantiGestor me ha ahorrado horas cada trimestre. Antes usaba Excel y ahora todo es automático. La IA para escanear facturas es increíble.',
+    testi2Rol: 'Consultor TI',
+    testi2Texto:
+      'Como autónomo con varios clientes, controlar facturas y preparar declaraciones era un suplicio. Ahora lo tengo todo en un sitio y no me pierdo ningún plazo.',
+    testi3Rol: 'Arquitecta',
+    testi3Texto:
+      'La parte de alquileres es perfecta. Controlo mis 3 propiedades, inquilinos y gastos deducibles sin complicaciones. Muy recomendable.',
+    // FAQ
+    faqTitulo: 'Preguntas frecuentes',
+    faq1Pregunta: '¿Necesito conocimientos contables?',
+    faq1Respuesta:
+      'No. MantiGestor está diseñado para autónomos sin formación contable. La IA te guía paso a paso en cada proceso.',
+    faq2Pregunta: '¿Mis datos están seguros?',
+    faq2Respuesta:
+      'Sí. Usamos Supabase (PostgreSQL) con encriptación en tránsito y en reposo. Tus datos nunca se comparten con terceros.',
+    faq3Pregunta: '¿Puedo probarlo antes de pagar?',
+    faq3Respuesta:
+      '¡Por supuesto! El plan Básico es gratuito y el PRO incluye 30 días de prueba sin compromiso.',
+    faq4Pregunta: '¿Soporta varios autónomos?',
+    faq4Respuesta:
+      'Sí. Puedes gestionar múltiples perfiles (cónyuge, familiares) desde una sola cuenta con el sistema multi-persona.',
+    faq5Pregunta: '¿Qué modelos fiscales soporta?',
+    faq5Respuesta:
+      'Soportamos más de 30 modelos: 303, 130, 111, 100, 347, 349, 190, 200, plusvalía municipal y muchos más.',
+    // CTA final
+    ctaTitulo: '¿Listo para simplificar tu fiscalidad?',
+    ctaSubtitulo:
+      'Únete a miles de autónomos que ya gestionan su negocio con MantiGestor. Empieza gratis, sin tarjeta de crédito.',
+  },
+
+  // Herramienta: gastos deducibles
+  gastosDeducibles: {
+    titulo: '¿Qué gastos puedo deducir?',
+    subtitulo:
+      'Marca los gastos que aplican a tu situación para generar tu lista personalizada',
+    gastosSeleccionados: 'Gastos seleccionados',
+    deTotal: 'de {total}',
+    documentacionNecesaria: 'Documentación necesaria',
+    tiposDocumento: '{count} tipo(s) de documento necesarios',
+    marcaParaVer: 'Marca gastos para ver la documentación',
+    deducible: '{pct}% deducible',
+    tuLista: 'Tu lista de deducciones',
+    consejoTitulo: 'Consejo',
+    consejoTexto:
+      'Guarda todas las facturas y tickets. La Agencia Tributaria puede solicitarlos en una inspección. Mantén una copia digital organizada por categoría.',
+    // Categorías
+    catSuministros: 'Suministros',
+    catAlquiler: 'Alquiler',
+    catMaterialOficina: 'Material oficina',
+    catFormacion: 'Formación',
+    catSeguros: 'Seguros',
+    catProfesionales: 'Profesionales',
+    catDietas: 'Dietas y manutención',
+    catTransporte: 'Transporte',
+    catFinancieros: 'Gastos financieros',
+    // Descripciones
+    descAgua: 'Agua',
+    descElectricidad: 'Electricidad',
+    descGas: 'Gas',
+    descInternet: 'Internet y telefonía',
+    descAlquilerLocal: 'Alquiler local / oficina',
+    descAlquilerVehiculo: 'Alquiler vehículo profesional',
+    descMaterialOficina: 'Material de oficina (papel, tóner, etc.)',
+    descEquipamientoInformatico: 'Equipamiento informático',
+    descCursos: 'Cursos y formación profesional',
+    descLibros: 'Libros y publicaciones técnicas',
+    descSeguroResponsabilidad: 'Seguro de responsabilidad civil',
+    descSeguroMedico: 'Seguro médico privado',
+    descAbogados: 'Abogados y asesores legales',
+    descContable: 'Contable / gestoría',
+    descPeritos: 'Peritos y auditorías',
+    descComidas: 'Comidas de trabajo',
+    descTransporteDesplazamientos: 'Transporte en desplazamientos',
+    descGasolina: 'Gasolina profesional',
+    descTransportePublico: 'Transporte público',
+    descParking: 'Parking y peajes',
+    descIntereses: 'Intereses de préstamos profesionales',
+    descComisiones: 'Comisiones bancarias',
+    // Documentación
+    docAgua: 'Factura de agua',
+    docLuz: 'Factura de luz',
+    docGas: 'Factura de gas',
+    docInternet: 'Factura de internet/teléfono',
+    docContratoLocal: 'Contrato de arrendamiento + factura',
+    docContratoVehiculo: 'Contrato + factura + justificativo uso profesional',
+    docCompra: 'Factura de compra',
+    docCertificado: 'Factura + certificado asistencia',
+    docPolizaFactura: 'Póliza + factura',
+    docPolizaRecibo: 'Póliza + recibo domiciliado',
+    docProfesional: 'Factura del profesional',
+    docTicketViaje: 'Ticket/factura + justificativo viaje/reunión',
+    docBilleteViaje: 'Billete / factura + justificativo viaje',
+    docGasolinera: 'Ticket gasolinera + libro de gastos',
+    docBillete: 'Billete o abono',
+    docTicketFactura: 'Ticket / factura',
+    docExtractoContrato: 'Extracto bancario + contrato préstamo',
+    docExtracto: 'Extracto bancario',
+    // Notas
+    notaMixedUse: 'Si es mixed-use, solo % profesional',
+    notaAmortizable: 'Amortizable si > 300€',
+    notaSeguroEmpleados: 'Deducible para autónomos con empleados',
+    notaDietas: 'Máx. 26,67€/día sin pernocta, 53,34€/con pernocta (2026)',
+    notaGasolina: 'Solo gasto/% uso profesional',
+  },
+
+  // Herramienta: escanear ticket
+  escanearTicket: {
+    titulo: 'Escanear ticket con cámara',
+    subtitulo:
+      'Usa la cámara de tu dispositivo para capturar un ticket y extraer los datos automáticamente',
+    pagaPrimeroTitulo: 'Priorizar la IA de pago (OpenCode Go)',
+    pagaPrimeroActivo: 'IA de pago la primera (OpenCode Go) en este dispositivo.',
+    pagaPrimeroInactivo:
+      'Por defecto se usa la IA gratis. Pulsa para que OpenCode Go vaya la primera.',
+    errorCamara: 'No se pudo acceder a la cámara. Verifica los permisos del navegador.',
+    errorProcesar: 'Error al procesar la imagen. Intenta de nuevo.',
+    errorProcesarImagen: 'Error al procesar la imagen',
+    errorTamano: 'La imagen supera el tamaño máximo de 5MB',
+    errorFormato: 'Formato no soportado. Usa JPG, PNG, WebP o GIF',
+    sinSesion: 'No hay sesión iniciada',
+    errorGuardar: 'Error al guardar la factura',
+    metodoCaptura: 'Selecciona método de captura',
+    metodoCapturaDesc: 'Toma una foto del ticket o sube una imagen',
+    abrirCamara: 'Abrir cámara',
+    o: 'o',
+    subirImagen: 'Subir imagen del ticket',
+    camaraActiva: 'Cámara activa',
+    encuadraTicket: 'Encuadra el ticket y pulsa capturar',
+    procesando: 'Procesando...',
+    capturar: 'Capturar',
+    datosExtraidos: 'Datos extraídos',
+    revisaDatos: 'Revisa y corrige los datos antes de guardar',
+    lecturaIA: 'Lectura con IA',
+    altTicket: 'Ticket capturado',
+    proveedor: 'Proveedor',
+    concepto: 'Concepto',
+    baseImponible: 'Base imponible',
+    ivaPorcentaje: 'IVA (%)',
+    ivaImporte: 'IVA (€)',
+    resumen: 'Resumen:',
+    resumenLinea: '{proveedor} · {fecha} · Base: {base} + IVA {iva}% ({importeIva}) =',
+    descuentoLinea:
+      'Precio total {precioTotal} − descuento {descuento}% (bonos) → pagado',
+    desgloseTitulo: 'Desglose del ticket',
+    desgloseAviso:
+      'Desglose orientativo generado por OCR: puede contener errores. Revísalo antes de guardar.',
+    guardarFactura: 'Guardar como factura recibida',
+    facturaGuardada: 'Factura guardada',
+    fotoGuardada: 'Foto del ticket guardada en Documentos.',
+    sinFoto: 'La factura no ha llevado foto adjunta.',
+    verDocumentos: 'Ver en Documentos',
+    escanearOtro: 'Escanear otro ticket',
+    verFacturas: 'Ver facturas',
+  },
 } as const
 
 export type Traducciones = typeof es

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Camera, Upload, CheckCircle, RotateCcw, Loader2, FileText, Euro, Calendar, Tag, Zap } from 'lucide-react'
 import { montarDatosTicket, type TicketData } from '@/lib/ticket-data'
+import { useLanguage } from '@/contexts/language-context'
 
 /** Clave local del botón "opencode #1" (IA de pago la primera) */
 const CLAVE_PAGA_PRIMERO = 'mantigestor_opencode_primero'
@@ -30,7 +31,8 @@ async function extraerDatosOCR(imagenBase64: string, pagaPrimero = false): Promi
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error(err.error || 'Error al procesar la imagen')
+    // Sin mensaje del servidor: el componente pinta el texto traducido
+    throw new Error(err.error || '')
   }
   const data = await res.json()
   const { datos, aviso, fuente } = montarDatosTicket(data)
@@ -39,6 +41,7 @@ async function extraerDatosOCR(imagenBase64: string, pagaPrimero = false): Promi
 
 export default function EscanearTicketPage() {
   const router = useRouter()
+  const { t } = useLanguage()
   const { perfilActivoId } = usePersonaActiva()
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -92,9 +95,9 @@ export default function EscanearTicketPage() {
       }
       setModo('camera')
     } catch {
-      setError('No se pudo acceder a la cámara. Verifica los permisos del navegador.')
+      setError(t('escanearTicket.errorCamara'))
     }
-  }, [])
+  }, [t])
 
   const capturarFoto = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return
@@ -123,22 +126,22 @@ export default function EscanearTicketPage() {
       setFuente(fuente)
       setModo('preview')
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Error al procesar la imagen. Intenta de nuevo.')
+      setError(e instanceof Error && e.message ? e.message : t('escanearTicket.errorProcesar'))
       setModo('camera')
     }
-  }, [pagaPrimeroActivo])
+  }, [pagaPrimeroActivo, t])
 
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
     if (file.size > 5 * 1024 * 1024) {
-      setError('La imagen supera el tamaño máximo de 5MB')
+      setError(t('escanearTicket.errorTamano'))
       e.target.value = ''
       return
     }
     if (file.type && !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
-      setError('Formato no soportado. Usa JPG, PNG, WebP o GIF')
+      setError(t('escanearTicket.errorFormato'))
       e.target.value = ''
       return
     }
@@ -158,12 +161,12 @@ export default function EscanearTicketPage() {
         setFuente(fuente)
         setModo('preview')
       } catch (e) {
-        setError(e instanceof Error && e.message ? e.message : 'Error al procesar la imagen. Intenta de nuevo.')
+        setError(e instanceof Error && e.message ? e.message : t('escanearTicket.errorProcesar'))
         setModo('idle')
       }
     }
     reader.readAsDataURL(file)
-  }, [pagaPrimeroActivo])
+  }, [pagaPrimeroActivo, t])
 
   const guardarFactura = async () => {
     if (!datos) return
@@ -173,7 +176,7 @@ export default function EscanearTicketPage() {
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('No hay sesión iniciada')
+      if (!user) throw new Error(t('escanearTicket.sinSesion'))
 
       const baseImponible = Math.round(datos.baseImponible * 100)
       const total = Math.round(datos.total * 100)
@@ -233,7 +236,7 @@ export default function EscanearTicketPage() {
       setGuardado(true)
       setModo('result')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al guardar la factura')
+      setError(e instanceof Error && e.message ? e.message : t('escanearTicket.errorGuardar'))
     } finally {
       setGuardando(false)
     }
@@ -274,9 +277,9 @@ export default function EscanearTicketPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Escanear ticket con cámara</h1>
+        <h1 className="text-2xl font-bold">{t('escanearTicket.titulo')}</h1>
         <p className="text-muted-foreground">
-          Usa la cámara de tu dispositivo para capturar un ticket y extraer los datos automáticamente
+          {t('escanearTicket.subtitulo')}
         </p>
       </div>
 
@@ -287,15 +290,15 @@ export default function EscanearTicketPage() {
             size="sm"
             onClick={alternarPagaPrimero}
             aria-pressed={pagaPrimeroActivo}
-            title="Priorizar la IA de pago (OpenCode Go)"
+            title={t('escanearTicket.pagaPrimeroTitulo')}
           >
             <Zap className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             opencode #1
           </Button>
           <span className="text-xs text-muted-foreground">
             {pagaPrimeroActivo
-              ? 'IA de pago la primera (OpenCode Go) en este dispositivo.'
-              : 'Por defecto se usa la IA gratis. Pulsa para que OpenCode Go vaya la primera.'}
+              ? t('escanearTicket.pagaPrimeroActivo')
+              : t('escanearTicket.pagaPrimeroInactivo')}
           </span>
         </div>
       )}
@@ -312,23 +315,23 @@ export default function EscanearTicketPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Camera className="h-5 w-5" />
-              Selecciona método de captura
+              {t('escanearTicket.metodoCaptura')}
             </CardTitle>
             <CardDescription>
-              Toma una foto del ticket o sube una imagen
+              {t('escanearTicket.metodoCapturaDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button onClick={iniciarCamara} className="w-full" size="lg">
               <Camera className="mr-2 h-5 w-5" />
-              Abrir cámara
+              {t('escanearTicket.abrirCamara')}
             </Button>
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">o</span>
+                <span className="bg-card px-2 text-muted-foreground">{t('escanearTicket.o')}</span>
               </div>
             </div>
             <div>
@@ -336,7 +339,7 @@ export default function EscanearTicketPage() {
                 <Button variant="outline" className="w-full" size="lg" asChild>
                   <span>
                     <Upload className="mr-2 h-5 w-5" />
-                    Subir imagen del ticket
+                    {t('escanearTicket.subirImagen')}
                   </span>
                 </Button>
               </label>
@@ -359,10 +362,10 @@ export default function EscanearTicketPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Camera className="h-5 w-5" />
-              Cámara activa
+              {t('escanearTicket.camaraActiva')}
             </CardTitle>
             <CardDescription>
-              Encuadra el ticket y pulsa capturar
+              {t('escanearTicket.encuadraTicket')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -387,14 +390,14 @@ export default function EscanearTicketPage() {
                 ) : (
                   <Camera className="mr-2 h-4 w-4" />
                 )}
-                {modo === 'capturing' ? 'Procesando...' : 'Capturar'}
+                {modo === 'capturing' ? t('escanearTicket.procesando') : t('escanearTicket.capturar')}
               </Button>
               <Button variant="outline" onClick={() => {
                 const stream = videoRef.current?.srcObject as MediaStream
-                stream?.getTracks().forEach(t => t.stop())
+                stream?.getTracks().forEach(pista => pista.stop())
                 reiniciar()
               }}>
-                Cancelar
+                {t('common.cancelar')}
               </Button>
             </div>
           </CardContent>
@@ -407,13 +410,13 @@ export default function EscanearTicketPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5" />
-              Datos extraídos
+              {t('escanearTicket.datosExtraidos')}
             </CardTitle>
             <CardDescription>
-              Revisa y corrige los datos antes de guardar
+              {t('escanearTicket.revisaDatos')}
               {fuente === 'ia' && (
                 <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
-                  Lectura con IA
+                  {t('escanearTicket.lecturaIA')}
                 </span>
               )}
             </CardDescription>
@@ -424,7 +427,7 @@ export default function EscanearTicketPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element -- preview de contenido de usuario (data:/blob) sin dimensiones fijas */}
                 <img
                   src={imagenCapturada}
-                  alt="Ticket capturado"
+                  alt={t('escanearTicket.altTicket')}
                   className="w-full max-h-[200px] object-contain"
                 />
               </div>
@@ -439,7 +442,7 @@ export default function EscanearTicketPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" /> Fecha
+                  <Calendar className="h-3.5 w-3.5" /> {t('common.fecha')}
                 </Label>
                 <Input
                   type="date"
@@ -449,7 +452,7 @@ export default function EscanearTicketPage() {
               </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-1.5">
-                  <Tag className="h-3.5 w-3.5" /> Proveedor
+                  <Tag className="h-3.5 w-3.5" /> {t('escanearTicket.proveedor')}
                 </Label>
                 <Input
                   value={datos.proveedor}
@@ -457,7 +460,7 @@ export default function EscanearTicketPage() {
                 />
               </div>
               <div className="space-y-2 sm:col-span-2">
-                <Label>Concepto</Label>
+                <Label>{t('escanearTicket.concepto')}</Label>
                 <Input
                   value={datos.concepto}
                   onChange={e => actualizarCampo('concepto', e.target.value)}
@@ -465,7 +468,7 @@ export default function EscanearTicketPage() {
               </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-1.5">
-                  <Euro className="h-3.5 w-3.5" /> Base imponible
+                  <Euro className="h-3.5 w-3.5" /> {t('escanearTicket.baseImponible')}
                 </Label>
                 <Input
                   type="number"
@@ -476,7 +479,7 @@ export default function EscanearTicketPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>IVA (%)</Label>
+                <Label>{t('escanearTicket.ivaPorcentaje')}</Label>
                 <select
                   value={datos.ivaPorcentaje}
                   onChange={e => actualizarCampo('ivaPorcentaje', parseInt(e.target.value))}
@@ -493,7 +496,7 @@ export default function EscanearTicketPage() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>IVA (€)</Label>
+                <Label>{t('escanearTicket.ivaImporte')}</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -504,7 +507,7 @@ export default function EscanearTicketPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="font-bold">Total</Label>
+                <Label className="font-bold">{t('common.total')}</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -517,20 +520,29 @@ export default function EscanearTicketPage() {
             </div>
 
             <div className="rounded-lg bg-muted/30 p-3 text-sm">
-              <p className="font-medium">Resumen:</p>
+              <p className="font-medium">{t('escanearTicket.resumen')}</p>
               <p className="text-muted-foreground">
-                {datos.proveedor} · {datos.fecha} · Base: {formatEuro(datos.baseImponible)} + IVA {datos.ivaPorcentaje}% ({formatEuro(datos.iva)}) = <strong>{formatEuro(datos.total)}</strong>
+                {t('escanearTicket.resumenLinea')
+                  .replace('{importeIva}', formatEuro(datos.iva))
+                  .replace('{proveedor}', datos.proveedor)
+                  .replace('{fecha}', datos.fecha)
+                  .replace('{base}', formatEuro(datos.baseImponible))
+                  .replace('{iva}', String(datos.ivaPorcentaje))}{' '}
+                <strong>{formatEuro(datos.total)}</strong>
               </p>
               {datos.precioTotal !== null && datos.descuentoPorcentaje > 0 && (
                 <p className="text-amber-700 dark:text-amber-300">
-                  Precio total {formatEuro(datos.precioTotal)} − descuento {datos.descuentoPorcentaje}% (bonos) → pagado <strong>{formatEuro(datos.total)}</strong>
+                  {t('escanearTicket.descuentoLinea')
+                    .replace('{precioTotal}', formatEuro(datos.precioTotal))
+                    .replace('{descuento}', String(datos.descuentoPorcentaje))}{' '}
+                  <strong>{formatEuro(datos.total)}</strong>
                 </p>
               )}
             </div>
 
             {datos.lineas.length > 0 && (
               <div className="rounded-lg border p-3">
-                <p className="mb-2 text-sm font-medium">Desglose del ticket</p>
+                <p className="mb-2 text-sm font-medium">{t('escanearTicket.desgloseTitulo')}</p>
                 <ul className="space-y-1">
                   {datos.lineas.map((linea, i) => (
                     <li key={`${linea.descripcion}-${i}`} className="flex items-center justify-between gap-3 text-sm">
@@ -545,7 +557,7 @@ export default function EscanearTicketPage() {
                   ))}
                 </ul>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Desglose orientativo generado por OCR: puede contener errores. Revísalo antes de guardar.
+                  {t('escanearTicket.desgloseAviso')}
                 </p>
               </div>
             )}
@@ -561,11 +573,11 @@ export default function EscanearTicketPage() {
                 ) : (
                   <CheckCircle className="mr-2 h-4 w-4" />
                 )}
-                {guardando ? 'Guardando...' : 'Guardar como factura recibida'}
+                {guardando ? t('common.guardando') : t('escanearTicket.guardarFactura')}
               </Button>
               <Button variant="outline" onClick={reiniciar}>
                 <RotateCcw className="mr-2 h-4 w-4" />
-                Cancelar
+                {t('common.cancelar')}
               </Button>
             </div>
           </CardContent>
@@ -581,14 +593,14 @@ export default function EscanearTicketPage() {
                 <CheckCircle className="h-8 w-8 text-green-600" />
               </div>
               <div>
-                <h3 className="text-lg font-bold">Factura guardada</h3>
+                <h3 className="text-lg font-bold">{t('escanearTicket.facturaGuardada')}</h3>
                 <p className="text-muted-foreground">
                   {datos.proveedor} · {formatEuro(datos.total)}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {fotoGuardada
-                    ? 'Foto del ticket guardada en Documentos.'
-                    : 'La factura no ha llevado foto adjunta.'}
+                    ? t('escanearTicket.fotoGuardada')
+                    : t('escanearTicket.sinFoto')}
                 </p>
                 <Button
                   variant="ghost"
@@ -596,17 +608,17 @@ export default function EscanearTicketPage() {
                   className="mt-1 h-7 px-2 text-xs"
                   onClick={() => router.push('/gestoria/documentos')}
                 >
-                  Ver en Documentos
+                  {t('escanearTicket.verDocumentos')}
                 </Button>
               </div>
               <div className="flex gap-2">
                 <Button onClick={reiniciar}>
                   <Camera className="mr-2 h-4 w-4" />
-                  Escanear otro ticket
+                  {t('escanearTicket.escanearOtro')}
                 </Button>
                 <Button variant="outline" onClick={() => router.push('/gestoria/facturas')}>
                   <FileText className="mr-2 h-4 w-4" />
-                  Ver facturas
+                  {t('escanearTicket.verFacturas')}
                 </Button>
               </div>
             </div>

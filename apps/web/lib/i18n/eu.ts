@@ -2501,5 +2501,226 @@ export const eu = {
     siPagasFacturas: 'Si pagas {count} facturas antes del {fecha}, podrás deducir {importe} de IVA.',
     marcarComoPagadas: 'Marcar como pagadas',
   },
+
+  // Landing publikoa (hero, eginbideak, planak, testigantzak, FAQ, CTA)
+  landing: {
+    // Goiburu
+    irDashboard: 'Joan taulera',
+    probarDemo: 'Demoa probatu',
+    iniciarSesion: 'Saioa hasi',
+    crearCuenta: 'Kontua sortu',
+    // Hero
+    heroDisponible: 'Espainiako autonomoentzat dagoeneko erabilgarri',
+    heroTitulo: 'Zure jarduerak kudeatu autonomo gisa',
+    heroTituloResalta: 'IA-rekin',
+    heroSubtitulo:
+      'Fotografiatu fakturak, kontrolatu zure IVA eta IRPF, prestatu errenta-aitorpena eta kudeatu zure negozio guztia. Toki bakarrean, adimen artifizialarekin.',
+    empiezaGratis: 'Doan hasi',
+    verPrecios: 'Prezioak ikusi',
+    // Eginbideak
+    featuresTitulo: 'Autonomo gisa behar duzun guztia',
+    featuresSubtitulo:
+      'Espainiako autonomoentzat bereziki diseinatutako tresnak. Konplikaziorik gabe, kontabilitate-ezagutzarik gabe.',
+    feature1Titulo: 'Fakturak IA-rekin',
+    feature1Desc:
+      'Fotografiatu edozein faktura edo tiketa eta IA-k datuak automatikoki ateratzen ditu. Eskuzkoak ere bai.',
+    feature2Titulo: 'Kontrol fiskala',
+    feature2Desc:
+      '303, 130, 111, 100 eta gehiagoko ereduak. Kalkulu automatikoak epemuguen abisu eta urratsez urratseko gidarekin.',
+    feature3Titulo: 'Nominak eta atxikipenak',
+    feature3Desc:
+      'Sortu nominak, kalkulatu IRPF atxipenak eta kudeatu zure langileak erraz.',
+    feature4Titulo: 'Alokatzeak',
+    feature4Desc:
+      'Kontrolatu jabetzak, maizterrak, kobroak eta alokairuen gastu deduzigarriak.',
+    feature5Titulo: 'Dokumentuak',
+    feature5Desc:
+      'Gorde eta antolatu zure dokumentu fiskal guztia. Hodeiko babeskopia automatikoa.',
+    feature6Titulo: 'Tiketak eskaneatu',
+    feature6Desc:
+      'Eskaneatu gastu deduzigarrien tiketak mugikorreko kamerarekin eta igo berehala.',
+    // Prezioak
+    pricingTitulo: 'Plano sinpleak, sorprikarik gabe',
+    pricingSubtitulo: 'Doan hasi eta behar duzunean eskalatu.',
+    masPopular: 'Gogokoenena',
+    planBasicoNombre: 'Oinarrizkoa',
+    planBasicoPrecio: 'Doan',
+    planBasicoDesc: 'Hasten ari diren autonomoentzat',
+    planBasicoF1: '10 faktura hilabete bakoitzeko',
+    planBasicoF2: 'Hiruhileko automatikoak',
+    planBasicoF3: '10 ikasle/jabetza',
+    planBasicoF4: 'Alokatze oinarrizkoa',
+    planBasicoF5: '50MB dokumentu',
+    planBasicoCta: 'Doan hasi',
+    planProNombre: 'PRO',
+    planProPrecio: '15 $/hilabete',
+    planProDesc: 'Hazten ari diren autonomoentzat',
+    planProF1: 'Faktura mugagabeak',
+    planProF2: 'Nominak eta atxikipenak',
+    planProF3: 'Ikasle/jabetza mugagabeak',
+    planProF4: 'IA laguntzailea',
+    planProF5: '5GB dokumentu',
+    planProF6: 'Moneta bihurketak',
+    planProF7: 'Benchmarking',
+    planProCta: '30 egun doan probatu',
+    // Testigantzak
+    testiTitulo: 'Gure erabiltzaileek diotena',
+    testiSubtitulo: 'MantiGestor konfiantza eman dieten autonomo errealak.',
+    testi1Rol: 'Diseinatzaile freelance',
+    testi1Texto:
+      'MantiGestor-ek orduak aurreztu ditu hiruhileko bakoitzeko. Lehen Excel erabiltzen nuen eta orain guztia automatikoa da. Fakturak eskaneatzeko IA ikaragarria da.',
+    testi2Rol: 'IT aholkularia',
+    testi2Texto:
+      'Bezero batzuk dituen autonomo gisa, fakturak kontrolatzea eta aitorpenak prestatzea tormenta bat zen. Orain guztia leku batean daukat eta ez dut epe bat ere galtzen.',
+    testi3Rol: 'Arkitektoa',
+    testi3Texto:
+      'Alokatzeen atala perfektua da. Nire 3 jabetza, maizterrak eta gastu deduzigarriak konplikaziorik gabe kontrolatzen ditut. Oso gomendagarria.',
+    // FAQ
+    faqTitulo: 'Ohiko galderak',
+    faq1Pregunta: 'Kontabilitate-ezagutzak behar ditut?',
+    faq1Respuesta:
+      'Ez. MantiGestor kontabilitate-formaziorik gabeko autonomoentzat diseinatua dago. IA-k urratsez urratseko gidatzen zaitu prozesu bakoitzean.',
+    faq2Pregunta: 'Nire datuak seguruak dira?',
+    faq2Respuesta:
+      'Bai. Supabase (PostgreSQL) erabiltzen dugu, bidean eta biltegian zifratzearekin. Zure datuak inoiz ez dira hirugarrekoekin partekatzen.',
+    faq3Pregunta: 'Ordaindu aurretik probatu dezaket?',
+    faq3Respuesta:
+      'Noski! Oinarrizko plana doakoa da eta PRO-k 30 eguneko proba dakar, inolako konpromisorik gabe.',
+    faq4Pregunta: 'Hainbat autonomo onartzen ditu?',
+    faq4Respuesta:
+      'Bai. Hainbat profil (ezkontidea, senitartekoak) kudeatu ditzakezu kontu bakarretik, pertsona anitzeko sistemarekin.',
+    faq5Pregunta: 'Zer eredu fiskal onartzen ditu?',
+    faq5Respuesta:
+      '30 eredu baino gehiago onartzen ditugu: 303, 130, 111, 100, 347, 349, 190, 200, plusvalía udala eta beste asko.',
+    // Azken CTA
+    ctaTitulo: 'Prest zaure zergak sinplifikatzeko?',
+    ctaSubtitulo:
+      'Egin zaitez MantiGestor erabiltzen ari diren milaka autonomoetako bat. Doan hasi, kreditu-txartelik gabe.',
+  },
+
+  // Tresna: gastu deduzigarriak
+  gastosDeducibles: {
+    titulo: 'Zein gastu deduzi ditzaket?',
+    subtitulo:
+      'Zure egoerara aplikatzen diren gastuak markatu zure zerrenda pertsonalizatua sortzeko',
+    gastosSeleccionados: 'Hautatutako gastuak',
+    deTotal: '{total}etatik',
+    documentacionNecesaria: 'Beharrezko dokumentazioa',
+    tiposDocumento: '{count} dokumentu mota behar dira',
+    marcaParaVer: 'Hautatu gastuak dokumentazioa ikusteko',
+    deducible: '{pct}% deduzigarria',
+    tuLista: 'Zure dedukzioen zerrenda',
+    consejoTitulo: 'Aholkua',
+    consejoTexto:
+      'Gorde faktura eta tiket guztia. Zerga Agentziak eskatu ditzake inspekzio batean. Mantendu kopia digitala antolatuta kategoriaren arabera.',
+    // Kategoriak
+    catSuministros: 'Hornidurak',
+    catAlquiler: 'Alokatzea',
+    catMaterialOficina: 'Bulegoko materiala',
+    catFormacion: 'Formakuntza',
+    catSeguros: 'Aseguruak',
+    catProfesionales: 'Profesionalak',
+    catDietas: 'Dietak eta mantenua',
+    catTransporte: 'Garraioa',
+    catFinancieros: 'Finantza-gastuak',
+    // Deskribapenak
+    descAgua: 'Ur',
+    descElectricidad: 'Elektrizitatea',
+    descGas: 'Gas',
+    descInternet: 'Internet eta telefonoa',
+    descAlquilerLocal: 'Lokalaren alokairua / bulegoa',
+    descAlquilerVehiculo: 'Ibilgailu profesionalaren alokairua',
+    descMaterialOficina: 'Bulegoko materiala (papera, tonerra, etab.)',
+    descEquipamientoInformatico: 'Informatika ekipamendua',
+    descCursos: 'Ikastaroak eta prestakuntza profesionala',
+    descLibros: 'Liburuak eta argitalpen teknikoak',
+    descSeguroResponsabilidad: 'Erantzukizun zibileko asegurua',
+    descSeguroMedico: 'Osasun aseguru pribatua',
+    descAbogados: 'Abokatuak eta aholkulari legalak',
+    descContable: 'Kontablea / gestoria',
+    descPeritos: 'Adituak eta auditoretzak',
+    descComidas: 'Laneko janariak',
+    descTransporteDesplazamientos: 'Garraioa joan-etorrietan',
+    descGasolina: 'Gasolina profesionala',
+    descTransportePublico: 'Garraio publikoa',
+    descParking: 'Aparkalekua eta tasetak',
+    descIntereses: 'Mailegu profesionaleko interesak',
+    descComisiones: 'Bankuko komisioak',
+    // Dokumentazioa
+    docAgua: 'Ur faktura',
+    docLuz: 'Elektrizitate faktura',
+    docGas: 'Gas faktura',
+    docInternet: 'Internet/telefono faktura',
+    docContratoLocal: 'Alokairu kontratua + faktura',
+    docContratoVehiculo: 'Kontratua + faktura + erabilera profesionalaren frogak',
+    docCompra: 'Erosketa faktura',
+    docCertificado: 'Faktura + partaidetza ziurtagiria',
+    docPolizaFactura: 'Aseguru-politika + faktura',
+    docPolizaRecibo: 'Aseguru-politika + agindu agiria',
+    docProfesional: 'Profesionalaren faktura',
+    docTicketViaje: 'Tiketa/faktura + bidaia/bileraren frogak',
+    docBilleteViaje: 'Billetea / faktura + bidaia frogak',
+    docGasolinera: 'Gasolinaren tiketa + gastu liburua',
+    docBillete: 'Billetea edo abonamendua',
+    docTicketFactura: 'Tiketa / faktura',
+    docExtractoContrato: 'Bankuko estrakta + mailegu kontratua',
+    docExtracto: 'Bankuko estrakta',
+    // Oharrak
+    notaMixedUse: 'Erabilera mistokoa bada, % profesionala soilik',
+    notaAmortizable: 'Amortigarria da 300€ baino gehiago denean',
+    notaSeguroEmpleados: 'Langileak dituzten autonomoentzat deduzigarria',
+    notaDietas: 'Gehienez 26,67€/egun lo egin gabe, 53,34€/lo eginda (2026)',
+    notaGasolina: 'Gastua/% erabilera profesionala soilik',
+  },
+
+  // Tresna: tiketa eskaneatu
+  escanearTicket: {
+    titulo: 'Tiketa eskaneatu kamerarekin',
+    subtitulo:
+      'Erabili zure gailuaren kamera tiketa bat hartzeko eta datuak automatikoki ateratzeko',
+    pagaPrimeroTitulo: 'Ordaintzeko IA lehentasunez (OpenCode Go)',
+    pagaPrimeroActivo: 'Ordaintzeko IA aurrena (OpenCode Go) gailu honetan.',
+    pagaPrimeroInactivo:
+      'Lehenetsi bezala doako IA erabiltzen da. Sakatu OpenCode Go joan dadin aurrena.',
+    errorCamara: 'Ezin izan da kamara atzitu. Egiaztatu nabigatzailearen baimenak.',
+    errorProcesar: 'Errorea irudia prozesatzean. Saiatu berriro.',
+    errorProcesarImagen: 'Errorea irudia prozesatzean',
+    errorTamano: 'Irudiak 5MB-ko gehieneko tamaina gainditzen du',
+    errorFormato: 'Ez da formatu onartua. Erabili JPG, PNG, WebP edo GIF',
+    sinSesion: 'Ez dago saio hasirik',
+    errorGuardar: 'Errorea faktura gordetzean',
+    metodoCaptura: 'Hautatu hartzeko metodoa',
+    metodoCapturaDesc: 'Hartu tiketaren argazkia edo igo irudi bat',
+    abrirCamara: 'Kamera ireki',
+    o: 'edo',
+    subirImagen: 'Tiketaren irudia igo',
+    camaraActiva: 'Kamera aktiboa',
+    encuadraTicket: 'Erremanu tiketa eta sakatu hartzeko',
+    procesando: 'Prozesatzen...',
+    capturar: 'Hartu',
+    datosExtraidos: 'Ateratako datuak',
+    revisaDatos: 'Berrikusi eta zuzendu datuak gorde aurretik',
+    lecturaIA: 'Irakurketa IA-rekin',
+    altTicket: 'Hartutako tiketa',
+    proveedor: 'Hornitzailea',
+    concepto: 'Kontzeptua',
+    baseImponible: 'Oinarrigarria',
+    ivaPorcentaje: 'IVA (%)',
+    ivaImporte: 'IVA (€)',
+    resumen: 'Laburpena:',
+    resumenLinea: '{proveedor} · {fecha} · Oinarria: {base} + IVA {iva}% ({importeIva}) =',
+    descuentoLinea:
+      'Prezio osoa {precioTotal} − {descuento}% deskontua (bonuak) → ordaindua',
+    desgloseTitulo: 'Tiketen zatiketa',
+    desgloseAviso:
+      'OCR-k sortutako zatiketa orientatiboa: akatsak izan ditzake. Berrikusi gorde aurretik.',
+    guardarFactura: 'Gorde jasotako faktura gisa',
+    facturaGuardada: 'Faktura gordea',
+    fotoGuardada: 'Tiketaren argazkia Dokumentuetan gordea.',
+    sinFoto: 'Fakturak ez du argazkirik erantsi.',
+    verDocumentos: 'Dokumentuetan ikusi',
+    escanearOtro: 'Beste tiketa bat eskaneatu',
+    verFacturas: 'Fakturak ikusi',
+  },
 } as const
 

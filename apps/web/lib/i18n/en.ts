@@ -2503,4 +2503,225 @@ export const en: DeepTraducciones = {
     siPagasFacturas: 'If you pay {count} invoices before {fecha}, you can deduct {importe} in VAT.',
     marcarComoPagadas: 'Mark as paid',
   },
+
+  // Public landing (hero, features, plans, testimonials, FAQ, CTA)
+  landing: {
+    // Header
+    irDashboard: 'Go to dashboard',
+    probarDemo: 'Try the demo',
+    iniciarSesion: 'Sign in',
+    crearCuenta: 'Create account',
+    // Hero
+    heroDisponible: 'Now available for freelancers in Spain',
+    heroTitulo: 'Manage your freelance business',
+    heroTituloResalta: 'with AI',
+    heroSubtitulo:
+      'Photograph invoices, control your VAT and IRPF, prepare your income tax return and manage your whole business. All in one place, with artificial intelligence.',
+    empiezaGratis: 'Start for free',
+    verPrecios: 'See pricing',
+    // Features
+    featuresTitulo: 'Everything you need as a freelancer',
+    featuresSubtitulo:
+      'Tools designed specifically for freelancers in Spain. No hassle, no accounting knowledge needed.',
+    feature1Titulo: 'Invoices with AI',
+    feature1Desc:
+      'Photograph any invoice or receipt and the AI extracts the data automatically. Even handwritten ones.',
+    feature2Titulo: 'Tax control',
+    feature2Desc:
+      'Models 303, 130, 111, 100 and more. Automatic calculations with deadline alerts and step-by-step guides.',
+    feature3Titulo: 'Payslips and withholdings',
+    feature3Desc:
+      'Generate payslips, calculate IRPF withholdings and manage your employees with ease.',
+    feature4Titulo: 'Rentals',
+    feature4Desc:
+      'Track properties, tenants, payments and deductible expenses from your rentals.',
+    feature5Titulo: 'Documents',
+    feature5Desc:
+      'Store and organise all your tax documents. Automatic backup in the cloud.',
+    feature6Titulo: 'Scan receipts',
+    feature6Desc:
+      'Scan deductible expense receipts with your phone camera and upload them instantly.',
+    // Pricing
+    pricingTitulo: 'Simple plans, no surprises',
+    pricingSubtitulo: 'Start for free and scale whenever you need to.',
+    masPopular: 'Most popular',
+    planBasicoNombre: 'Basic',
+    planBasicoPrecio: 'Free',
+    planBasicoDesc: 'For freelancers getting started',
+    planBasicoF1: '10 invoices per month',
+    planBasicoF2: 'Automatic quarterly filings',
+    planBasicoF3: '10 students/properties',
+    planBasicoF4: 'Basic rentals',
+    planBasicoF5: '50MB documents',
+    planBasicoCta: 'Start for free',
+    planProNombre: 'PRO',
+    planProPrecio: '$15/month',
+    planProDesc: 'For freelancers that are growing',
+    planProF1: 'Unlimited invoices',
+    planProF2: 'Payslips and withholdings',
+    planProF3: 'Unlimited students/properties',
+    planProF4: 'AI assistant',
+    planProF5: '5GB documents',
+    planProF6: 'Currency conversion',
+    planProF7: 'Benchmarking',
+    planProCta: 'Try 30 days free',
+    // Testimonials
+    testiTitulo: 'What our users say',
+    testiSubtitulo: 'Real freelancers who already trust MantiGestor.',
+    testi1Rol: 'Freelance designer',
+    testi1Texto:
+      'MantiGestor has saved me hours every quarter. I used to use Excel and now everything is automatic. The AI for scanning invoices is amazing.',
+    testi2Rol: 'IT consultant',
+    testi2Texto:
+      'As a freelancer with several clients, tracking invoices and preparing returns was a nightmare. Now I have everything in one place and never miss a deadline.',
+    testi3Rol: 'Architect',
+    testi3Texto:
+      'The rentals section is perfect. I manage my 3 properties, tenants and deductible expenses without any hassle. Highly recommended.',
+    // FAQ
+    faqTitulo: 'Frequently asked questions',
+    faq1Pregunta: 'Do I need accounting knowledge?',
+    faq1Respuesta:
+      'No. MantiGestor is designed for freelancers with no accounting background. The AI guides you step by step through every process.',
+    faq2Pregunta: 'Is my data safe?',
+    faq2Respuesta:
+      'Yes. We use Supabase (PostgreSQL) with encryption in transit and at rest. Your data is never shared with third parties.',
+    faq3Pregunta: 'Can I try it before paying?',
+    faq3Respuesta:
+      'Of course! The Basic plan is free and PRO includes a 30-day trial with no commitment.',
+    faq4Pregunta: 'Does it support several freelancers?',
+    faq4Respuesta:
+      'Yes. You can manage multiple profiles (spouse, family members) from a single account with the multi-person system.',
+    faq5Pregunta: 'Which tax models does it support?',
+    faq5Respuesta:
+      'We support more than 30 models: 303, 130, 111, 100, 347, 349, 190, 200, municipal capital gains tax and many more.',
+    // Final CTA
+    ctaTitulo: 'Ready to simplify your taxes?',
+    ctaSubtitulo:
+      'Join thousands of freelancers already running their business with MantiGestor. Start for free, no credit card required.',
+  },
+
+  // Tool: deductible expenses
+  gastosDeducibles: {
+    titulo: 'Which expenses can I deduct?',
+    subtitulo:
+      'Tick the expenses that apply to your situation to generate your personalised list',
+    gastosSeleccionados: 'Selected expenses',
+    deTotal: 'of {total}',
+    documentacionNecesaria: 'Required documentation',
+    tiposDocumento: '{count} type(s) of document needed',
+    marcaParaVer: 'Tick expenses to see the documentation',
+    deducible: '{pct}% deductible',
+    tuLista: 'Your deduction list',
+    consejoTitulo: 'Tip',
+    consejoTexto:
+      'Keep all invoices and receipts. The Tax Agency may request them during an inspection. Keep an organised digital copy by category.',
+    // Categories
+    catSuministros: 'Utilities',
+    catAlquiler: 'Rent',
+    catMaterialOficina: 'Office supplies',
+    catFormacion: 'Training',
+    catSeguros: 'Insurance',
+    catProfesionales: 'Professionals',
+    catDietas: 'Meals and subsistence',
+    catTransporte: 'Transport',
+    catFinancieros: 'Financial expenses',
+    // Descriptions
+    descAgua: 'Water',
+    descElectricidad: 'Electricity',
+    descGas: 'Gas',
+    descInternet: 'Internet and phone',
+    descAlquilerLocal: 'Office / premises rent',
+    descAlquilerVehiculo: 'Professional vehicle lease',
+    descMaterialOficina: 'Office supplies (paper, toner, etc.)',
+    descEquipamientoInformatico: 'Computer equipment',
+    descCursos: 'Courses and professional training',
+    descLibros: 'Books and technical publications',
+    descSeguroResponsabilidad: 'Public liability insurance',
+    descSeguroMedico: 'Private health insurance',
+    descAbogados: 'Lawyers and legal advisers',
+    descContable: 'Accountant / bookkeeping',
+    descPeritos: 'Experts and audits',
+    descComidas: 'Work meals',
+    descTransporteDesplazamientos: 'Travel transport',
+    descGasolina: 'Professional fuel',
+    descTransportePublico: 'Public transport',
+    descParking: 'Parking and tolls',
+    descIntereses: 'Interest on professional loans',
+    descComisiones: 'Bank charges',
+    // Documentation
+    docAgua: 'Water bill',
+    docLuz: 'Electricity bill',
+    docGas: 'Gas bill',
+    docInternet: 'Internet/phone bill',
+    docContratoLocal: 'Lease agreement + invoice',
+    docContratoVehiculo: 'Agreement + invoice + proof of professional use',
+    docCompra: 'Purchase invoice',
+    docCertificado: 'Invoice + attendance certificate',
+    docPolizaFactura: 'Policy + invoice',
+    docPolizaRecibo: 'Policy + direct debit receipt',
+    docProfesional: 'Invoice from the professional',
+    docTicketViaje: 'Receipt/invoice + travel/meeting proof',
+    docBilleteViaje: 'Ticket / invoice + travel proof',
+    docGasolinera: 'Fuel receipt + expense log',
+    docBillete: 'Ticket or travel pass',
+    docTicketFactura: 'Receipt / invoice',
+    docExtractoContrato: 'Bank statement + loan agreement',
+    docExtracto: 'Bank statement',
+    // Notes
+    notaMixedUse: 'If mixed-use, only the professional %',
+    notaAmortizable: 'Depreciable if > €300',
+    notaSeguroEmpleados: 'Deductible for freelancers with employees',
+    notaDietas: 'Max. €26.67/day without overnight stay, €53.34 with overnight stay (2026)',
+    notaGasolina: 'Only the professional use expense/%',
+  },
+
+  // Tool: scan receipt
+  escanearTicket: {
+    titulo: 'Scan receipt with camera',
+    subtitulo:
+      'Use your device camera to capture a receipt and extract the data automatically',
+    pagaPrimeroTitulo: 'Prioritise paid AI (OpenCode Go)',
+    pagaPrimeroActivo: 'Paid AI first (OpenCode Go) on this device.',
+    pagaPrimeroInactivo:
+      'By default the free AI is used. Press to send OpenCode Go first.',
+    errorCamara: 'Could not access the camera. Check your browser permissions.',
+    errorProcesar: 'Error processing the image. Please try again.',
+    errorProcesarImagen: 'Error processing the image',
+    errorTamano: 'The image exceeds the 5MB maximum size',
+    errorFormato: 'Unsupported format. Use JPG, PNG, WebP or GIF',
+    sinSesion: 'No active session',
+    errorGuardar: 'Error saving the invoice',
+    metodoCaptura: 'Choose a capture method',
+    metodoCapturaDesc: 'Take a photo of the receipt or upload an image',
+    abrirCamara: 'Open camera',
+    o: 'or',
+    subirImagen: 'Upload receipt image',
+    camaraActiva: 'Camera active',
+    encuadraTicket: 'Frame the receipt and press capture',
+    procesando: 'Processing...',
+    capturar: 'Capture',
+    datosExtraidos: 'Extracted data',
+    revisaDatos: 'Review and correct the data before saving',
+    lecturaIA: 'AI reading',
+    altTicket: 'Captured receipt',
+    proveedor: 'Supplier',
+    concepto: 'Description',
+    baseImponible: 'Tax base',
+    ivaPorcentaje: 'IVA (%)',
+    ivaImporte: 'IVA (€)',
+    resumen: 'Summary:',
+    resumenLinea: '{proveedor} · {fecha} · Base: {base} + IVA {iva}% ({importeIva}) =',
+    descuentoLinea:
+      'Total price {precioTotal} − discount {descuento}% (bundles) → paid',
+    desgloseTitulo: 'Receipt breakdown',
+    desgloseAviso:
+      'Indicative breakdown generated by OCR: it may contain errors. Review it before saving.',
+    guardarFactura: 'Save as received invoice',
+    facturaGuardada: 'Invoice saved',
+    fotoGuardada: 'Receipt photo saved to Documents.',
+    sinFoto: 'The invoice was saved without an attached photo.',
+    verDocumentos: 'View in Documents',
+    escanearOtro: 'Scan another receipt',
+    verFacturas: 'View invoices',
+  },
 } as const
