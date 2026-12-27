@@ -10,6 +10,7 @@ import { toast, Toaster } from 'sonner'
 import { formatoMoneda } from '@/lib/divisas'
 import { logAccion } from '@/lib/audit-log'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 
 interface Factura {
   id: string
@@ -29,7 +30,7 @@ type ColumnaId = 'pendiente' | 'enviado' | 'en_proceso' | 'pagado'
 
 interface Columna {
   id: ColumnaId
-  titulo: string
+  tituloKey: string
   icono: React.ReactNode
   bgHeader: string
   bgBody: string
@@ -40,7 +41,7 @@ interface Columna {
 const COLUMNAS: Columna[] = [
   {
     id: 'pendiente',
-    titulo: 'Pendiente',
+    tituloKey: 'kanban.pendiente',
     icono: <Clock className="h-4 w-4" aria-hidden="true" />,
     bgHeader: 'bg-gray-500',
     bgBody: 'bg-gray-50 dark:bg-gray-900/30',
@@ -49,7 +50,7 @@ const COLUMNAS: Columna[] = [
   },
   {
     id: 'enviado',
-    titulo: 'Enviado',
+    tituloKey: 'kanban.enviado',
     icono: <TrendingUp className="h-4 w-4" aria-hidden="true" />,
     bgHeader: 'bg-blue-500',
     bgBody: 'bg-blue-50 dark:bg-blue-950/30',
@@ -58,7 +59,7 @@ const COLUMNAS: Columna[] = [
   },
   {
     id: 'en_proceso',
-    titulo: 'En proceso',
+    tituloKey: 'kanban.enProceso',
     icono: <AlertTriangle className="h-4 w-4" aria-hidden="true" />,
     bgHeader: 'bg-yellow-500',
     bgBody: 'bg-yellow-50 dark:bg-yellow-950/30',
@@ -67,7 +68,7 @@ const COLUMNAS: Columna[] = [
   },
   {
     id: 'pagado',
-    titulo: 'Pagado',
+    tituloKey: 'kanban.pagado',
     icono: <CheckCircle className="h-4 w-4" aria-hidden="true" />,
     bgHeader: 'bg-green-500',
     bgBody: 'bg-green-50 dark:bg-green-950/30',
@@ -111,19 +112,20 @@ function colorBadge(fechaVencimiento: string | null, estado: string): string {
   return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
 }
 
-function textoBadge(fechaVencimiento: string | null, estado: string): string {
-  if (estado === 'pagada') return 'Pagada'
-  if (estado === 'parcial') return 'Parcial'
-  if (!fechaVencimiento) return 'Sin fecha'
+function textoBadge(t: (path: string) => string, fechaVencimiento: string | null, estado: string): string {
+  if (estado === 'pagada') return t('kanban.badgePagada')
+  if (estado === 'parcial') return t('kanban.badgeParcial')
+  if (!fechaVencimiento) return t('kanban.badgeSinFecha')
   const dias = diasHasta(fechaVencimiento)
-  if (dias < 0) return `${Math.abs(dias)}d vencida`
-  if (dias === 0) return 'Vence hoy'
-  if (dias <= 7) return `${dias}d restantes`
+  if (dias < 0) return t('kanban.badgeVencida').replace('{dias}', String(Math.abs(dias)))
+  if (dias === 0) return t('kanban.badgeVenceHoy')
+  if (dias <= 7) return t('kanban.badgeRestantes').replace('{dias}', String(dias))
   return `${dias}d`
 }
 
 export default function KanbanCobrosPage() {
   const { perfilActivoId } = usePersonaActiva()
+  const { t } = useLanguage()
   const [facturas, setFacturas] = useState<Factura[]>([])
   const [loading, setLoading] = useState(true)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -220,24 +222,25 @@ export default function KanbanCobrosPage() {
         .update({ estado: nuevoEstado })
         .eq('id', facturaId)
       if (error) {
-        toast.error('Error al cambiar estado')
+        toast.error(t('kanban.errorCambioEstado'))
       } else {
-        await logAccion('cambio_estado', 'factura', facturaId, `Estado → ${nuevoEstado}`)
+        await logAccion('cambio_estado', 'factura', facturaId, t('kanban.logEstado').replace('{estado}', nuevoEstado))
         setFacturas(prev => prev.map(f => f.id === facturaId ? { ...f, estado: nuevoEstado } : f))
-        toast.success(`Factura movida a "${COLUMNAS.find(c => c.id === colDestino)?.titulo}"`)
+        const colDest = COLUMNAS.find(c => c.id === colDestino)
+        toast.success(t('kanban.facturaMovida').replace('{columna}', colDest ? t(colDest.tituloKey) : ''))
       }
     }
     setDragId(null)
     setOverCol(null)
-  }, [facturas])
+  }, [facturas, t])
 
   const handleDragEnd = useCallback(() => { setDragId(null); setOverCol(null) }, [])
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Kanban de Cobros</h1>
-        <p className="text-muted-foreground">Arrastra las facturas entre columnas para actualizar su estado</p>
+        <h1 className="text-3xl font-heading font-bold tracking-tight">{t('kanban.titulo')}</h1>
+        <p className="text-muted-foreground">{t('kanban.subtitulo')}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -247,7 +250,7 @@ export default function KanbanCobrosPage() {
               <Clock className="h-4 w-4 text-gray-600 dark:text-gray-400" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Pendiente total</p>
+              <p className="text-xs text-muted-foreground">{t('kanban.pendienteTotal')}</p>
               <p className="text-sm font-semibold">{formatMoney(totalPendiente)}</p>
             </div>
           </CardContent>
@@ -258,7 +261,7 @@ export default function KanbanCobrosPage() {
               <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Vencidas</p>
+              <p className="text-xs text-muted-foreground">{t('kanban.vencidas')}</p>
               <p className="text-sm font-semibold">{formatMoney(totalVencidas)}</p>
             </div>
           </CardContent>
@@ -269,7 +272,7 @@ export default function KanbanCobrosPage() {
               <Landmark className="h-4 w-4 text-green-600 dark:text-green-400" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Cobrado este mes</p>
+              <p className="text-xs text-muted-foreground">{t('kanban.cobradoMes')}</p>
               <p className="text-sm font-semibold">{formatMoney(cobradoMes)}</p>
             </div>
           </CardContent>
@@ -277,14 +280,14 @@ export default function KanbanCobrosPage() {
       </div>
 
       {loading ? (
-        <Card><CardContent className="py-8 text-center text-muted-foreground">Cargando facturas...</CardContent></Card>
+        <Card><CardContent className="py-8 text-center text-muted-foreground">{t('kanban.cargando')}</CardContent></Card>
       ) : facturas.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-4 py-12">
             <Landmark className="h-12 w-12 text-muted-foreground" />
             <div className="text-center">
-              <p className="font-medium">No hay facturas emitidas</p>
-              <p className="text-sm text-muted-foreground">Crea facturas de tipo &quot;ingreso&quot; para usar el Kanban</p>
+              <p className="font-medium">{t('kanban.sinEmitidas')}</p>
+              <p className="text-sm text-muted-foreground">{t('kanban.creaIngresos')}</p>
             </div>
           </CardContent>
         </Card>
@@ -303,7 +306,7 @@ export default function KanbanCobrosPage() {
               <div className={`flex items-center justify-between px-3 py-2 rounded-t-lg ${col.bgHeader} text-white`}>
                 <div className="flex items-center gap-2">
                   {col.icono}
-                  <span className="text-sm font-medium">{col.titulo}</span>
+                  <span className="text-sm font-medium">{t(col.tituloKey)}</span>
                 </div>
                 <Badge variant="secondary" className="text-xs bg-white/20 text-white border-0">
                   {agrupadas[col.id].length}
@@ -313,7 +316,7 @@ export default function KanbanCobrosPage() {
               <div className={`flex-1 p-2 space-y-2 min-h-[200px] max-h-[500px] overflow-y-auto ${col.bgBody}`}>
                 {agrupadas[col.id].length === 0 ? (
                   <div className="text-center text-xs text-muted-foreground py-8">
-                    Sin facturas
+                    {t('kanban.sinFacturas')}
                   </div>
                 ) : (
                   agrupadas[col.id].map(f => (
@@ -343,7 +346,7 @@ export default function KanbanCobrosPage() {
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-semibold">{formatMoney(f.total)}</span>
                           <Badge className={`text-[10px] px-1.5 py-0 ${colorBadge(f.fechaVencimiento, f.estado)}`}>
-                            {textoBadge(f.fechaVencimiento, f.estado)}
+                            {textoBadge(t, f.fechaVencimiento, f.estado)}
                           </Badge>
                         </div>
                         <p className="text-[10px] text-muted-foreground">
@@ -357,7 +360,7 @@ export default function KanbanCobrosPage() {
 
               <div className={`px-3 py-2 border-t ${col.border} rounded-b-lg`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">Total</span>
+                  <span className="text-xs text-muted-foreground">{t('kanban.total')}</span>
                   <span className="text-sm font-semibold">{formatMoney(totales[col.id])}</span>
                 </div>
               </div>

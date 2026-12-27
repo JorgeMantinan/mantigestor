@@ -259,7 +259,9 @@ export default function FacturasRecurrentesPage() {
 
       const ahora = new Date()
       const numeroSiguiente = `${plantilla.numero}-${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}`
-      const descripcion = `Factura ${numeroSiguiente} - ${plantilla.emisorReceptor}`
+      const descripcion = t('facturaRecurrente.descripcionCobro')
+        .replace('{numero}', numeroSiguiente)
+        .replace('{cliente}', plantilla.emisorReceptor)
 
       const url = await crearCheckoutRecurring(plantilla.id, user.email, total / 100, descripcion)
       if (url) {
@@ -478,7 +480,7 @@ export default function FacturasRecurrentesPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link href="/gestoria/facturas">
-            <Button variant="ghost" size="icon" aria-label="Volver a facturas">
+            <Button variant="ghost" size="icon" aria-label={t('facturaRecurrente.volverFacturas')}>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
           </Link>
@@ -615,7 +617,7 @@ export default function FacturasRecurrentesPage() {
                       size="icon"
                       className="h-8 w-8 shrink-0 text-destructive"
                       onClick={() => setEditAttachments(prev => prev.filter((_, j) => j !== i))}
-                      aria-label={`Eliminar ${att.nombre}`}
+                      aria-label={t('facturaRecurrente.eliminarAdjunto').replace('{nombre}', att.nombre)}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
@@ -715,7 +717,9 @@ export default function FacturasRecurrentesPage() {
                       <p className="text-xs text-muted-foreground">{f.emisorReceptor} · {new Date(f.fechaEmision).toLocaleDateString('es-ES')}</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <Badge variant={f.estado === 'pagada' ? 'default' : 'secondary'} className="text-xs">{f.estado}</Badge>
+                      <Badge variant={f.estado === 'pagada' ? 'default' : 'secondary'} className="text-xs">
+                        {f.estado === 'pagada' ? t('facturaRecurrente.estadoPagada') : f.estado === 'pendiente' ? t('facturaRecurrente.estadoPendiente') : f.estado}
+                      </Badge>
                       <span className="text-sm font-medium">{formatMoney(f.total)}</span>
                     </div>
                   </div>

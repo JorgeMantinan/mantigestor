@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Upload, CheckCircle, FileText, Building2, Save, Database, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 import {
   parsearCSV,
   encontrarCoincidencias,
@@ -40,6 +41,7 @@ function formatEuro(v: number): string {
 
 export default function ImportarBancoPage() {
   const { perfilActivoId } = usePersonaActiva()
+  const { t } = useLanguage()
   const [movimientos, setMovimientos] = useState<MovimientoBancoCSV[]>([])
   const [coincidencias, setCoincidencias] = useState<Coincidencia[]>([])
   const [facturas, setFacturas] = useState<{ id: string; numero: string; emisorReceptor: string; fechaEmision: string; total: number; estado: string }[]>([])
@@ -93,11 +95,11 @@ export default function ImportarBancoPage() {
     setCoincidencias(results)
 
     if (results.length > 0) {
-      toast.success(`${results.length} coincidencias encontradas (${BANCOS_DISPONIBLES.find(b => b.id === detectado)?.nombre})`)
+      toast.success(t('importarBanco.toastCoincidencias').replace('{n}', String(results.length)).replace('{banco}', BANCOS_DISPONIBLES.find(b => b.id === detectado)?.nombre ?? ''))
     } else {
-      toast.info(`No se encontraron coincidencias automáticamente`)
+      toast.info(t('importarBanco.toastSinCoincidencias'))
     }
-  }, [facturas])
+  }, [facturas, t])
 
   const handleArchivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -135,16 +137,16 @@ export default function ImportarBancoPage() {
       })
       if (!res.ok) {
         const data = await res.json()
-        toast.error(data.error ?? 'Error guardando movimientos')
+        toast.error(data.error ?? t('importarBanco.errorGuardar'))
         return
       }
       const { data } = await res.json()
-      toast.success(`${movimientos.length} movimientos guardados`)
+      toast.success(t('importarBanco.movimientosGuardados').replace('{n}', String(movimientos.length)))
       if (data) {
         setMovimientosGuardados(prev => [...data as MovimientoGuardado[], ...prev])
       }
     } catch {
-      toast.error('Error de conexión')
+      toast.error(t('importarBanco.errorConexion'))
     } finally {
       setGuardando(false)
     }
@@ -157,17 +159,17 @@ export default function ImportarBancoPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Importar extracto bancario</h1>
-        <p className="text-muted-foreground">Sube el CSV de tu banco para conciliar movimientos con facturas</p>
+        <h1 className="text-2xl font-bold">{t('importarBanco.titulo')}</h1>
+        <p className="text-muted-foreground">{t('importarBanco.subtitulo')}</p>
       </div>
 
       {/* Selector de banco */}
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Building2 className="h-4 w-4" /> Banco / Entidad
+            <Building2 className="h-4 w-4" /> {t('importarBanco.bancoEntidad')}
           </CardTitle>
-          <CardDescription>Selecciona tu banco o déjalo en automático</CardDescription>
+          <CardDescription>{t('importarBanco.seleccionaBanco')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-2">
@@ -189,9 +191,9 @@ export default function ImportarBancoPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Upload className="h-4 w-4" /> Subir extracto CSV
+            <Upload className="h-4 w-4" /> {t('importarBanco.subirExtracto')}
           </CardTitle>
-          <CardDescription>Formatos soportados: Sabadell, CaixaBank, Santander, BBVA, genérico</CardDescription>
+          <CardDescription>{t('importarBanco.formatosSoportados')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-4">
@@ -204,14 +206,14 @@ export default function ImportarBancoPage() {
             />
             <Button variant="outline" asChild>
               <label htmlFor="banco-input" className="cursor-pointer">
-                <FileText className="mr-2 h-4 w-4" /> Seleccionar archivo
+                <FileText className="mr-2 h-4 w-4" /> {t('importarBanco.seleccionarArchivo')}
               </label>
             </Button>
-            {procesando && <span className="text-sm text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Procesando...</span>}
+            {procesando && <span className="text-sm text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> {t('importarBanco.procesando')}</span>}
             {cargado && (
               <Button onClick={() => void guardarMovimientos()} disabled={guardando} size="sm">
                 <Save className="mr-1 h-4 w-4" />
-                {guardando ? 'Guardando...' : 'Guardar movimientos'}
+                {guardando ? t('common.guardando') : t('importarBanco.guardarMovimientos')}
               </Button>
             )}
           </div>
@@ -223,7 +225,7 @@ export default function ImportarBancoPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Movimientos importados</CardDescription>
+              <CardDescription>{t('importarBanco.movimientosImportados')}</CardDescription>
             </CardHeader>
             <CardContent>
               <span className="text-2xl font-bold">{movimientos.length}</span>
@@ -231,7 +233,7 @@ export default function ImportarBancoPage() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Coincidencias</CardDescription>
+              <CardDescription>{t('importarBanco.coincidencias')}</CardDescription>
             </CardHeader>
             <CardContent>
               <span className="text-2xl font-bold text-green-600">{coincidencias.length}</span>
@@ -239,7 +241,7 @@ export default function ImportarBancoPage() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Sin conciliar</CardDescription>
+              <CardDescription>{t('importarBanco.sinConciliar')}</CardDescription>
             </CardHeader>
             <CardContent>
               <span className="text-2xl font-bold text-orange-600">{movimientosSinConciliar.length}</span>
@@ -252,7 +254,7 @@ export default function ImportarBancoPage() {
       {coincidencias.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Coincidencias encontradas ({coincidencias.length})</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('importarBanco.coincidenciasTitulo')} ({coincidencias.length})</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
@@ -294,9 +296,9 @@ export default function ImportarBancoPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Database className="h-4 w-4" /> Movimientos guardados ({movimientosGuardados.length})
+              <Database className="h-4 w-4" /> {t('importarBanco.movimientosGuardadosTitulo')} ({movimientosGuardados.length})
             </CardTitle>
-            <CardDescription>Últimos movimientos persistidos en la base de datos</CardDescription>
+            <CardDescription>{t('importarBanco.movimientosGuardadosDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="max-h-96 space-y-1 overflow-y-auto">

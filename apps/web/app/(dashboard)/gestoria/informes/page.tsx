@@ -72,11 +72,22 @@ export default function InformesPage() {
   }
 
   const exportarExcel = () => {
-    const headers = ['Fecha', 'Nº', 'Tipo', 'Contraparte', 'NIF', 'Base', 'IVA', 'Total', 'Estado', 'Categoría']
+    const headers = [
+      t('informes.fecha'),
+      t('informes.numero'),
+      t('informes.tipo'),
+      t('informes.contraparte'),
+      'NIF',
+      t('informes.base'),
+      t('informes.ivaLabel'),
+      t('informes.total'),
+      t('informes.estadoLabel'),
+      t('informes.categoria'),
+    ]
     const rows = resultados.map(f => [
       f.fechaEmision.slice(0, 10),
       f.numero,
-      f.tipo === 'ingreso' ? 'Ingreso' : 'Gasto',
+      f.tipo === 'ingreso' ? t('informes.ingreso') : t('informes.gasto'),
       f.emisorReceptor,
       f.nifContraparte ?? '',
       f.baseImponible.toFixed(2),
@@ -85,11 +96,13 @@ export default function InformesPage() {
       f.estado,
       f.categoriaGasto ?? '',
     ])
-    descargarExcel(headers, rows, `informe-${new Date().toISOString().slice(0, 10)}.xlsx`, 'Informe')
+    descargarExcel(headers, rows, `informe-${new Date().toISOString().slice(0, 10)}.xlsx`, t('informes.hojaExcel'))
   }
 
   const exportarPDF = async () => {
-    const periodo = `${fechaDesde || 'Inicio'} al ${fechaHasta || 'Fin'}`
+    const periodo = t('informes.periodo')
+      .replace('{desde}', fechaDesde || t('informes.inicio'))
+      .replace('{hasta}', fechaHasta || t('informes.fin'))
     await generarReporteGastosPDF({
       titulo: t('informes.titulo'),
       periodo,
@@ -232,7 +245,7 @@ export default function InformesPage() {
                         <td className="px-3 py-2 text-right">{formatEuro(f.baseImponible)}</td>
                         <td className="px-3 py-2 text-right">{f.iva}%</td>
                         <td className="px-3 py-2 text-right font-medium">{formatEuro(f.total)}</td>
-                        <td className="px-3 py-2">{f.estado}</td>
+                        <td className="px-3 py-2">{f.estado === 'pendiente' ? t('informes.pendiente') : f.estado === 'pagada' ? t('informes.pagada') : f.estado === 'vencida' ? t('informes.vencida') : f.estado}</td>
                       </tr>
                     ))}
                   </tbody>

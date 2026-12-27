@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Send, Check, Clock, AlertTriangle, Search, Mail, MailCheck } from 'lucide-react'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
 import { createClient } from '@/lib/supabase/client'
+import { useLanguage } from '@/contexts/language-context'
 
 interface FacturaEnvio {
   id: string
@@ -39,6 +40,7 @@ function diasDesde(fecha: string): number {
 
 export default function ControlEnviosPage() {
   const { perfilActivoId } = usePersonaActiva()
+  const { t } = useLanguage()
   const [facturas, setFacturas] = useState<FacturaEnvio[]>([])
   const [cargando, setCargando] = useState(true)
   const [filtro, setFiltro] = useState<'todas' | 'pendientes' | 'enviadas' | 'pagadas'>('pendientes')
@@ -116,14 +118,14 @@ export default function ControlEnviosPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">¿Ya enviaste la factura?</h1>
-        <p className="text-muted-foreground">Controla el envío y cobro de tus facturas emitidas</p>
+        <h1 className="text-2xl font-bold">{t('controlEnvios.titulo')}</h1>
+        <p className="text-muted-foreground">{t('controlEnvios.subtitulo')}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total facturas</CardDescription>
+            <CardDescription>{t('controlEnvios.totalFacturas')}</CardDescription>
           </CardHeader>
           <CardContent>
             <span className="text-2xl font-bold">{stats.total}</span>
@@ -131,7 +133,7 @@ export default function ControlEnviosPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Pendientes envío</CardDescription>
+            <CardDescription>{t('controlEnvios.pendientesEnvio')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
@@ -142,7 +144,7 @@ export default function ControlEnviosPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Enviadas</CardDescription>
+            <CardDescription>{t('controlEnvios.enviadas')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
@@ -153,7 +155,7 @@ export default function ControlEnviosPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Pagadas</CardDescription>
+            <CardDescription>{t('controlEnvios.pagadas')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
@@ -169,7 +171,7 @@ export default function ControlEnviosPage() {
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-orange-500" />
             <p className="text-sm font-medium text-orange-800 dark:text-orange-200">
-              {stats.pendientesAntiguos} factura(s) pendientes de envío hace más de 7 días
+              {t('controlEnvios.avisoPendientes').replace('{n}', String(stats.pendientesAntiguos))}
             </p>
           </div>
         </div>
@@ -184,14 +186,20 @@ export default function ControlEnviosPage() {
               size="sm"
               onClick={() => setFiltro(f)}
             >
-              {f === 'todas' ? 'Todas' : f === 'pendientes' ? 'Pendientes' : f === 'enviadas' ? 'Enviadas' : 'Pagadas'}
+              {f === 'todas'
+                ? t('controlEnvios.todas')
+                : f === 'pendientes'
+                ? t('controlEnvios.pendientes')
+                : f === 'enviadas'
+                ? t('controlEnvios.enviadas')
+                : t('controlEnvios.pagadas')}
             </Button>
           ))}
         </div>
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Buscar por número, cliente..."
+            placeholder={t('controlEnvios.buscarPlaceholder')}
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             className="pl-9"
@@ -209,7 +217,7 @@ export default function ControlEnviosPage() {
             </div>
           ) : facturasFiltradas.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">
-              {filtro === 'pendientes' ? 'No hay facturas pendientes de envío' : 'No se encontraron facturas'}
+              {filtro === 'pendientes' ? t('controlEnvios.sinPendientes') : t('controlEnvios.sinResultados')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -231,9 +239,9 @@ export default function ControlEnviosPage() {
                     <div className="flex items-center gap-4 min-w-0">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">{f.numero || 'Sin número'}</span>
+                          <span className="font-medium">{f.numero || t('controlEnvios.sinNumero')}</span>
                           <Badge variant="secondary" className={`text-xs ${estadoColor}`}>
-                            {f.pagada ? 'Pagada' : f.enviada ? 'Enviada' : 'Pendiente'}
+                            {f.pagada ? t('controlEnvios.pagada') : f.enviada ? t('controlEnvios.enviada') : t('controlEnvios.pendiente')}
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground truncate">
@@ -246,7 +254,7 @@ export default function ControlEnviosPage() {
                         <p className="font-medium">{formatEuro(f.total)}</p>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Clock className="h-3 w-3" />
-                          {dias} día{dias !== 1 ? 's' : ''} · {f.fechaEmision}
+                          {dias} {dias === 1 ? t('controlEnvios.dia') : t('controlEnvios.dias')} · {f.fechaEmision}
                         </div>
                       </div>
                       <div className="flex gap-1">
@@ -255,9 +263,9 @@ export default function ControlEnviosPage() {
                             variant="outline"
                             size="sm"
                             onClick={() => guardarEstado(f.id, 'enviada', true)}
-                            title="Marcar como enviada"
+                            title={t('controlEnvios.marcarEnviada')}
                           >
-                            <MailCheck className="h-3 w-3 mr-1" /> Enviar
+                            <MailCheck className="h-3 w-3 mr-1" /> {t('controlEnvios.enviar')}
                           </Button>
                         )}
                         {f.enviada && !f.pagada && (
@@ -265,9 +273,9 @@ export default function ControlEnviosPage() {
                             variant="outline"
                             size="sm"
                             onClick={() => guardarEstado(f.id, 'pagada', true)}
-                            title="Marcar como pagada"
+                            title={t('controlEnvios.marcarPagada')}
                           >
-                            <Check className="h-3 w-3 mr-1" /> Cobrar
+                            <Check className="h-3 w-3 mr-1" /> {t('controlEnvios.cobrar')}
                           </Button>
                         )}
                         {f.pagada && (
@@ -276,7 +284,7 @@ export default function ControlEnviosPage() {
                             size="sm"
                             onClick={() => guardarEstado(f.id, 'pagada', false)}
                           >
-                            Reabrir
+                            {t('controlEnvios.reabrir')}
                           </Button>
                         )}
                       </div>

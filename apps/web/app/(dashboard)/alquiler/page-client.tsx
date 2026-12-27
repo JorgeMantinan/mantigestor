@@ -221,7 +221,7 @@ export default function AlquilerPage() {
   const handleDelete = async (id: string) => {
     const prop = propiedades.find(p => p.id === id)
     await getSupabase().from('propiedades_alquiler').delete().eq('id', id)
-    await logAccion('eliminar', 'propiedad', id, `Propiedad ${prop?.direccion ?? ''} eliminada`)
+    await logAccion('eliminar', 'propiedad', id, t('alquiler.propiedadEliminadaLog').replace('{direccion}', prop?.direccion ?? ''))
     setPropiedades(propiedades.filter((p) => p.id !== id))
     toast.success(t('alquiler.propiedadEliminada'))
   }
@@ -318,21 +318,21 @@ export default function AlquilerPage() {
           <p className="text-muted-foreground">{t('alquiler.subtitulo')}</p>
           {soloLectura && (
             <span className="inline-block mt-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-              Solo lectura
+              {t('alquiler.soloLectura')}
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={visibles.length === 0}
             onClick={() => {
-              const headers = ['Dirección', 'Inquilino', 'Ingresos', 'Gastos', 'Balance']
+              const headers = [t('alquiler.direccionLabel'), t('alquiler.inquilino'), t('alquiler.ingresos'), t('alquiler.gastos'), t('alquiler.balance')]
               const rows = visibles.map(p => [
-                p.direccion, p.inquilinoNombre || 'Sin inquilino',
+                p.direccion, p.inquilinoNombre || t('alquiler.sinInquilino'),
                 p.ingresos.toFixed(2),
                 p.gastos.reduce((s, g) => s + g.importe, 0).toFixed(2),
                 (p.ingresos - p.gastos.reduce((s, g) => s + g.importe, 0)).toFixed(2)
               ])
-              descargarExcel(headers, rows, `propiedades-alquiler-${new Date().toISOString().slice(0, 10)}.xlsx`, 'Propiedades')
+              descargarExcel(headers, rows, `propiedades-alquiler-${new Date().toISOString().slice(0, 10)}.xlsx`, t('alquiler.propiedades'))
             }}>
             <Download className="mr-1 h-4 w-4" /> {t('alquiler.exportarExcel')}
           </Button>
@@ -353,7 +353,7 @@ export default function AlquilerPage() {
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           className="pl-9"
-          aria-label="Buscar propiedades"
+          aria-label={t('alquiler.buscarPropiedades')}
         />
       </div>
 
@@ -367,7 +367,7 @@ export default function AlquilerPage() {
             <form onSubmit={handleAdd} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="direccion">{t('alquiler.direccion')}</Label>
-                <Input id="direccion" name="direccion" required placeholder="Calle Mayor 1, Madrid" />
+                <Input id="direccion" name="direccion" required placeholder={t('alquiler.placeholderDireccion')} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ingresos">{t('alquiler.ingresoMensual')}</Label>
@@ -376,7 +376,7 @@ export default function AlquilerPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="inquilinoNombre">{t('alquiler.nombreInquilino')}</Label>
-                  <Input id="inquilinoNombre" name="inquilinoNombre" placeholder="María García" />
+                  <Input id="inquilinoNombre" name="inquilinoNombre" placeholder={t('alquiler.placeholderInquilino')} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="inquilinoEmail">{t('alquiler.emailOpcional')}</Label>

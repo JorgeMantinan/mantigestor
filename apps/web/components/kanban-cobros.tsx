@@ -22,7 +22,6 @@ type ColumnaKanban = 'pendiente' | 'en_proceso' | 'parcial' | 'cobrado'
 
 interface Columna {
   id: ColumnaKanban
-  titulo: string
   color: string
   bgHeader: string
   bgBadge: string
@@ -33,7 +32,6 @@ interface Columna {
 const COLUMNAS: Columna[] = [
   {
     id: 'pendiente',
-    titulo: 'Pendiente',
     color: 'bg-gray-100 dark:bg-gray-900/30',
     bgHeader: 'bg-gray-500',
     bgBadge: 'bg-gray-100 dark:bg-gray-800',
@@ -42,7 +40,6 @@ const COLUMNAS: Columna[] = [
   },
   {
     id: 'en_proceso',
-    titulo: 'En proceso',
     color: 'bg-blue-50 dark:bg-blue-950/30',
     bgHeader: 'bg-blue-500',
     bgBadge: 'bg-blue-100 dark:bg-blue-900',
@@ -51,7 +48,6 @@ const COLUMNAS: Columna[] = [
   },
   {
     id: 'parcial',
-    titulo: 'Cobrado parcialmente',
     color: 'bg-yellow-50 dark:bg-yellow-950/30',
     bgHeader: 'bg-yellow-500',
     bgBadge: 'bg-yellow-100 dark:bg-yellow-900',
@@ -60,7 +56,6 @@ const COLUMNAS: Columna[] = [
   },
   {
     id: 'cobrado',
-    titulo: 'Cobrado',
     color: 'bg-green-50 dark:bg-green-950/30',
     bgHeader: 'bg-green-500',
     bgBadge: 'bg-green-100 dark:bg-green-900',
@@ -259,7 +254,7 @@ export function KanbanCobros({ facturas, onEstadoCambiado }: KanbanCobrosProps) 
 
           <div className={`px-3 py-2 border-t ${col.border} ${col.color} rounded-b-lg`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">Total</span>
+              <span className="text-xs text-muted-foreground">{t('kanban.total')}</span>
               <span className="text-sm font-semibold">{formatMoney(totales[col.id])}</span>
             </div>
           </div>

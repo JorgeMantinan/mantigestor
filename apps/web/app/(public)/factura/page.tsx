@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, use } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { FileText, ChevronDown, ChevronUp } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 interface FacturaPublica {
   id: string
@@ -27,6 +28,7 @@ type FiltroEstado = 'todas' | 'pendiente' | 'pagada'
 
 export default function FacturaPublicaPage(props: { searchParams: Promise<{ token?: string }> }) {
   const searchParams = use(props.searchParams)
+  const { t } = useLanguage()
   const [facturas, setFacturas] = useState<FacturaPublica[]>([])
   const [, setTokenCliente] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -38,7 +40,7 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
     const ctrl = new AbortController()
     const cargar = async () => {
       if (!searchParams.token) {
-        setError('Token no proporcionado')
+        setError(t('facturaPublica.errorToken'))
         setCargando(false)
         return
       }
@@ -46,7 +48,7 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
         const res = await fetch(`/api/cliente-portal?token=${searchParams.token}`, { signal: ctrl.signal })
         if (!res.ok) {
           const err = await res.json()
-          setError(err.error || 'Error al cargar facturas')
+          setError(err.error || t('facturaPublica.errorCargar'))
           setCargando(false)
           return
         }
@@ -55,13 +57,13 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
         setTokenCliente(data.tokenCliente)
       } catch (e) {
         if ((e as Error)?.name === 'AbortError') return
-        setError('Error al conectar con el servidor')
+        setError(t('facturaPublica.errorServidor'))
       }
       setCargando(false)
     }
     cargar()
     return () => ctrl.abort()
-  }, [searchParams.token])
+  }, [searchParams.token, t])
 
   const facturasFiltradas = useMemo(() => {
     if (filtro === 'todas') return facturas
@@ -80,7 +82,7 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
   if (cargando) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Cargando facturas...</p>
+        <p className="text-muted-foreground">{t('facturaPublica.cargando')}</p>
       </div>
     )
   }
@@ -91,7 +93,7 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
         <Card className="max-w-md w-full">
           <CardContent className="py-12 text-center">
             <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
-            <p className="text-lg font-medium">Facturas no encontradas</p>
+            <p className="text-lg font-medium">{t('facturaPublica.noEncontradas')}</p>
             <p className="text-sm text-muted-foreground mt-2">{error}</p>
           </CardContent>
         </Card>
@@ -105,8 +107,8 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
         <Card className="max-w-md w-full">
           <CardContent className="py-12 text-center">
             <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
-            <p className="text-lg font-medium">Sin facturas</p>
-            <p className="text-sm text-muted-foreground mt-2">No hay facturas disponibles para este enlace</p>
+            <p className="text-lg font-medium">{t('facturaPublica.sinFacturas')}</p>
+            <p className="text-sm text-muted-foreground mt-2">{t('facturaPublica.sinFacturasDesc')}</p>
           </CardContent>
         </Card>
       </div>
@@ -118,7 +120,7 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-2xl font-bold">Portal de Facturas</h1>
+          <h1 className="text-2xl font-bold">{t('facturaPublica.titulo')}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {facturas[0]?.emisorReceptor}
             {facturas[0]?.nifContraparte && ` — NIF: ${facturas[0].nifContraparte}`}
@@ -129,25 +131,25 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Card>
             <CardContent className="py-3 px-4 text-center">
-              <p className="text-xs text-muted-foreground">Total facturas</p>
+              <p className="text-xs text-muted-foreground">{t('facturaPublica.totalFacturas')}</p>
               <p className="text-xl font-bold">{facturas.length}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="py-3 px-4 text-center">
-              <p className="text-xs text-muted-foreground">Pendientes</p>
+              <p className="text-xs text-muted-foreground">{t('facturaPublica.pendientes')}</p>
               <p className="text-xl font-bold text-amber-600">{resumen.pendientes}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="py-3 px-4 text-center">
-              <p className="text-xs text-muted-foreground">Pagadas</p>
+              <p className="text-xs text-muted-foreground">{t('facturaPublica.pagadas')}</p>
               <p className="text-xl font-bold text-emerald-600">{resumen.pagadas}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="py-3 px-4 text-center">
-              <p className="text-xs text-muted-foreground">Importe total</p>
+              <p className="text-xs text-muted-foreground">{t('facturaPublica.importeTotal')}</p>
               <p className="text-xl font-bold">{formatEuro(resumen.totalGeneral)}</p>
             </CardContent>
           </Card>
@@ -165,7 +167,11 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
               }`}
             >
-              {f === 'todas' ? `Todas (${facturas.length})` : f === 'pendiente' ? `Pendientes (${resumen.pendientes})` : `Pagadas (${resumen.pagadas})`}
+              {f === 'todas'
+                ? t('facturaPublica.filtroTodas').replace('{n}', String(facturas.length))
+                : f === 'pendiente'
+                ? t('facturaPublica.filtroPendientes').replace('{n}', String(resumen.pendientes))
+                : t('facturaPublica.filtroPagadas').replace('{n}', String(resumen.pagadas))}
             </button>
           ))}
         </div>
@@ -185,7 +191,11 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-medium text-sm">{f.numero}</span>
                         <Badge variant={f.estado === 'pagada' ? 'default' : 'secondary'} className="text-xs">
-                          {f.estado}
+                          {f.estado === 'pagada'
+                            ? t('facturaPublica.estadoPagada')
+                            : f.estado === 'pendiente'
+                            ? t('facturaPublica.estadoPendiente')
+                            : f.estado}
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
@@ -200,7 +210,7 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
                       <p className="font-bold text-sm">{formatEuro(f.total)}</p>
                       {f.fechaVencimiento && f.estado === 'pendiente' && (
                         <p className="text-xs text-muted-foreground">
-                          Vence: {new Date(f.fechaVencimiento).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                          {t('facturaPublica.vence')}: {new Date(f.fechaVencimiento).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
                         </p>
                       )}
                     </div>
@@ -217,10 +227,10 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b">
-                          <th className="text-left py-1.5 text-xs text-muted-foreground">Concepto</th>
-                          <th className="text-right py-1.5 text-xs text-muted-foreground">Base</th>
-                          <th className="text-right py-1.5 text-xs text-muted-foreground">IVA</th>
-                          <th className="text-right py-1.5 text-xs text-muted-foreground">Total</th>
+                          <th className="text-left py-1.5 text-xs text-muted-foreground">{t('facturaPublica.concepto')}</th>
+                          <th className="text-right py-1.5 text-xs text-muted-foreground">{t('facturaPublica.base')}</th>
+                          <th className="text-right py-1.5 text-xs text-muted-foreground">{t('facturaPublica.iva')}</th>
+                          <th className="text-right py-1.5 text-xs text-muted-foreground">{t('facturaPublica.total')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -234,7 +244,7 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
                     </table>
                     {f.notas && (
                       <div className="rounded-lg bg-muted p-2.5">
-                        <p className="text-xs text-muted-foreground mb-0.5">Notas</p>
+                        <p className="text-xs text-muted-foreground mb-0.5">{t('facturaPublica.notas')}</p>
                         <p className="text-sm">{f.notas}</p>
                       </div>
                     )}
@@ -248,14 +258,14 @@ export default function FacturaPublicaPage(props: { searchParams: Promise<{ toke
         {facturasFiltradas.length === 0 && (
           <Card>
             <CardContent className="py-8 text-center">
-              <p className="text-sm text-muted-foreground">No hay facturas con el filtro seleccionado</p>
+              <p className="text-sm text-muted-foreground">{t('facturaPublica.sinResultadosFiltro')}</p>
             </CardContent>
           </Card>
         )}
 
         {/* Footer */}
         <div className="text-center text-xs text-muted-foreground pt-4 border-t">
-          Documentos generados por MantiGestor
+          {t('facturaPublica.pie')}
         </div>
       </div>
     </div>

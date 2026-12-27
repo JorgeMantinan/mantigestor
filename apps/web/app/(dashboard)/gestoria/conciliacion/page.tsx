@@ -122,18 +122,18 @@ export default function ConciliacionPage() {
       })
       if (!res.ok) {
         const data = await res.json()
-        toast.error(data.error ?? 'Error guardando movimientos')
+        toast.error(data.error ?? t('conciliacion.errorGuardar'))
         return
       }
       const { data } = await res.json()
-      toast.success(`${movimientos.length} movimientos guardados`)
+      toast.success(t('conciliacion.movimientosGuardados').replace('{n}', String(movimientos.length)))
       if (data) {
         const ids = new Set<string>(data.map((m: MovimientoGuardado) => m.id))
         setGuardadosIds(ids)
         setMovimientosGuardados(prev => [...data as MovimientoGuardado[], ...prev])
       }
     } catch {
-      toast.error('Error de conexión')
+      toast.error(t('conciliacion.errorConexion'))
     } finally {
       setGuardando(false)
     }
@@ -156,7 +156,7 @@ export default function ConciliacionPage() {
         }),
       })
       if (!res.ok) {
-        toast.error('Error al conciliar')
+        toast.error(t('conciliacion.errorConciliar'))
         return
       }
       setMovimientosGuardados(prev =>
@@ -287,7 +287,7 @@ export default function ConciliacionPage() {
             {extractoCargado && (
               <Button onClick={() => void guardarMovimientos()} disabled={guardando} size="sm">
                 <Save className="mr-1 h-4 w-4" />
-                {guardando ? 'Guardando...' : 'Guardar movimientos'}
+                {guardando ? t('common.guardando') : t('conciliacion.guardarMovimientos')}
               </Button>
             )}
             {procesando && <span className="text-sm text-muted-foreground">{t('conciliacion.procesando')}</span>}
@@ -372,9 +372,9 @@ export default function ConciliacionPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Database className="h-4 w-4" /> Movimientos guardados ({movimientosGuardados.length})
+              <Database className="h-4 w-4" /> {t('conciliacion.movimientosGuardadosTitulo')} ({movimientosGuardados.length})
             </CardTitle>
-            <CardDescription>Movimientos persistidos en la base de datos</CardDescription>
+            <CardDescription>{t('conciliacion.movimientosGuardadosDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="max-h-96 space-y-1 overflow-y-auto">

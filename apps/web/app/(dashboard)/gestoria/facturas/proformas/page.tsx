@@ -51,6 +51,16 @@ export default function ProformasPage() {
 
   const getSupabase = useCallback(() => createClient(), [])
 
+  const etiquetaEstado = (estado: ProformaEstado | string): string => {
+    switch (estado) {
+      case 'borrador': return t('facturaProforma.estadoBorrador')
+      case 'enviada': return t('facturaProforma.estadoEnviada')
+      case 'aceptada': return t('facturaProforma.estadoAceptada')
+      case 'rechazada': return t('facturaProforma.estadoRechazada')
+      default: return estado
+    }
+  }
+
   const fetchProformas = useCallback(async () => {
     setLoading(true)
     try {
@@ -69,7 +79,7 @@ export default function ProformasPage() {
   const handleEliminar = async (id: string) => {
     try {
       await eliminarProforma(id)
-      await logAccion('eliminar', 'factura', id, 'Proforma eliminada')
+      await logAccion('eliminar', 'factura', id, t('facturaProforma.eliminada'))
       setProformas(prev => prev.filter(p => p.id !== id))
       toast.success(t('facturaProforma.eliminada'))
     } catch {
@@ -80,9 +90,9 @@ export default function ProformasPage() {
   const handleCambiarEstado = async (id: string, nuevoEstado: ProformaEstado) => {
     try {
       await actualizarEstadoProforma(id, nuevoEstado)
-      await logAccion('cambio_estado', 'factura', id, `Proforma → ${nuevoEstado}`)
+      await logAccion('cambio_estado', 'factura', id, t('facturaProforma.proformaMarcada').replace('{estado}', etiquetaEstado(nuevoEstado)))
       setProformas(prev => prev.map(p => p.id === id ? { ...p, estado: nuevoEstado } : p))
-      toast.success(t('facturaProforma.proformaMarcada').replace('{estado}', nuevoEstado))
+      toast.success(t('facturaProforma.proformaMarcada').replace('{estado}', etiquetaEstado(nuevoEstado)))
     } catch {
       toast.error(t('facturaProforma.errorEstado'))
     }
@@ -91,7 +101,7 @@ export default function ProformasPage() {
   const handleConvertir = async (id: string) => {
     try {
       const nuevaFacturaId = await convertirAFactura(id)
-      await logAccion('cambio_estado', 'factura', id, 'Proforma convertida a factura')
+      await logAccion('cambio_estado', 'factura', id, t('facturaProforma.proformaConvertida'))
       setProformas(prev => prev.map(p => p.id === id ? { ...p, estado: 'aceptada' as const } : p))
       toast.success(t('facturaProforma.proformaConvertida'), {
         description: t('facturaProforma.nuevaFacturaCreada'),
@@ -108,7 +118,7 @@ export default function ProformasPage() {
   const handleDuplicar = async (id: string) => {
     try {
       const duplicada = await duplicarProforma(id)
-      await logAccion('crear', 'factura', duplicada.id, 'Proforma duplicada')
+      await logAccion('crear', 'factura', duplicada.id, t('facturaProforma.proformaDuplicada'))
       setProformas(prev => [duplicada, ...prev])
       toast.success(t('facturaProforma.proformaDuplicada'))
     } catch {
@@ -142,33 +152,33 @@ export default function ProformasPage() {
             <p style="font-size:14px;color:#6b7280;margin:4px 0 0 0">Nº ${escapeHtml(String(proforma.numero))}</p>
           </div>
           <div style="text-align:right">
-            <p style="font-size:14px;color:#6b7280;margin:0">Estado: <strong>${escapeHtml(String(proforma.estado.toUpperCase()))}</strong></p>
-            ${proforma.fechaVencimiento ? `<p style="font-size:12px;color:#6b7280;margin:2px 0 0 0">Válido hasta: ${new Date(proforma.fechaVencimiento).toLocaleDateString('es-ES')}</p>` : ''}
+            <p style="font-size:14px;color:#6b7280;margin:0">{t('facturaProforma.estado')}: <strong>${escapeHtml(String(proforma.estado.toUpperCase()))}</strong></p>
+            ${proforma.fechaVencimiento ? `<p style="font-size:12px;color:#6b7280;margin:2px 0 0 0">${t('facturaProforma.validoHasta')}: ${new Date(proforma.fechaVencimiento).toLocaleDateString('es-ES')}</p>` : ''}
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:32px">
           <div style="background:#f9fafb;border-radius:8px;padding:16px">
-            <p style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;margin:0 0 8px 0">Cliente</p>
+            <p style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;margin:0 0 8px 0">${t('facturaProforma.cliente')}</p>
             <p style="font-size:14px;font-weight:600;margin:0">${escapeHtml(String(proforma.emisorReceptor))}</p>
             ${proforma.nifContraparte ? `<p style="font-size:12px;color:#6b7280;margin:2px 0 0 0">NIF: ${escapeHtml(String(proforma.nifContraparte))}</p>` : ''}
           </div>
           <div style="background:#f9fafb;border-radius:8px;padding:16px">
-            <p style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;margin:0 0 8px 0">Fecha</p>
+            <p style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;margin:0 0 8px 0">${t('facturaProforma.fecha')}</p>
             <p style="font-size:14px;font-weight:600;margin:0">${new Date(proforma.fechaEmision).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
         </div>
         <table style="width:100%;border-collapse:collapse;margin-bottom:24px">
           <thead>
             <tr style="background:#1a1a1a;color:white">
-              <th style="padding:12px 16px;text-align:left;font-size:12px;font-weight:600">Concepto</th>
-              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600">Base</th>
-              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600">IVA</th>
-              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600">Total</th>
+              <th style="padding:12px 16px;text-align:left;font-size:12px;font-weight:600">${t('facturaProforma.concepto')}</th>
+              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600">${t('facturaProforma.base')}</th>
+              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600">${t('facturaProforma.iva')}</th>
+              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600">${t('facturaProforma.total')}</th>
             </tr>
           </thead>
           <tbody>
             <tr style="border-bottom:1px solid #e5e7eb">
-              <td style="padding:12px 16px;font-size:13px">Servicio — ${escapeHtml(String(proforma.emisorReceptor))}</td>
+              <td style="padding:12px 16px;font-size:13px">${t('facturaProforma.servicios')} — ${escapeHtml(String(proforma.emisorReceptor))}</td>
               <td style="padding:12px 16px;text-align:right;font-size:13px">${formatMoney(proforma.baseImponible)}</td>
               <td style="padding:12px 16px;text-align:right;font-size:13px">${proforma.iva}%</td>
               <td style="padding:12px 16px;text-align:right;font-size:13px;font-weight:600">${formatMoney(proforma.total)}</td>
@@ -176,14 +186,14 @@ export default function ProformasPage() {
           </tbody>
           <tfoot>
             <tr style="background:#f3f4f6">
-              <td style="padding:12px 16px;font-weight:700;font-size:14px" colspan="3">Total</td>
+              <td style="padding:12px 16px;font-weight:700;font-size:14px" colspan="3">${t('facturaProforma.total')}</td>
               <td style="padding:12px 16px;text-align:right;font-weight:800;font-size:18px">${formatMoney(proforma.total)}</td>
             </tr>
           </tfoot>
         </table>
-        ${proforma.notas ? `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:16px;margin-bottom:24px"><p style="font-size:12px;margin:0;color:#1e40af"><strong>Notas:</strong> ${escapeHtml(String(proforma.notas))}</p></div>` : ''}
+        ${proforma.notas ? `<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:16px;margin-bottom:24px"><p style="font-size:12px;margin:0;color:#1e40af"><strong>${t('facturaProforma.notas')}:</strong> ${escapeHtml(String(proforma.notas))}</p></div>` : ''}
         <div style="margin-top:48px;padding-top:16px;border-top:1px solid #e5e7eb;font-size:10px;color:#9ca3af;text-align:center">
-          <p style="margin:0">Documento generado por MantiGestor</p>
+          <p style="margin:0">${t('facturaProforma.documentoGenerado')}</p>
         </div>
       </div>
     `
@@ -247,7 +257,7 @@ export default function ProformasPage() {
           {(['todos', ...ESTADOS_PROFORMA] as const).map(e => (
             <Button key={e} variant={filtroEstado === e ? 'secondary' : 'outline'} size="sm"
               onClick={() => { setFiltroEstado(e); setPage(0) }}>
-              {e === 'todos' ? t('facturaProforma.todos') : e.charAt(0).toUpperCase() + e.slice(1)}
+              {e === 'todos' ? t('facturaProforma.todos') : etiquetaEstado(e)}
             </Button>
           ))}
         </div>
@@ -309,7 +319,7 @@ export default function ProformasPage() {
                       <td className="px-4 py-3 text-right font-medium">{formatMoney(p.total)}</td>
                       <td className="px-4 py-3 text-center">
                         <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${COLOR_ESTADO_PROFORMA[p.estado]}`}>
-                          {p.estado}
+                          {etiquetaEstado(p.estado)}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
