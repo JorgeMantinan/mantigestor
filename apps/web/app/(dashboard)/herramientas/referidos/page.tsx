@@ -86,16 +86,16 @@ export default function ReferidosPage() {
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.error || 'Error al enviar invitación')
+        setError(data.error || t('referrals.errorEnviar'))
         return
       }
 
-      setExito(`Invitación enviada a ${email}`)
+      setExito(t('referrals.invitacionEnviada').replace('{email}', email))
       setEmail('')
       setNombre('')
       cargarStats()
     } catch {
-      setError('Error de conexión')
+      setError(t('referrals.errorConexion'))
     } finally {
       setEnviando(false)
     }
@@ -104,7 +104,7 @@ export default function ReferidosPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-muted-foreground">{t('common.cargando') || 'Cargando...'}</div>
+        <div className="text-muted-foreground">{t('common.loading')}</div>
       </div>
     )
   }
@@ -113,10 +113,10 @@ export default function ReferidosPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">
-          {t('referrals.title') || 'Programa de Referidos'}
+          {t('referrals.title')}
         </h1>
         <p className="text-muted-foreground">
-          {t('referrals.description') || 'Invita a otros profesionales y obtén 1 mes PRO por cada referido'}
+          {t('referrals.description')}
         </p>
       </div>
 
@@ -124,7 +124,7 @@ export default function ReferidosPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              {t('referrals.totalInvited') || 'Total Invitados'}
+              {t('referrals.totalInvited')}
             </CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -136,7 +136,7 @@ export default function ReferidosPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              {t('referrals.accepted') || 'Aceptados'}
+              {t('referrals.accepted')}
             </CardTitle>
             <Check className="h-4 w-4 text-green-500" />
           </CardHeader>
@@ -148,7 +148,7 @@ export default function ReferidosPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              {t('referrals.pending') || 'Pendientes'}
+              {t('referrals.pending')}
             </CardTitle>
             <Clock className="h-4 w-4 text-yellow-500" />
           </CardHeader>
@@ -162,23 +162,23 @@ export default function ReferidosPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Gift className="h-5 w-5" />
-            {t('referrals.yourCode') || 'Tu Código de Referido'}
+            {t('referrals.yourCode')}
           </CardTitle>
           <CardDescription>
-            {t('referrals.codeDescription') || 'Comparte este código con otros profesionales'}
+            {t('referrals.codeDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2">
             <code className="flex-1 rounded-md bg-muted px-4 py-2 text-lg font-mono font-bold text-center">
-              {stats?.codigo || 'Cargando...'}
+              {stats?.codigo || t('common.loading')}
             </code>
             <Button variant="outline" size="icon" onClick={copiarCodigo}>
               {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </Button>
           </div>
           <Button variant="outline" className="w-full" onClick={copiarEnlace}>
-            {t('referrals.copyLink') || 'Copiar Enlace de Registro'}
+            {t('referrals.copyLink')}
           </Button>
         </CardContent>
       </Card>
@@ -187,32 +187,32 @@ export default function ReferidosPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Mail className="h-5 w-5" />
-            {t('referrals.sendInvitation') || 'Enviar Invitación'}
+            {t('referrals.sendInvitation')}
           </CardTitle>
           <CardDescription>
-            {t('referrals.invitationDescription') || 'Invita directamente por email'}
+            {t('referrals.invitationDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={enviarInvitacion} className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="nombre">{t('common.nombre') || 'Nombre'}</Label>
+                <Label htmlFor="nombre">{t('common.nombre')}</Label>
                 <Input
                   id="nombre"
                   value={nombre}
                   onChange={e => setNombre(e.target.value)}
-                  placeholder={t('referrals.namePlaceholder') || 'Nombre (opcional)'}
+                  placeholder={t('referrals.namePlaceholder')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email *</Label>
+                <Label htmlFor="email">{t('auth.email')} *</Label>
                 <Input
                   id="email"
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder={t('referrals.emailPlaceholder') || 'email@ejemplo.com'}
+                  placeholder={t('referrals.emailPlaceholder')}
                   required
                 />
               </div>
@@ -223,8 +223,8 @@ export default function ReferidosPage() {
 
             <Button type="submit" disabled={enviando || !email.trim()}>
               {enviando
-                ? (t('common.enviando') || 'Enviando...')
-                : (t('referrals.send') || 'Enviar Invitación')}
+                ? t('common.enviando')
+                : t('referrals.send')}
             </Button>
           </form>
         </CardContent>
@@ -233,7 +233,7 @@ export default function ReferidosPage() {
       {stats?.invitaciones && stats.invitaciones.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>{t('referrals.history') || 'Historial de Invitaciones'}</CardTitle>
+            <CardTitle>{t('referrals.history')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
@@ -250,8 +250,8 @@ export default function ReferidosPage() {
                   </div>
                   <Badge variant={inv.aceptada ? 'default' : 'secondary'}>
                     {inv.aceptada
-                      ? (t('referrals.acceptedBadge') || 'Aceptada')
-                      : (t('referrals.pendingBadge') || 'Pendiente')}
+                      ? t('referrals.acceptedBadge')
+                      : t('referrals.pendingBadge')}
                   </Badge>
                 </div>
               ))}

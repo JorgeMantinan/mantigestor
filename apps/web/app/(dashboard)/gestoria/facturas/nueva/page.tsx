@@ -257,12 +257,12 @@ function NuevaFacturaContenido() {
     const file = event.target.files?.[0]
     if (!file) return
     if (file.size > TAMANO_MAXIMO_IMAGEN) {
-      setError('La imagen supera el tamaño máximo de 5MB')
+      setError(t('facturaNueva.errorImagenTamano'))
       event.target.value = ''
       return
     }
     if (file.type && !TIPOS_IMAGEN_PERMITIDOS.includes(file.type)) {
-      setError('Formato no soportado. Usa JPG, PNG, WebP o GIF')
+      setError(t('facturaNueva.errorFormatoImagen'))
       event.target.value = ''
       return
     }
@@ -428,12 +428,12 @@ function NuevaFacturaContenido() {
       }
 
       if (ocrUsado) {
-        await logAccion('crear', 'factura', nuevaFacturaId, `Factura creada con OCR`, { tipo: 'ocr' })
+        await logAccion('crear', 'factura', nuevaFacturaId, t('facturaNueva.creadaConOcr'), { tipo: 'ocr' })
       }
 
       router.push('/gestoria/facturas')
     } catch {
-      setError('Error inesperado al guardar la factura')
+      setError(t('facturaNueva.errorGuardar'))
     } finally {
       setLoading(false)
     }
@@ -444,9 +444,9 @@ function NuevaFacturaContenido() {
       {soloLectura ? (
         <div className="flex flex-col items-center gap-4 py-12">
           <h1 className="text-3xl font-heading font-bold tracking-tight">{t('facturaNueva.titulo')}</h1>
-          <p className="text-muted-foreground">No puedes crear facturas en modo solo lectura.</p>
+          <p className="text-muted-foreground">{t('facturaNueva.soloLectura')}</p>
           <Link href="/gestoria/facturas">
-            <Button>Volver a facturas</Button>
+            <Button>{t('facturaNueva.volverFacturas')}</Button>
           </Link>
         </div>
       ) : (<>
@@ -636,7 +636,7 @@ function NuevaFacturaContenido() {
 
             {plantillas.length > 0 && (
               <div className="space-y-2">
-                <Label>Cargar plantilla guardada</Label>
+                <Label>{t('facturaNueva.cargarPlantilla')}</Label>
                 <div className="flex flex-wrap gap-2">
                   {plantillas.map(p => (
                     <Button key={p.id} type="button" variant="outline" size="sm"
@@ -652,22 +652,22 @@ function NuevaFacturaContenido() {
             {mostrarFormPlantilla ? (
               <div className="flex gap-2 items-end">
                 <div className="flex-1 space-y-2">
-                  <Label htmlFor="nombrePlantilla">Nombre de la plantilla</Label>
+                  <Label htmlFor="nombrePlantilla">{t('facturaNueva.nombrePlantilla')}</Label>
                   <Input id="nombrePlantilla" value={nombrePlantilla} onChange={e => setNombrePlantilla(e.target.value)}
-                    placeholder="Ej: Factura Hosting" />
+                    placeholder={t('facturaNueva.nombrePlantillaPlaceholder')} />
                 </div>
                 <Button type="button" variant="secondary" size="sm" onClick={() => void guardarPlantilla()}
                   disabled={guardandoPlantilla || !nombrePlantilla.trim()}>
-                  {guardandoPlantilla ? 'Guardando...' : 'Guardar'}
+                  {guardandoPlantilla ? t('facturaNueva.guardando') : t('common.guardar')}
                 </Button>
                 <Button type="button" variant="ghost" size="sm" onClick={() => { setMostrarFormPlantilla(false); setNombrePlantilla('') }}>
-                  Cancelar
+                  {t('common.cancelar')}
                 </Button>
               </div>
             ) : (
               <Button type="button" variant="ghost" size="sm" onClick={() => setMostrarFormPlantilla(true)}>
                 <Bookmark className="mr-1 h-3 w-3" aria-hidden="true" />
-                Guardar como plantilla
+                {t('facturaNueva.guardarComoPlantilla')}
               </Button>
             )}
 
@@ -678,7 +678,7 @@ function NuevaFacturaContenido() {
                 </Button>
               </Link>
               <Button type="button" variant="secondary" onClick={handleGuardarOffline} disabled={guardandoOffline || loading} className="flex-1">
-                {guardandoOffline ? 'Guardando...' : 'Guardar offline'}
+                {guardandoOffline ? t('facturaNueva.guardando') : t('facturaNueva.guardarOffline')}
               </Button>
               <Button type="submit" disabled={loading} className="flex-1">
                 {loading ? t('facturaNueva.guardando') : t('facturaNueva.crearFactura')}
@@ -792,7 +792,7 @@ function NuevaFacturaContenido() {
                       {m.modelo}
                     </span>
                     <div>
-                      <p className="text-sm font-medium">Modelo {m.modelo}</p>
+                      <p className="text-sm font-medium">{t('facturaNueva.modelo')} {m.modelo}</p>
                       <p className="text-xs text-muted-foreground">{m.razon}</p>
                     </div>
                   </div>
