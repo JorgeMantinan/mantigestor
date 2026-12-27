@@ -314,7 +314,7 @@ function RegisterForm() {
               <Input
                 id="email"
                 type="email"
-                placeholder="tu@email.com"
+                placeholder={t('register.placeholderEmail')}
                 value={email || emailInvitado}
                 onChange={(e) => setEmail(e.target.value)}
                 readOnly={invitado}

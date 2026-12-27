@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { useLanguage } from '@/contexts/language-context'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +18,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   const router = useRouter()
+  const { t } = useLanguage()
 
   const getSupabase = useCallback(() => createClient(), [])
 
@@ -26,13 +28,13 @@ export default function LoginPage() {
     setError(null)
 
     if (!email.includes('@') || !email.includes('.')) {
-      setError('Introduce un email válido')
+      setError(t('auth.errorEmailValido'))
       setCargando(false)
       return
     }
 
     if (password.length < 1) {
-      setError('Introduce la contraseña')
+      setError(t('auth.errorContrasena'))
       setCargando(false)
       return
     }
@@ -75,7 +77,7 @@ export default function LoginPage() {
       }
     } catch (err) {
       console.error('OAuth exception:', err)
-      const msg = err instanceof Error ? err.message : 'Error al conectar con el proveedor'
+      const msg = err instanceof Error ? err.message : t('auth.errorProveedor')
       setError(msg)
       setCargando(false)
     }
@@ -92,14 +94,14 @@ export default function LoginPage() {
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m15 18-6-6 6-6" />
             </svg>
-            Volver al inicio
+            {t('auth.volver')}
           </Link>
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
             <span className="text-xl font-bold text-primary-foreground">M</span>
           </div>
-          <CardTitle className="text-2xl">Iniciar sesión</CardTitle>
+          <CardTitle className="text-2xl">{t('auth.login')}</CardTitle>
           <CardDescription>
-            Accede a tu cuenta de MantiGestor
+            {t('auth.subtitulo')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -128,7 +130,7 @@ export default function LoginPage() {
                   fill="#EA4335"
                 />
               </svg>
-              Continuar con Google
+              {t('auth.iniciarConGoogle')}
             </Button>
           </div>
 
@@ -138,18 +140,18 @@ export default function LoginPage() {
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-card px-2 text-muted-foreground">
-                O con email
+                {t('auth.oConEmail')}
               </span>
             </div>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('auth.email')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="tu@email.com"
+                placeholder={t('auth.placeholderEmail')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -157,12 +159,12 @@ export default function LoginPage() {
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Contraseña</Label>
+                <Label htmlFor="password">{t('auth.contrasena')}</Label>
                 <Link
                   href="/forgot-password"
                   className="text-xs text-muted-foreground hover:text-primary transition-colors"
                 >
-                  ¿Olvidaste tu contraseña?
+                  {t('auth.olvidasteContrasena')}
                 </Link>
               </div>
               <Input
@@ -180,21 +182,21 @@ export default function LoginPage() {
             )}
 
             <Button type="submit" className="w-full" disabled={cargando}>
-              {cargando ? 'Entrando...' : 'Iniciar sesión'}
+              {cargando ? t('auth.entrando') : t('auth.login')}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="justify-center">
           <div className="flex flex-col items-center gap-2">
             <p className="text-sm text-muted-foreground">
-              ¿No tienes cuenta?{' '}
+              {t('auth.noTienesCuenta')}{' '}
               <Link href="/register" className="font-medium text-primary hover:underline">
-                Registrarse
+                {t('auth.register')}
               </Link>
             </p>
             <Link href="/demo">
               <Button variant="outline" size="sm">
-                Probar demo sin cuenta
+                {t('auth.probarDemo')}
               </Button>
             </Link>
           </div>

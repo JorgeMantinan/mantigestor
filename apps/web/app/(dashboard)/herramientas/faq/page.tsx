@@ -1,67 +1,26 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import { useLanguage } from '@/contexts/language-context'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Send, Sparkles, ChevronDown, ChevronRight, HelpCircle } from 'lucide-react'
 
 interface FaqItem {
+  id: string
   pregunta: string
   respuesta: string
 }
 
 interface Categoria {
+  id: string
   nombre: string
   items: FaqItem[]
 }
 
-const FAQ_DATA: Categoria[] = [
-  {
-    nombre: 'IVA',
-    items: [
-      { pregunta: '¿Qué tipos de IVA existen en España?', respuesta: 'Existen tres tipos: General (21%), Reducido (10%) y Superreducido (4%). El tipo general se aplica a la mayoría de bienes y servicios. El reducido a alimentos, hostelería y transportes. El superreducido a productos básicos como pan, leche, libros y medicamentos.' },
-      { pregunta: '¿Cómo declaro el IVA trimestralmente (Modelo 303)?', respuesta: 'El Modelo 303 se presenta trimestralmente (antes del día 20 del mes siguiente al trimestre). Calculas el IVA repercutido (cobrado) menos el IVA soportado (pagado). Si el resultado es positivo, ingresas; si es negativo, compensas o solicitas devolución. En MantiGestor puedes auto-generarlo desde la sección Fiscal.' },
-      { pregunta: '¿Qué gastos puedo deducir el IVA?', respuesta: 'Puedes deducir el IVA de gastos relacionados directamente con tu actividad: material de oficina, alquiler de local, servicios profesionales, equipamiento, combustible (si es deductible), etc. No es deducible el IVA de gastos personales ni de comidas (excepto gastos de representación con límites).' },
-      { pregunta: '¿Cuándo puedo solicitar la devolución del IVA?', respuesta: 'Si durante un trimestre el IVA soportado supera al repercutido, puedes solicitar la devolución en el Modelo 303 (casilla 71) o compensarlo en trimestres siguientes. Para autónomos en recargo de equivalencia o归arán en módulos existen reglas especiales.' },
-    ],
-  },
-  {
-    nombre: 'IRPF',
-    items: [
-      { pregunta: '¿Qué son los pagos fraccionados del IRPF?', respuesta: 'Son anticipos del IRPF que los autónomos deben hacer trimestralmente (Modelo 130). Se calculan sobre los ingresos menos gastos del trimestre, aplicando un porcentaje (generalmente 20% o 15% si Estimación Objetiva). Se presentan junto con el Modelo 303.' },
-      { pregunta: '¿Cómo afecta el IRPF a mis facturas?', respuesta: 'Cuando emites facturas a empresas, estas retienen un porcentaje de IRPF (15% para autónomos, 7% en los dos primeros años). Esa retención es un pago a cuenta de tu declaración anual. Debes reflejarla en tus ingresos y en el Modelo 111/180.' },
-      { pregunta: '¿Qué gastos son deducibles en el IRPF?', respuesta: 'Son deducibles los gastos necesarios para tu actividad: seguros, suministros (5% del rendimiento neto si trabajas desde casa), formación, suscripciones profesionales, alquiler de local, amortización, etc. No son deducibles multas, sanciones ni gastos personales.' },
-      { pregunta: '¿Cómo presento la Declaración de la Renta (Modelo 100)?', respuesta: 'La declaración anual del IRPF (Modelo 100) se presenta entre abril y junio. Puedes hacerlaonline con certificado digital. En MantiGestor puedes simular tu resultado fiscal con el Modelo 100 y exportar los datos para la declaración.' },
-    ],
-  },
-  {
-    nombre: 'Modelo 303',
-    items: [
-      { pregunta: '¿Qué es el Modelo 303 y cuándo se presenta?', respuesta: 'El Modelo 303 es la declaración trimestral del IVA. Se presenta los días 1-20 de abril, julio, octubre y enero. Registra el IVA repercutido (facturado) y soportado (gastos con IVA). El resultado se ingresa o compensa.' },
-      { pregunta: '¿Cómo calculo el resultado del Modelo 303?', respuesta: 'Resultado = IVA Repercutido (total IVA de tus facturas de venta) - IVA Soportado (total IVA de tus gastos deducibles). Si el resultado es positivo, pagas; si es negativo, compensas trimestres siguientes (máximo 4 trimestres) o pides devolución.' },
-      { pregunta: '¿Qué pasa si no presento el Modelo 303 a tiempo?', respuesta: 'Hacienda aplica sanciones del 5% sobre el resultado no ingresado por cada mes de retraso (mínimo 100€). También puede bloquear tu NIF. Es fundamental presentarlo en plazo aunque el resultado sea cero o negativo (declaración negativa).' },
-    ],
-  },
-  {
-    nombre: 'Facturación',
-    items: [
-      { pregunta: '¿Qué debe contener una factura según la normativa española?', respuesta: 'Una factura debe incluir: número y serie, fecha de expedición, NIF del emisor y receptor, nombre completo, descripción de la operación, base imponible, tipo impositivo (IVA), cuota tributaria, total, y si es subjecta a retención de IRPF. Para facturas electrónicas (SII), deben incluir additionally el XML normalizado.' },
-      { pregunta: '¿Cuándo debo emitir factura?', respuesta: 'Siempre que realices una actividad económica y factures a empresas, profesionales o autónomos. Para consumidores finales, solo si te lo solicitan. Hay excepciones para determinadas actividades y operaciones intracomunitarias.' },
-      { pregunta: '¿Qué es una factura rectificativa?', respuesta: 'Es una factura que modifica o anula una factura anterior. Se usa para corregir errores, aplicar descuentos o devoluciones. Debe referenciar la factura original, indicar la diferencia y marcar si es de abono (crédito) o recargo (débito).' },
-    ],
-  },
-  {
-    nombre: 'Nóminas',
-    items: [
-      { pregunta: '¿Qué retenciones se aplican en una nómina?', respuesta: 'Las principales retenciones son: IRPF (según tabla general: 19-47%), Seguridad Social del trabajador (6,4% general), y aportaciones del empresa (23,6% general). Para empleados del hogar aplican tipos reducidos y bonificaciones.' },
-      { pregunta: '¿Cómo doy de alta a un empleado del hogar?', respuesta: 'Debes registrarte en el Sistema Especial de Empleados del Hogar de la Seguridad Social, comunicar el alta en el plazo de 30 días, y presentar los partes de alta/baja. En MantiGestor puedes generar nóminas y calcular las cuotas automáticamente.' },
-      { pregunta: '¿Qué obligaciones tengo como empleador del hogar?', respuesta: 'Retener IRPF, cotizar a la Seguridad Social, facilitar nóminas, comunicar altas/bajas, y presentar declaraciones trimestrales (Modelo 111) y anuales (Modelo 190). Si la nómina supera los 15.000€ anuales, también Modelo 193.' },
-    ],
-  },
-]
-
 export default function FaqPage() {
+  const { t } = useLanguage()
   const [categoriaActiva, setCategoriaActiva] = useState<string | null>(null)
   const [preguntaIA, setPreguntaIA] = useState('')
   const [, setRespuestaIA] = useState('')
@@ -73,8 +32,58 @@ export default function FaqPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [historial])
 
-  const toggleCategoria = (nombre: string) => {
-    setCategoriaActiva(prev => prev === nombre ? null : nombre)
+  const FAQ_DATA: Categoria[] = [
+    {
+      id: 'iva',
+      nombre: 'IVA',
+      items: [
+        { id: 'iva1', pregunta: t('faq.iva1Pregunta'), respuesta: t('faq.iva1Respuesta') },
+        { id: 'iva2', pregunta: t('faq.iva2Pregunta'), respuesta: t('faq.iva2Respuesta') },
+        { id: 'iva3', pregunta: t('faq.iva3Pregunta'), respuesta: t('faq.iva3Respuesta') },
+        { id: 'iva4', pregunta: t('faq.iva4Pregunta'), respuesta: t('faq.iva4Respuesta') },
+      ],
+    },
+    {
+      id: 'irpf',
+      nombre: 'IRPF',
+      items: [
+        { id: 'irpf1', pregunta: t('faq.irpf1Pregunta'), respuesta: t('faq.irpf1Respuesta') },
+        { id: 'irpf2', pregunta: t('faq.irpf2Pregunta'), respuesta: t('faq.irpf2Respuesta') },
+        { id: 'irpf3', pregunta: t('faq.irpf3Pregunta'), respuesta: t('faq.irpf3Respuesta') },
+        { id: 'irpf4', pregunta: t('faq.irpf4Pregunta'), respuesta: t('faq.irpf4Respuesta') },
+      ],
+    },
+    {
+      id: 'modelo303',
+      nombre: 'Modelo 303',
+      items: [
+        { id: 'm303a', pregunta: t('faq.modelo303aPregunta'), respuesta: t('faq.modelo303aRespuesta') },
+        { id: 'm303b', pregunta: t('faq.modelo303bPregunta'), respuesta: t('faq.modelo303bRespuesta') },
+        { id: 'm303c', pregunta: t('faq.modelo303cPregunta'), respuesta: t('faq.modelo303cRespuesta') },
+      ],
+    },
+    {
+      id: 'facturacion',
+      nombre: t('faq.catFacturacion'),
+      items: [
+        { id: 'fact1', pregunta: t('faq.facturacion1Pregunta'), respuesta: t('faq.facturacion1Respuesta') },
+        { id: 'fact2', pregunta: t('faq.facturacion2Pregunta'), respuesta: t('faq.facturacion2Respuesta') },
+        { id: 'fact3', pregunta: t('faq.facturacion3Pregunta'), respuesta: t('faq.facturacion3Respuesta') },
+      ],
+    },
+    {
+      id: 'nominas',
+      nombre: t('faq.catNominas'),
+      items: [
+        { id: 'nom1', pregunta: t('faq.nominas1Pregunta'), respuesta: t('faq.nominas1Respuesta') },
+        { id: 'nom2', pregunta: t('faq.nominas2Pregunta'), respuesta: t('faq.nominas2Respuesta') },
+        { id: 'nom3', pregunta: t('faq.nominas3Pregunta'), respuesta: t('faq.nominas3Respuesta') },
+      ],
+    },
+  ]
+
+  const toggleCategoria = (id: string) => {
+    setCategoriaActiva(prev => prev === id ? null : id)
   }
 
   const preguntarIA = async () => {
@@ -89,7 +98,7 @@ export default function FaqPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mensaje: `Pregunta desde la sección FAQ: ${pregunta}`,
+          mensaje: t('faq.mensajeIA').replace('{pregunta}', pregunta),
           historial: historial.slice(-4),
           // Situar la respuesta en esta pantalla
           ruta: '/herramientas/faq',
@@ -100,8 +109,8 @@ export default function FaqPage() {
       setHistorial(prev => [...prev, { role: 'assistant', content: respuesta }])
       setRespuestaIA(respuesta)
     } catch {
-      setHistorial(prev => [...prev, { role: 'assistant', content: 'Lo siento, hubo un error. Por favor, inténtalo de nuevo.' }])
-      setRespuestaIA('Lo siento, hubo un error. Por favor, inténtalo de nuevo.')
+      setHistorial(prev => [...prev, { role: 'assistant', content: t('faq.errorChat') }])
+      setRespuestaIA(t('faq.errorChat'))
     }
     setLoadingIA(false)
   }
@@ -109,30 +118,30 @@ export default function FaqPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Preguntas Frecuentes</h1>
-        <p className="text-muted-foreground">Respuestas a las dudas fiscales más comunes</p>
+        <h1 className="text-3xl font-heading font-bold tracking-tight">{t('faq.titulo')}</h1>
+        <p className="text-muted-foreground">{t('faq.subtitulo')}</p>
       </div>
 
       {/* FAQ por categorías */}
       <div className="space-y-3">
         {FAQ_DATA.map(cat => (
-          <Card key={cat.nombre}>
+          <Card key={cat.id}>
             <button
               className="w-full text-left"
-              onClick={() => toggleCategoria(cat.nombre)}
+              onClick={() => toggleCategoria(cat.id)}
             >
               <CardHeader className="py-3 flex flex-row items-center justify-between">
                 <CardTitle className="text-base">{cat.nombre}</CardTitle>
-                {categoriaActiva === cat.nombre
+                {categoriaActiva === cat.id
                   ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
                   : <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 }
               </CardHeader>
             </button>
-            {categoriaActiva === cat.nombre && (
+            {categoriaActiva === cat.id && (
               <CardContent className="space-y-4 pt-0">
-                {cat.items.map((item, i) => (
-                  <details key={i} className="group rounded-lg border p-3">
+                {cat.items.map(item => (
+                  <details key={item.id} className="group rounded-lg border p-3">
                     <summary className="cursor-pointer font-medium text-sm flex items-center gap-2">
                       <HelpCircle className="h-4 w-4 text-primary shrink-0" />
                       {item.pregunta}
@@ -153,7 +162,7 @@ export default function FaqPage() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">Preguntar a la IA</CardTitle>
+            <CardTitle className="text-base">{t('faq.preguntarIA')}</CardTitle>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -169,7 +178,7 @@ export default function FaqPage() {
               {loadingIA && (
                 <div className="flex justify-start">
                   <div className="rounded-lg bg-muted px-4 py-2 text-sm text-muted-foreground">
-                    <span className="animate-pulse">Pensando...</span>
+                    <span className="animate-pulse">{t('faq.pensando')}</span>
                   </div>
                 </div>
               )}
@@ -178,13 +187,13 @@ export default function FaqPage() {
           )}
           <div className="flex gap-2">
             <Input
-              placeholder="Escribe tu pregunta fiscal..."
+              placeholder={t('faq.placeholderPregunta')}
               value={preguntaIA}
               onChange={e => setPreguntaIA(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && preguntarIA()}
               disabled={loadingIA}
             />
-            <Button onClick={preguntarIA} disabled={loadingIA || !preguntaIA.trim()} aria-label="Enviar pregunta">
+            <Button onClick={preguntarIA} disabled={loadingIA || !preguntaIA.trim()} aria-label={t('faq.enviarPregunta')}>
               <Send className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>

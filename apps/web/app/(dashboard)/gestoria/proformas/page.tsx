@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast, Toaster } from 'sonner'
 import { Plus, FileText, Trash2, Pencil, ArrowRight, Loader2, Search } from 'lucide-react'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 
 type EstadoProforma = 'borrador' | 'enviada' | 'aceptada' | 'rechazada'
 
@@ -106,7 +107,18 @@ export default function ProformasPage() {
 
   const router = useRouter()
   const { perfilActivoId } = usePersonaActiva()
+  const { t } = useLanguage()
   const getSupabase = useCallback(() => createClient(), [])
+
+  const etiquetaEstado = (estado: EstadoProforma | string): string => {
+    switch (estado) {
+      case 'borrador': return t('facturaProforma.estadoBorrador')
+      case 'enviada': return t('facturaProforma.estadoEnviada')
+      case 'aceptada': return t('facturaProforma.estadoAceptada')
+      case 'rechazada': return t('facturaProforma.estadoRechazada')
+      default: return estado
+    }
+  }
 
   const fetchProformas = useCallback(async () => {
     setLoading(true)
@@ -126,11 +138,11 @@ export default function ProformasPage() {
       if (error) throw error
       setProformas((data ?? []) as Proforma[])
     } catch {
-      toast.error('No se pudieron cargar las proformas')
+      toast.error(t('facturaProforma.errorNoCargar'))
     } finally {
       setLoading(false)
     }
-  }, [getSupabase, perfilActivoId])
+  }, [getSupabase, perfilActivoId, t])
 
   useEffect(() => { fetchProformas() }, [fetchProformas])
 
@@ -159,17 +171,17 @@ export default function ProformasPage() {
   }
 
   const validarFormulario = (): string | null => {
-    if (!form.numero.trim()) return 'El número de proforma es obligatorio'
-    if (!form.clienteNombre.trim()) return 'El nombre del cliente es obligatorio'
-    if (!form.concepto.trim()) return 'El concepto es obligatorio'
-    if (!form.fecha) return 'La fecha es obligatoria'
+    if (!form.numero.trim()) return t('facturaProforma.errorNumeroObligatorio')
+    if (!form.clienteNombre.trim()) return t('facturaProforma.errorClienteObligatorio')
+    if (!form.concepto.trim()) return t('facturaProforma.errorConceptoObligatorio')
+    if (!form.fecha) return t('facturaProforma.errorFechaObligatoria')
     const validez = parseInt(form.validezDias, 10)
-    if (isNaN(validez) || validez < 1 || validez > 365) return 'La validez debe estar entre 1 y 365 días'
+    if (isNaN(validez) || validez < 1 || validez > 365) return t('facturaProforma.errorValidez')
     const base = parsearImporte(form.base)
-    if (isNaN(base) || base <= 0) return 'La base imponible debe ser un importe mayor que 0'
+    if (isNaN(base) || base <= 0) return t('facturaProforma.errorBase')
     const iva = parseFloat(form.iva.replace(',', '.'))
-    if (isNaN(iva) || iva < 0 || iva > 100) return 'El IVA debe estar entre 0 y 100'
-    if (form.clienteNif.trim() && form.clienteNif.trim().length < 7) return 'El NIF del cliente no parece válido'
+    if (isNaN(iva) || iva < 0 || iva > 100) return t('facturaProforma.errorIva')
+    if (form.clienteNif.trim() && form.clienteNif.trim().length < 7) return t('facturaProforma.errorNif')
     return null
   }
 
@@ -183,7 +195,7 @@ export default function ProformasPage() {
     setGuardando(true)
     try {
       const { data: { user } } = await getSupabase().auth.getUser()
-      if (!user) throw new Error('Debes iniciar sesión para guardar proformas')
+      if (!user) throw new Error(t('facturaProforma.errorSesionGuardar'))
 
       const perfilId = perfilActivoId ?? user.id
       const baseCents = Math.round(parsearImporte(form.base) * 100)
@@ -207,7 +219,7 @@ export default function ProformasPage() {
         const { error } = await getSupabase().from('proformas').update(payload).eq('id', editandoId)
         if (error) throw error
         setProformas(prev => prev.map(p => (p.id === editandoId ? { ...p, ...payload } : p)))
-        toast.success('Proforma actualizada')
+        toast.success(t('facturaProforma.proformaActualizada'))
       } else {
         const nueva: Proforma = {
           id: crypto.randomUUID(),
@@ -219,11 +231,11 @@ export default function ProformasPage() {
         const { error } = await getSupabase().from('proformas').insert(nueva)
         if (error) throw error
         setProformas(prev => [nueva, ...prev])
-        toast.success('Proforma creada')
+        toast.success(t('facturaProforma.proformaCreada'))
       }
       setDialogAbierto(false)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo guardar la proforma')
+      toast.error(err instanceof Error ? err.message : t('facturaProforma.errorNoGuardar'))
     } finally {
       setGuardando(false)
     }
@@ -235,9 +247,9 @@ export default function ProformasPage() {
       const { error } = await getSupabase().from('proformas').delete().eq('id', id)
       if (error) throw error
       setProformas(prev => prev.filter(p => p.id !== id))
-      toast.success('Proforma eliminada')
+      toast.success(t('facturaProforma.eliminada'))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo eliminar la proforma')
+      toast.error(err instanceof Error ? err.message : t('facturaProforma.errorNoEliminar'))
     } finally {
       setAccionId(null)
     }
@@ -249,9 +261,9 @@ export default function ProformasPage() {
       const { error } = await getSupabase().from('proformas').update({ estado: nuevoEstado }).eq('id', id)
       if (error) throw error
       setProformas(prev => prev.map(p => (p.id === id ? { ...p, estado: nuevoEstado } : p)))
-      toast.success(`Proforma marcada como ${nuevoEstado}`)
+      toast.success(t('facturaProforma.proformaMarcada').replace('{estado}', etiquetaEstado(nuevoEstado)))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo cambiar el estado')
+      toast.error(err instanceof Error ? err.message : t('facturaProforma.errorNoCambiarEstado'))
     } finally {
       setAccionId(null)
     }
@@ -261,7 +273,7 @@ export default function ProformasPage() {
     setAccionId(p.id)
     try {
       const { data: { user } } = await getSupabase().auth.getUser()
-      if (!user) throw new Error('Debes iniciar sesión para convertir proformas')
+      if (!user) throw new Error(t('facturaProforma.errorSesionConvertir'))
 
       const nuevaFacturaId = crypto.randomUUID()
       const { error: insertError } = await getSupabase().from('facturas').insert({
@@ -289,15 +301,15 @@ export default function ProformasPage() {
       if (updateError) throw updateError
 
       setProformas(prev => prev.map(x => (x.id === p.id ? { ...x, estado: 'aceptada' } : x)))
-      toast.success('Proforma convertida a factura', {
-        description: `Se ha creado la factura ${p.numero}`,
+      toast.success(t('facturaProforma.proformaConvertida'), {
+        description: t('facturaProforma.facturaCreadaDesc').replace('{numero}', p.numero),
         action: {
-          label: 'Ver factura',
+          label: t('facturaProforma.verFactura'),
           onClick: () => router.push(`/gestoria/facturas/${nuevaFacturaId}`),
         },
       })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'No se pudo convertir la proforma en factura')
+      toast.error(err instanceof Error ? err.message : t('facturaProforma.errorNoConvertir'))
     } finally {
       setAccionId(null)
     }
@@ -328,12 +340,12 @@ export default function ProformasPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-heading font-bold tracking-tight">Proformas</h1>
-          <p className="text-muted-foreground">Crea proformas, envíalas al cliente y conviértelas en facturas.</p>
+          <h1 className="text-3xl font-heading font-bold tracking-tight">{t('facturaProforma.titulo')}</h1>
+          <p className="text-muted-foreground">{t('facturaProforma.subtituloCrear')}</p>
         </div>
         <Button onClick={abrirCrear}>
           <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-          Nueva proforma
+          {t('facturaProforma.nuevaProforma')}
         </Button>
       </div>
 
@@ -341,11 +353,11 @@ export default function ProformasPage() {
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
-            placeholder="Buscar por cliente o número..."
+            placeholder={t('facturaProforma.buscarClienteNumero')}
             value={busqueda}
             onChange={e => setBusqueda(e.target.value)}
             className="pl-9"
-            aria-label="Buscar proformas"
+            aria-label={t('facturaProforma.buscarProformas')}
           />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -356,7 +368,7 @@ export default function ProformasPage() {
               size="sm"
               onClick={() => setFiltroEstado(e)}
             >
-              {e === 'todos' ? 'Todos' : e.charAt(0).toUpperCase() + e.slice(1)}
+              {e === 'todos' ? t('facturaProforma.todos') : etiquetaEstado(e)}
             </Button>
           ))}
         </div>
@@ -366,7 +378,7 @@ export default function ProformasPage() {
         <Card>
           <CardContent className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Cargando proformas...
+            {t('facturaProforma.cargando')}
           </CardContent>
         </Card>
       ) : visibles.length === 0 ? (
@@ -375,12 +387,12 @@ export default function ProformasPage() {
             <FileText className="h-12 w-12 text-muted-foreground" aria-hidden="true" />
             <div className="text-center">
               <p className="font-medium">
-                {busqueda || filtroEstado !== 'todos' ? 'No hay resultados' : 'Todavía no hay proformas'}
+                {busqueda || filtroEstado !== 'todos' ? t('facturaProforma.noHayResultados') : t('facturaProforma.todaviaNoHayProformas')}
               </p>
               <p className="text-sm text-muted-foreground">
                 {busqueda || filtroEstado !== 'todos'
-                  ? 'Prueba con otros filtros de búsqueda.'
-                  : 'Crea tu primera proforma con el botón "Nueva proforma".'}
+                  ? t('facturaProforma.pruebaOtrosFiltros')
+                  : t('facturaProforma.creaPrimeraConBoton')}
               </p>
             </div>
           </CardContent>
@@ -390,13 +402,13 @@ export default function ProformasPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="px-4 py-3 text-left font-medium">Número</th>
-                <th className="px-4 py-3 text-left font-medium">Cliente</th>
-                <th className="px-4 py-3 text-left font-medium">Concepto</th>
-                <th className="px-4 py-3 text-left font-medium">Fecha</th>
-                <th className="px-4 py-3 text-right font-medium">Total</th>
-                <th className="px-4 py-3 text-center font-medium">Estado</th>
-                <th className="px-4 py-3 text-right font-medium">Acciones</th>
+                <th className="px-4 py-3 text-left font-medium">{t('facturaProforma.numeroEtiqueta')}</th>
+                <th className="px-4 py-3 text-left font-medium">{t('facturaProforma.cliente')}</th>
+                <th className="px-4 py-3 text-left font-medium">{t('facturaProforma.concepto')}</th>
+                <th className="px-4 py-3 text-left font-medium">{t('facturaProforma.fecha')}</th>
+                <th className="px-4 py-3 text-right font-medium">{t('facturaProforma.total')}</th>
+                <th className="px-4 py-3 text-center font-medium">{t('facturaProforma.estado')}</th>
+                <th className="px-4 py-3 text-right font-medium">{t('common.acciones')}</th>
               </tr>
             </thead>
             <tbody>
@@ -410,12 +422,12 @@ export default function ProformasPage() {
                   <td className="max-w-[220px] truncate px-4 py-3 text-muted-foreground">{p.concepto}</td>
                   <td className="px-4 py-3">
                     <div>{new Date(p.fecha).toLocaleDateString('es-ES')}</div>
-                    <div className="text-xs text-muted-foreground">válida {p.validezDias} días</div>
+                    <div className="text-xs text-muted-foreground">{t('facturaProforma.validaDias').replace('{dias}', String(p.validezDias))}</div>
                   </td>
                   <td className="px-4 py-3 text-right font-medium">{formatMoney(p.total)}</td>
                   <td className="px-4 py-3 text-center">
                     <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${colorEstado(p.estado)}`}>
-                      {p.estado}
+                      {etiquetaEstado(p.estado)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -426,26 +438,26 @@ export default function ProformasPage() {
                           size="sm"
                           onClick={() => void convertirAFactura(p)}
                           disabled={accionId === p.id}
-                          title="Convertir a factura"
+                          title={t('facturaProforma.convertirAFactura')}
                         >
                           {accionId === p.id ? (
                             <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden="true" />
                           ) : (
                             <ArrowRight className="mr-1 h-3 w-3" aria-hidden="true" />
                           )}
-                          Convertir a factura
+                          {t('facturaProforma.convertirAFactura')}
                         </Button>
                       )}
                       <select
                         value={ESTADOS_PROFORMA.includes(p.estado as EstadoProforma) ? p.estado : 'borrador'}
                         onChange={e => void cambiarEstado(p.id, e.target.value as EstadoProforma)}
                         disabled={accionId === p.id}
-                        aria-label={`Cambiar estado de ${p.numero}`}
+                        aria-label={t('facturaProforma.cambiarEstadoDe').replace('{numero}', p.numero)}
                         className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {ESTADOS_PROFORMA.map(e => (
                           <option key={e} value={e} className="bg-background text-foreground">
-                            {e.charAt(0).toUpperCase() + e.slice(1)}
+                            {etiquetaEstado(e)}
                           </option>
                         ))}
                       </select>
@@ -453,7 +465,7 @@ export default function ProformasPage() {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        title="Editar proforma"
+                        title={t('facturaProforma.editarProforma')}
                         onClick={() => abrirEditar(p)}
                       >
                         <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -464,22 +476,23 @@ export default function ProformasPage() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-destructive"
-                            aria-label={`Eliminar proforma ${p.numero}`}
+                            aria-label={`${t('facturaProforma.eliminarProforma')} ${p.numero}`}
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>¿Eliminar esta proforma?</AlertDialogTitle>
+                            <AlertDialogTitle>{t('facturaProforma.eliminarTitle')}</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Se eliminará la proforma {p.numero} de {p.clienteNombre}. Esta acción no se puede
-                              deshacer.
+                              {t('facturaProforma.eliminarDescDatos')
+                                .replace('{numero}', p.numero)
+                                .replace('{cliente}', p.clienteNombre)}
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => void eliminar(p.id)}>Eliminar</AlertDialogAction>
+                            <AlertDialogCancel>{t('facturaProforma.cancelar')}</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => void eliminar(p.id)}>{t('facturaProforma.eliminar')}</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -495,35 +508,35 @@ export default function ProformasPage() {
       <Dialog open={dialogAbierto} onOpenChange={setDialogAbierto}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editandoId ? 'Editar proforma' : 'Nueva proforma'}</DialogTitle>
+            <DialogTitle>{editandoId ? t('facturaProforma.editarProforma') : t('facturaProforma.nuevaProforma')}</DialogTitle>
             <DialogDescription>
-              Rellena los datos del cliente y el concepto. El total se calcula automáticamente.
+              {t('facturaProforma.dialogoDescripcion')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="proforma-numero">Número</Label>
+              <Label htmlFor="proforma-numero">{t('facturaProforma.numeroEtiqueta')}</Label>
               <Input id="proforma-numero" value={form.numero} onChange={e => setForm(f => ({ ...f, numero: e.target.value }))} placeholder="PF-001" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="proforma-fecha">Fecha</Label>
+              <Label htmlFor="proforma-fecha">{t('facturaProforma.fecha')}</Label>
               <Input id="proforma-fecha" type="date" value={form.fecha} onChange={e => setForm(f => ({ ...f, fecha: e.target.value }))} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="proforma-cliente">Cliente *</Label>
-              <Input id="proforma-cliente" value={form.clienteNombre} onChange={e => setForm(f => ({ ...f, clienteNombre: e.target.value }))} placeholder="Nombre del cliente" />
+              <Label htmlFor="proforma-cliente">{t('facturaProforma.clienteObligatorio')}</Label>
+              <Input id="proforma-cliente" value={form.clienteNombre} onChange={e => setForm(f => ({ ...f, clienteNombre: e.target.value }))} placeholder={t('facturaProforma.placeholderCliente')} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="proforma-nif">NIF del cliente</Label>
+              <Label htmlFor="proforma-nif">{t('facturaProforma.nifCliente')}</Label>
               <Input id="proforma-nif" value={form.clienteNif} onChange={e => setForm(f => ({ ...f, clienteNif: e.target.value }))} placeholder="B-12345678" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="proforma-validez">Validez (días)</Label>
+              <Label htmlFor="proforma-validez">{t('facturaProforma.validezDias')}</Label>
               <Input id="proforma-validez" type="number" min={1} max={365} value={form.validezDias} onChange={e => setForm(f => ({ ...f, validezDias: e.target.value }))} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="proforma-iva">IVA (%)</Label>
+              <Label htmlFor="proforma-iva">{t('facturaProforma.ivaPorcentaje')}</Label>
               <select
                 id="proforma-iva"
                 value={form.iva}
@@ -537,22 +550,22 @@ export default function ProformasPage() {
               </select>
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="proforma-concepto">Concepto *</Label>
-              <Input id="proforma-concepto" value={form.concepto} onChange={e => setForm(f => ({ ...f, concepto: e.target.value }))} placeholder="Diseño de identidad corporativa" />
+              <Label htmlFor="proforma-concepto">{t('facturaProforma.conceptoObligatorio')}</Label>
+              <Input id="proforma-concepto" value={form.concepto} onChange={e => setForm(f => ({ ...f, concepto: e.target.value }))} placeholder={t('facturaProforma.placeholderConcepto')} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="proforma-base">Base imponible (€) *</Label>
+              <Label htmlFor="proforma-base">{t('facturaProforma.baseImponible')}</Label>
               <Input id="proforma-base" inputMode="decimal" value={form.base} onChange={e => setForm(f => ({ ...f, base: e.target.value }))} placeholder="1000,00" />
             </div>
             <div className="flex flex-col justify-end">
-              <span className="text-xs text-muted-foreground">Total calculado</span>
+              <span className="text-xs text-muted-foreground">{t('facturaProforma.totalCalculado')}</span>
               <span className="text-lg font-semibold">
                 {totalPreview !== null ? formatMoney(totalPreview) : '—'}
               </span>
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="proforma-notas">Notas</Label>
-              <Textarea id="proforma-notas" rows={3} value={form.notas} onChange={e => setForm(f => ({ ...f, notas: e.target.value }))} placeholder="Condiciones, forma de pago, etc." />
+              <Label htmlFor="proforma-notas">{t('facturaProforma.notas')}</Label>
+              <Textarea id="proforma-notas" rows={3} value={form.notas} onChange={e => setForm(f => ({ ...f, notas: e.target.value }))} placeholder={t('facturaProforma.placeholderNotas')} />
             </div>
           </div>
 
@@ -560,18 +573,18 @@ export default function ProformasPage() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogAbierto(false)} disabled={guardando}>
-              Cancelar
+              {t('facturaProforma.cancelar')}
             </Button>
             <Button onClick={() => void guardar()} disabled={guardando}>
               {guardando ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  Guardando...
+                  {t('common.guardando')}
                 </>
               ) : editandoId ? (
-                'Guardar cambios'
+                t('facturaProforma.guardarCambios')
               ) : (
-                'Crear proforma'
+                t('facturaProforma.crearProforma')
               )}
             </Button>
           </DialogFooter>
