@@ -7,18 +7,20 @@ import { eur, parseEuros, type DatosFiscales } from './types'
 import type { TipoIs } from '@/lib/fiscal/datos'
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_IS } from '@/lib/fiscal/guia-fiscal'
+import { useLanguage } from '@/contexts/language-context'
 
 export function CalculadoraIs({ datos }: { datos: DatosFiscales }) {
+  const { t } = useLanguage()
   const anios = useMemo(
-    () => [...new Set(datos.tiposIs.map(t => t.taxYear))].sort((a, b) => b - a),
+    () => [...new Set(datos.tiposIs.map(op => op.taxYear))].sort((a, b) => b - a),
     [datos.tiposIs]
   )
   const [anioSel, setAnioSel] = useState<number>(anios[0] ?? 2026)
   const [entidadSel, setEntidadSel] = useState<string>('')
   const [base, setBase] = useState('')
 
-  const tiposAnio = datos.tiposIs.filter(t => t.taxYear === anioSel)
-  const tipo: TipoIs | undefined = tiposAnio.find(t => t.tipoEntidad === entidadSel) ?? tiposAnio[0]
+  const tiposAnio = datos.tiposIs.filter(op => op.taxYear === anioSel)
+  const tipo: TipoIs | undefined = tiposAnio.find(op => op.tipoEntidad === entidadSel) ?? tiposAnio[0]
 
   const cuota = useMemo(() => {
     const cantidad = parseEuros(base)
@@ -31,8 +33,8 @@ export function CalculadoraIs({ datos }: { datos: DatosFiscales }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Impuesto sobre Sociedades</CardTitle>
-        <CardDescription>Cuota estimada según tipo de entidad y año.</CardDescription>
+        <CardTitle>{t('calculadoraIS.titulo')}</CardTitle>
+        <CardDescription>{t('calculadoraIS.descripcion')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
@@ -45,30 +47,32 @@ export function CalculadoraIs({ datos }: { datos: DatosFiscales }) {
                 a === anioSel ? 'bg-secondary text-secondary-foreground' : 'hover:bg-muted'
               }`}
             >
-              {a}{datos.tiposIs.some(t => t.taxYear === a && t.previsto) ? ' (previsto)' : ''}
+              {a}{datos.tiposIs.some(op => op.taxYear === a && op.previsto) ? ` ${t('calculadoraIS.previsto')}` : ''}
             </button>
           ))}
         </div>
 
         <div className="space-y-2 max-w-md">
-          <LabelConAyuda htmlFor="entidad-is" ayuda={GUIA_IS.tipoEntidad!}>Tipo de entidad</LabelConAyuda>
+          <LabelConAyuda htmlFor="entidad-is" ayuda={GUIA_IS.tipoEntidad!}>{t('calculadoraIS.lblTipoEntidad')}</LabelConAyuda>
           <select
             id="entidad-is"
             value={tipo?.tipoEntidad ?? ''}
             onChange={e => setEntidadSel(e.target.value)}
             className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
           >
-            {tiposAnio.map(t => (
-              <option key={t.tipoEntidad} value={t.tipoEntidad}>{t.tipoEntidad}</option>
+            {tiposAnio.map(op => (
+              <option key={op.tipoEntidad} value={op.tipoEntidad}>{op.tipoEntidad}</option>
             ))}
           </select>
           {tipo?.requisitoFacturacion && (
-            <p className="text-xs text-muted-foreground">Requisito: {tipo.requisitoFacturacion}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('calculadoraIS.requisito').replace('{texto}', tipo.requisitoFacturacion)}
+            </p>
           )}
         </div>
 
         <div className="max-w-xs space-y-2">
-          <LabelConAyuda htmlFor="base-is" ayuda={GUIA_IS.baseIs!}>Base imponible (€)</LabelConAyuda>
+          <LabelConAyuda htmlFor="base-is" ayuda={GUIA_IS.baseIs!}>{t('calculadoraIS.lblBase')}</LabelConAyuda>
           <Input
             id="base-is"
             type="number"
@@ -83,11 +87,11 @@ export function CalculadoraIs({ datos }: { datos: DatosFiscales }) {
         {cuota !== null && baseImponible !== null && tipo && (
           <dl className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Tipo aplicado</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadoraIS.resTipo')}</dt>
               <dd className="text-lg font-semibold">{tipo.tipoPct.toLocaleString('es-ES')}%</dd>
             </div>
             <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-              <dt className="text-xs text-muted-foreground">Cuota íntegra estimada</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadoraIS.resCuota')}</dt>
               <dd className="text-lg font-bold text-primary">{eur(cuota)}</dd>
             </div>
           </dl>

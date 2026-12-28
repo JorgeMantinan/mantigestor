@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Calculator, ArrowLeftRight, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 const TRAMOS_IRPF_2026 = [
   { min: 0, max: 12450, tipo: 19 },
@@ -36,6 +37,7 @@ function formatEuro(v: number): string {
 }
 
 export default function AnalisisRegimenPage() {
+  const { t } = useLanguage()
   const [regimenActual, setRegimenActual] = useState<'modulos' | 'directa'>('modulos')
   const [ingresosAnuales, setIngresosAnuales] = useState('')
   const [gastosReales, setGastosReales] = useState('')
@@ -108,9 +110,9 @@ export default function AnalisisRegimenPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">¿Estás pagando de más?</h1>
+        <h1 className="text-2xl font-bold">{t('analisisRegimen.titulo')}</h1>
         <p className="text-muted-foreground">
-          Analiza si te conviene cambiar de régimen fiscal (estimación directa ↔ módulos)
+          {t('analisisRegimen.subtitulo')}
         </p>
       </div>
 
@@ -118,31 +120,31 @@ export default function AnalisisRegimenPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Calculator className="h-4 w-4" /> Régimen actual
+              <Calculator className="h-4 w-4" /> {t('analisisRegimen.regimenActual')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Régimen fiscal actual</Label>
+              <Label>{t('analisisRegimen.lblRegimen')}</Label>
               <div className="flex gap-2">
                 <Button
                   variant={regimenActual === 'modulos' ? 'default' : 'outline'}
                   onClick={() => setRegimenActual('modulos')}
                   className="flex-1"
                 >
-                  Módulos
+                  {t('analisisRegimen.optModulos')}
                 </Button>
                 <Button
                   variant={regimenActual === 'directa' ? 'default' : 'outline'}
                   onClick={() => setRegimenActual('directa')}
                   className="flex-1"
                 >
-                  Estimación directa
+                  {t('analisisRegimen.optDirecta')}
                 </Button>
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ingresos-anuales">Ingresos anuales (€)</Label>
+              <Label htmlFor="ingresos-anuales">{t('analisisRegimen.lblIngresos')}</Label>
               <Input
                 id="ingresos-anuales"
                 type="number"
@@ -154,7 +156,7 @@ export default function AnalisisRegimenPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="gastos-reales">Gastos reales deducibles (€/año)</Label>
+              <Label htmlFor="gastos-reales">{t('analisisRegimen.lblGastosReales')}</Label>
               <Input
                 id="gastos-reales"
                 type="number"
@@ -166,7 +168,7 @@ export default function AnalisisRegimenPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="gastos-modulos">Gastos según módulos de Hacienda (€/año)</Label>
+              <Label htmlFor="gastos-modulos">{t('analisisRegimen.lblGastosModulos')}</Label>
               <Input
                 id="gastos-modulos"
                 type="number"
@@ -178,7 +180,7 @@ export default function AnalisisRegimenPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cuota-ss">Cuota SS autónomo (€/mes)</Label>
+              <Label htmlFor="cuota-ss">{t('analisisRegimen.lblCuotaSS')}</Label>
               <Input
                 id="cuota-ss"
                 type="number"
@@ -189,7 +191,7 @@ export default function AnalisisRegimenPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="iva-soportado">IVA soportado deducible (€/año)</Label>
+              <Label htmlFor="iva-soportado">{t('analisisRegimen.lblIvaSoportado')}</Label>
               <Input
                 id="iva-soportado"
                 type="number"
@@ -208,39 +210,39 @@ export default function AnalisisRegimenPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <ArrowLeftRight className="h-4 w-4" /> Comparativa de regímenes
+                  <ArrowLeftRight className="h-4 w-4" /> {t('analisisRegimen.comparativa')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="rounded-lg border p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Estimación directa</span>
+                    <span className="text-sm font-medium">{t('analisisRegimen.optDirecta')}</span>
                     <Badge variant={resultado.mejorRegimen === 'directa' ? 'default' : 'secondary'}>
-                      {resultado.mejorRegimen === 'directa' ? '✓ Mejor opción' : 'Opción actual'}
+                      {resultado.mejorRegimen === 'directa' ? t('analisisRegimen.mejorOpcion') : t('analisisRegimen.opcionActual')}
                     </Badge>
                   </div>
                   <div className="space-y-1 text-sm">
-                    <div className="flex justify-between"><span className="text-muted-foreground">Base IRPF</span><span>{formatEuro(resultado.baseDirecta)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">{t('analisisRegimen.baseIrpf')}</span><span>{formatEuro(resultado.baseDirecta)}</span></div>
                     <div className="flex justify-between"><span className="text-muted-foreground">IRPF</span><span className="text-red-600">-{formatEuro(resultado.irpfDirecta)}</span></div>
-                    <div className="flex justify-between"><span className="text-muted-foreground">IVA a liquidar</span><span>{formatEuro(resultado.ivaLiquidado)}</span></div>
-                    <div className="flex justify-between font-bold border-t pt-1"><span>Neto anual</span><span className="text-blue-600">{formatEuro(resultado.netoDirecta)}</span></div>
-                    <div className="flex justify-between"><span className="text-muted-foreground">Neto mensual</span><span>{formatEuro(resultado.netoMensualDirecta)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">{t('analisisRegimen.ivaALiquidar')}</span><span>{formatEuro(resultado.ivaLiquidado)}</span></div>
+                    <div className="flex justify-between font-bold border-t pt-1"><span>{t('analisisRegimen.netoAnual')}</span><span className="text-blue-600">{formatEuro(resultado.netoDirecta)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">{t('analisisRegimen.netoMensual')}</span><span>{formatEuro(resultado.netoMensualDirecta)}</span></div>
                   </div>
                 </div>
 
                 <div className="rounded-lg border p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Módulos</span>
+                    <span className="text-sm font-medium">{t('analisisRegimen.optModulos')}</span>
                     <Badge variant={resultado.mejorRegimen === 'modulos' ? 'default' : 'secondary'}>
-                      {resultado.mejorRegimen === 'modulos' ? '✓ Mejor opción' : 'Opción actual'}
+                      {resultado.mejorRegimen === 'modulos' ? t('analisisRegimen.mejorOpcion') : t('analisisRegimen.opcionActual')}
                     </Badge>
                   </div>
                   <div className="space-y-1 text-sm">
-                    <div className="flex justify-between"><span className="text-muted-foreground">Base IRPF</span><span>{formatEuro(resultado.baseModulos)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">{t('analisisRegimen.baseIrpf')}</span><span>{formatEuro(resultado.baseModulos)}</span></div>
                     <div className="flex justify-between"><span className="text-muted-foreground">IRPF</span><span className="text-red-600">-{formatEuro(resultado.irpfModulos)}</span></div>
-                    <div className="flex justify-between"><span className="text-muted-foreground">IVA módulos</span><span>{formatEuro(resultado.ivaModulos)}</span></div>
-                    <div className="flex justify-between font-bold border-t pt-1"><span>Neto anual</span><span className="text-green-600">{formatEuro(resultado.netoModulos)}</span></div>
-                    <div className="flex justify-between"><span className="text-muted-foreground">Neto mensual</span><span>{formatEuro(resultado.netoMensualModulos)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">{t('analisisRegimen.ivaModulos')}</span><span>{formatEuro(resultado.ivaModulos)}</span></div>
+                    <div className="flex justify-between font-bold border-t pt-1"><span>{t('analisisRegimen.netoAnual')}</span><span className="text-green-600">{formatEuro(resultado.netoModulos)}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">{t('analisisRegimen.netoMensual')}</span><span>{formatEuro(resultado.netoMensualModulos)}</span></div>
                   </div>
                 </div>
 
@@ -261,18 +263,18 @@ export default function AnalisisRegimenPage() {
                     )}
                     <p className="font-medium">
                       {resultado.diferencia > 0 ? (
-                        <>En estimación directa ganarías <strong>{formatEuro(resultado.ahorroAnual)}</strong> más</>
+                        <>{t('analisisRegimen.ahorroDirectaPre')} <strong>{formatEuro(resultado.ahorroAnual)}</strong> {t('analisisRegimen.ahorroPost')}</>
                       ) : resultado.diferencia < 0 ? (
-                        <>En módulos ganarías <strong>{formatEuro(resultado.ahorroAnual)}</strong> más</>
+                        <>{t('analisisRegimen.ahorroModulosPre')} <strong>{formatEuro(resultado.ahorroAnual)}</strong> {t('analisisRegimen.ahorroPost')}</>
                       ) : (
-                        <>Ambos regímenes dan el mismo resultado</>
+                        <>{t('analisisRegimen.mismoResultado')}</>
                       )}
                     </p>
                   </div>
                   {resultado.excedeLimite && (
                     <div className="flex items-start gap-2 mt-2 text-sm text-amber-700 dark:text-amber-300">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                      <p>Tus ingresos superan los 150.000€. No puedes estar en módulos.</p>
+                      <p>{t('analisisRegimen.avisoLimite')}</p>
                     </div>
                   )}
                 </div>
@@ -280,17 +282,20 @@ export default function AnalisisRegimenPage() {
                 {resultado.mejorRegimen !== regimenActual && (
                   <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm dark:bg-amber-950 dark:border-amber-800">
                     <p className="font-medium text-amber-800 dark:text-amber-200">
-                      Recomendación: Cambia a {resultado.mejorRegimen === 'directa' ? 'estimación directa' : 'módulos'}
-                    </p>
-                    <p className="text-amber-700 dark:text-amber-300 mt-1">
-                      {resultado.mejorRegimen === 'directa' ? (
-                        'Tus gastos reales son significativamente superiores a los gastos que admite Hacienda en módulos. En estimación directa puedes deducir todos tus gastos reales.'
-                      ) : (
-                        'Tus gastos reales son bajos comparados con lo que Hacienda admite en módulos. En módulos pagas IRPF sobre una base más baja.'
+                      {t('analisisRegimen.recomendacion').replace(
+                        '{regimen}',
+                        resultado.mejorRegimen === 'directa'
+                          ? t('analisisRegimen.optDirecta')
+                          : t('analisisRegimen.optModulos')
                       )}
                     </p>
+                    <p className="text-amber-700 dark:text-amber-300 mt-1">
+                      {resultado.mejorRegimen === 'directa'
+                        ? t('analisisRegimen.expDirecta')
+                        : t('analisisRegimen.expModulos')}
+                    </p>
                     <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
-                      El cambio de régimen se solicita en el Modelo 036/037 durante el mes de diciembre para el siguiente año fiscal.
+                      {t('analisisRegimen.cambioRegimen')}
                     </p>
                   </div>
                 )}
@@ -301,7 +306,7 @@ export default function AnalisisRegimenPage() {
           <Card className="flex items-center justify-center min-h-[300px]">
             <CardContent>
               <p className="text-muted-foreground text-center">
-                Introduce tus datos para comparar regímenes fiscales
+                {t('analisisRegimen.vacio')}
               </p>
             </CardContent>
           </Card>

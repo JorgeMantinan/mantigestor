@@ -7,8 +7,9 @@ import { Label } from '@/components/ui/label'
 import { Copy, Share2, Check, Calendar, TrendingUp, TrendingDown, Clock } from 'lucide-react'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
 import { createClient } from '@/lib/supabase/client'
+import { useLanguage } from '@/contexts/language-context'
 
-const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+const CLAVES_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const
 
 const PLAZOS_FISCALES: Record<number, { fecha: string; nombre: string }[]> = {
   1: [{ fecha: '01-30', nombre: 'Modelo 303 IVA Diciembre' }],
@@ -22,7 +23,9 @@ function formatEuro(v: number): string {
 }
 
 export default function ResumenMensualPage() {
+  const { t } = useLanguage()
   const { perfilActivoId } = usePersonaActiva()
+  const meses = useMemo(() => CLAVES_MESES.map(clave => t(`calendario.mes_${clave}`)), [t])
   const [mesSeleccionado, setMesSeleccionado] = useState(() => {
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
@@ -86,23 +89,26 @@ export default function ResumenMensualPage() {
 
   const generarMensaje = useCallback(() => {
     const [anio, mes] = mesSeleccionado.split('-').map(Number) as [number, number]
-    const nombreMes = MESES[mes - 1]
+    const nombreMes = meses[mes - 1] ?? ''
 
-    let msg = `📊 *Resumen ${nombreMes} ${anio}*\n\n`
-    msg += `💰 Ingresos: ${formatEuro(stats.totalIngresos)}\n`
-    msg += `💸 Gastos: ${formatEuro(stats.totalGastos)}\n`
-    msg += `📈 IVA cobrado: ${formatEuro(stats.ivaCobrado)}\n`
-    msg += `📉 IVA pagado: ${formatEuro(stats.ivaPagado)}\n`
-    msg += `✅ Resultado neto: ${formatEuro(stats.resultadoNeto)}\n`
-    msg += `📄 Facturas: ${stats.totalFacturas} (${stats.ingresosCount} ingreso / ${stats.gastosCount} gasto)\n`
+    let msg = `${t('resumenMensual.msgResumen').replace('{mes}', nombreMes).replace('{anyo}', String(anio))}\n\n`
+    msg += `${t('resumenMensual.msgIngresos').replace('{importe}', formatEuro(stats.totalIngresos))}\n`
+    msg += `${t('resumenMensual.msgGastos').replace('{importe}', formatEuro(stats.totalGastos))}\n`
+    msg += `${t('resumenMensual.msgIvaCobrado').replace('{importe}', formatEuro(stats.ivaCobrado))}\n`
+    msg += `${t('resumenMensual.msgIvaPagado').replace('{importe}', formatEuro(stats.ivaPagado))}\n`
+    msg += `${t('resumenMensual.msgResultado').replace('{importe}', formatEuro(stats.resultadoNeto))}\n`
+    msg += `${t('resumenMensual.msgFacturas')
+      .replace('{total}', String(stats.totalFacturas))
+      .replace('{ingresos}', String(stats.ingresosCount))
+      .replace('{gastos}', String(stats.gastosCount))}\n`
 
     if (stats.proximoPlazo) {
-      msg += `\n⚠️ *Próximo plazo:* ${stats.proximoPlazo.nombre}\n`
+      msg += `\n${t('resumenMensual.msgProximoPlazo').replace('{nombre}', stats.proximoPlazo.nombre)}\n`
     }
 
-    msg += `\n_Generado por MantiGestor_`
+    msg += `\n${t('resumenMensual.msgGenerado')}`
     return msg
-  }, [mesSeleccionado, stats])
+  }, [mesSeleccionado, stats, meses, t])
 
   const handleCopiar = useCallback(async () => {
     try {
@@ -139,14 +145,14 @@ export default function ResumenMensualPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Resumen mensual</h1>
-          <p className="text-muted-foreground">Genera un resumen para compartir por WhatsApp o Telegram</p>
+          <h1 className="text-2xl font-bold">{t('resumenMensual.titulo')}</h1>
+          <p className="text-muted-foreground">{t('resumenMensual.subtitulo')}</p>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label>Mes</Label>
+          <Label>{t('resumenMensual.lblMes')}</Label>
           <select
             value={mesSeleccionado}
             onChange={(e) => setMesSeleccionado(e.target.value)}
@@ -154,7 +160,7 @@ export default function ResumenMensualPage() {
           >
             {opcionesMes.map(m => {
               const [a, mes] = m.split('-').map(Number) as [number, number]
-              return <option key={m} value={m}>{MESES[mes - 1]} {a}</option>
+              return <option key={m} value={m}>{meses[mes - 1]} {a}</option>
             })}
           </select>
         </div>
@@ -174,7 +180,7 @@ export default function ResumenMensualPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Ingresos</CardDescription>
+              <CardDescription>{t('resumenMensual.ing')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
@@ -185,7 +191,7 @@ export default function ResumenMensualPage() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Gastos</CardDescription>
+              <CardDescription>{t('resumenMensual.gas')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
@@ -196,7 +202,7 @@ export default function ResumenMensualPage() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Resultado neto</CardDescription>
+              <CardDescription>{t('resumenMensual.resultadoNeto')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
@@ -212,7 +218,7 @@ export default function ResumenMensualPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>IVA cobrado (ingresos)</CardDescription>
+            <CardDescription>{t('resumenMensual.ivaCobrado')}</CardDescription>
           </CardHeader>
           <CardContent>
             <span className="text-xl font-bold">{formatEuro(stats.ivaCobrado)}</span>
@@ -220,7 +226,7 @@ export default function ResumenMensualPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>IVA pagado (gastos)</CardDescription>
+            <CardDescription>{t('resumenMensual.ivaPagado')}</CardDescription>
           </CardHeader>
           <CardContent>
             <span className="text-xl font-bold">{formatEuro(stats.ivaPagado)}</span>
@@ -234,7 +240,7 @@ export default function ResumenMensualPage() {
             <div className="flex items-center gap-3">
               <Clock className="h-5 w-5 text-orange-500" />
               <div>
-                <p className="text-sm font-medium">Próximo plazo fiscal</p>
+                <p className="text-sm font-medium">{t('resumenMensual.proximoPlazo')}</p>
                 <p className="text-sm text-muted-foreground">{stats.proximoPlazo.nombre} — {stats.proximoPlazo.fecha}</p>
               </div>
             </div>
@@ -245,9 +251,9 @@ export default function ResumenMensualPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-4 w-4" /> Vista previa del mensaje
+            <Calendar className="h-4 w-4" /> {t('resumenMensual.vistaPrevia')}
           </CardTitle>
-          <CardDescription>Copia el mensaje o compártelo directamente</CardDescription>
+          <CardDescription>{t('resumenMensual.descVistaPrevia')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <pre className="whitespace-pre-wrap rounded-lg bg-muted p-4 text-sm font-mono">
@@ -256,11 +262,11 @@ export default function ResumenMensualPage() {
           <div className="flex gap-3">
             <Button onClick={handleCopiar} variant="outline" className="flex-1">
               {copiado ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
-              {copiado ? 'Copiado' : 'Copiar mensaje'}
+              {copiado ? t('resumenMensual.copiado') : t('resumenMensual.copiarMensaje')}
             </Button>
             <Button onClick={handleCompartir} className="flex-1">
               <Share2 className="mr-2 h-4 w-4" />
-              Compartir (WhatsApp/Telegram)
+              {t('resumenMensual.compartir')}
             </Button>
           </div>
         </CardContent>

@@ -8,8 +8,10 @@ import { calcularIva, extraerBaseDeTotal, type PorcentajeIva } from '@mantigesto
 import { eur, parseEuros, type DatosFiscales } from './types'
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_IVA } from '@/lib/fiscal/guia-fiscal'
+import { useLanguage } from '@/contexts/language-context'
 
 export function CalculadoraIva({ datos }: { datos: DatosFiscales }) {
+  const { t } = useLanguage()
   const [tipoSel, setTipoSel] = useState<string>('')
   const [modo, setModo] = useState<'base' | 'total'>('base')
   const [importe, setImporte] = useState('')
@@ -39,33 +41,35 @@ export function CalculadoraIva({ datos }: { datos: DatosFiscales }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>IVA {datos.taxYear}</CardTitle>
-        <CardDescription>Tipos vigentes en territorio común y cálculo con desglose.</CardDescription>
+        <CardTitle>{t('calculadoraIVA.titulo').replace('{year}', String(datos.taxYear))}</CardTitle>
+        <CardDescription>{t('calculadoraIVA.descripcion')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          {tiposDisponibles.map(t => (
+          {tiposDisponibles.map(op => (
             <Button
-              key={t}
+              key={op}
               type="button"
-              variant={t === tipoActual ? 'secondary' : 'outline'}
+              variant={op === tipoActual ? 'secondary' : 'outline'}
               size="sm"
-              onClick={() => setTipoSel(t)}
+              onClick={() => setTipoSel(op)}
             >
-              {t} ({datos.reglasIva.find(r => r.tipo === t)?.ratePct.toLocaleString('es-ES')}%)
+              {op} ({datos.reglasIva.find(r => r.tipo === op)?.ratePct.toLocaleString('es-ES')}%)
             </Button>
           ))}
         </div>
 
         <div className="text-xs text-muted-foreground">
           <LabelConAyuda htmlFor="importe-iva" ayuda={GUIA_IVA.regimenesEspeciales}>
-            ¿Estás en REAGP o en régimen simplificado?
+            {t('calculadoraIVA.preguntaRegimenes')}
           </LabelConAyuda>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="importe-iva" ayuda={GUIA_IVA.importeIva!}>{modo === 'base' ? 'Base imponible (€)' : 'Total con IVA incluido (€)'}</LabelConAyuda>
+            <LabelConAyuda htmlFor="importe-iva" ayuda={GUIA_IVA.importeIva!}>
+              {modo === 'base' ? t('calculadoraIVA.lblBase') : t('calculadoraIVA.lblTotal')}
+            </LabelConAyuda>
             <Input
               id="importe-iva"
               type="number"
@@ -78,10 +82,10 @@ export function CalculadoraIva({ datos }: { datos: DatosFiscales }) {
           </div>
           <div className="flex gap-2">
             <Button type="button" variant={modo === 'base' ? 'secondary' : 'outline'} size="sm" onClick={() => setModo('base')}>
-              Añadir IVA
+              {t('calculadoraIVA.btnAnadir')}
             </Button>
             <Button type="button" variant={modo === 'total' ? 'secondary' : 'outline'} size="sm" onClick={() => setModo('total')}>
-              Extraer IVA
+              {t('calculadoraIVA.btnExtraer')}
             </Button>
           </div>
         </div>
@@ -89,15 +93,17 @@ export function CalculadoraIva({ datos }: { datos: DatosFiscales }) {
         {desglose && (
           <dl className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Base</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadoraIVA.resBase')}</dt>
               <dd className="text-lg font-semibold">{eur(desglose.base)}</dd>
             </div>
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Cuota IVA ({pctIva}%)</dt>
+              <dt className="text-xs text-muted-foreground">
+                {t('calculadoraIVA.resCuota').replace('{pct}', String(pctIva))}
+              </dt>
               <dd className="text-lg font-semibold">{eur(desglose.importeIva)}</dd>
             </div>
             <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-              <dt className="text-xs text-muted-foreground">Total</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadoraIVA.resTotal')}</dt>
               <dd className="text-lg font-bold text-primary">{eur(desglose.importeTotal)}</dd>
             </div>
           </dl>
@@ -106,10 +112,14 @@ export function CalculadoraIva({ datos }: { datos: DatosFiscales }) {
         {regla && (
           <div className="rounded-md border p-3 text-sm space-y-1">
             {regla.productCategory && (
-              <p><span className="text-muted-foreground">Categoría:</span> {regla.productCategory}</p>
+              <p>
+                <span className="text-muted-foreground">{t('calculadoraIVA.etiquetaCategoria')}</span> {regla.productCategory}
+              </p>
             )}
             {regla.ejemplos && (
-              <p><span className="text-muted-foreground">Ejemplos:</span> {regla.ejemplos}</p>
+              <p>
+                <span className="text-muted-foreground">{t('calculadoraIVA.etiquetaEjemplos')}</span> {regla.ejemplos}
+              </p>
             )}
           </div>
         )}

@@ -9,11 +9,13 @@ import { Badge } from '@/components/ui/badge'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
 import { Search, Users, ArrowUpRight, Clock, AlertCircle, CheckCircle, Mail, Download, RefreshCw, Calendar, FileText, TrendingUp, TrendingDown } from 'lucide-react'
 import { formatoMoneda } from '@/lib/divisas'
+import { useLanguage } from '@/contexts/language-context'
 import type { PersonaDashboard } from '@/app/api/fiscal/asesor/dashboard/route'
 
 type FiltroEstado = 'todos' | 'con_plazos' | 'con_atraso'
 
 export default function DashboardConsolidadoPage() {
+  const { t } = useLanguage()
   const { personas } = usePersonaActiva()
   const [datos, setDatos] = useState<PersonaDashboard[]>([])
   const [loading, setLoading] = useState(true)
@@ -65,12 +67,12 @@ export default function DashboardConsolidadoPage() {
 
   function badgeEstado(p: PersonaDashboard) {
     if (p.facturasVencidas > 0) {
-      return <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">Vencidas</Badge>
+      return <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">{t('dashboardConsolidado.badgeVencidas')}</Badge>
     }
     if (p.modelosPendientes.length > 0) {
-      return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Pendiente</Badge>
+      return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">{t('dashboardConsolidado.badgePendiente')}</Badge>
     }
-    return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Al día</Badge>
+    return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">{t('dashboardConsolidado.badgeAlDia')}</Badge>
   }
 
   const filtrados = datos
@@ -105,13 +107,13 @@ export default function DashboardConsolidadoPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-heading font-bold tracking-tight">Dashboard Consolidado</h1>
-          <p className="text-muted-foreground">Vista completa de todos los clientes que gestionas</p>
+          <h1 className="text-3xl font-heading font-bold tracking-tight">{t('dashboardConsolidado.titulo')}</h1>
+          <p className="text-muted-foreground">{t('dashboardConsolidado.subtitulo')}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => void window.location.reload()}>
             <RefreshCw className="h-4 w-4 mr-1" aria-hidden="true" />
-            Actualizar
+            {t('dashboardConsolidado.actualizar')}
           </Button>
         </div>
       </div>
@@ -121,13 +123,13 @@ export default function DashboardConsolidadoPage() {
           <CardContent className="flex flex-col items-center gap-4 py-12">
             <Users className="h-12 w-12 text-muted-foreground" />
             <div className="text-center">
-              <p className="font-medium">No gestionas ningún cliente</p>
+              <p className="font-medium">{t('asesor.sinClientes')}</p>
               <p className="text-sm text-muted-foreground">
-                Asocia personas desde Ajustes &gt; Personas para acceder al dashboard consolidado.
+                {t('dashboardConsolidado.sinClientesDesc')}
               </p>
             </div>
             <Link href="/ajustes/personas">
-              <Button>Gestionar personas</Button>
+              <Button>{t('asesor.gestionarPersonas')}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -139,7 +141,7 @@ export default function DashboardConsolidadoPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Users className="h-4 w-4 text-primary" />
-                  Total clientes
+                  {t('dashboardConsolidado.kpiTotalClientes')}
                 </div>
                 <p className="mt-1 text-2xl font-bold">{datos.length}</p>
               </CardContent>
@@ -148,7 +150,7 @@ export default function DashboardConsolidadoPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircle className="h-4 w-4 text-green-600" />
-                  Al día
+                  {t('dashboardConsolidado.kpiAlDia')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-green-600">{totalAlDia}</p>
               </CardContent>
@@ -157,7 +159,7 @@ export default function DashboardConsolidadoPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Clock className="h-4 w-4 text-yellow-600" />
-                  Pendientes
+                  {t('dashboardConsolidado.kpiPendientes')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-yellow-600">{totalPendientes + totalFacturasPendientes}</p>
               </CardContent>
@@ -166,7 +168,7 @@ export default function DashboardConsolidadoPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <AlertCircle className="h-4 w-4 text-red-600" />
-                  Vencidas
+                  {t('dashboardConsolidado.kpiVencidas')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-red-600">{totalFacturasVencidas}</p>
               </CardContent>
@@ -178,7 +180,7 @@ export default function DashboardConsolidadoPage() {
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
-                placeholder="Buscar por nombre, email o NIF..."
+                placeholder={t('dashboardConsolidado.buscar')}
                 value={busqueda}
                 onChange={e => setBusqueda(e.target.value)}
                 className="pl-9"
@@ -190,7 +192,7 @@ export default function DashboardConsolidadoPage() {
                 size="sm"
                 onClick={() => setFiltro('todos')}
               >
-                Todos
+                {t('dashboardConsolidado.filtroTodos')}
               </Button>
               <Button
                 variant={filtro === 'con_plazos' ? 'secondary' : 'outline'}
@@ -198,7 +200,7 @@ export default function DashboardConsolidadoPage() {
                 onClick={() => setFiltro('con_plazos')}
               >
                 <Clock className="h-3 w-3 mr-1" aria-hidden="true" />
-                Pendientes
+                {t('dashboardConsolidado.filtroPendientes')}
               </Button>
               <Button
                 variant={filtro === 'con_atraso' ? 'secondary' : 'outline'}
@@ -206,7 +208,7 @@ export default function DashboardConsolidadoPage() {
                 onClick={() => setFiltro('con_atraso')}
               >
                 <AlertCircle className="h-3 w-3 mr-1" aria-hidden="true" />
-                Vencidas
+                {t('dashboardConsolidado.filtroVencidas')}
               </Button>
             </div>
             <select
@@ -214,20 +216,20 @@ export default function DashboardConsolidadoPage() {
               onChange={e => setOrden(e.target.value as typeof orden)}
               className="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
             >
-              <option value="nombre">Ordenar: Nombre</option>
-              <option value="vencimiento">Ordenar: Próximo vencimiento</option>
-              <option value="pendientes">Ordenar: Más pendientes</option>
+              <option value="nombre">{t('dashboardConsolidado.ordenNombre')}</option>
+              <option value="vencimiento">{t('dashboardConsolidado.ordenVencimiento')}</option>
+              <option value="pendientes">{t('dashboardConsolidado.ordenPendientes')}</option>
             </select>
           </div>
 
           {loading ? (
-            <p className="text-muted-foreground">Cargando datos de clientes...</p>
+            <p className="text-muted-foreground">{t('dashboardConsolidado.cargando')}</p>
           ) : (
             <div className="space-y-3">
               {filtrados.length === 0 ? (
                 <Card>
                   <CardContent className="py-8 text-center text-muted-foreground">
-                    No se encontraron clientes con los filtros seleccionados.
+                    {t('dashboardConsolidado.sinResultados')}
                   </CardContent>
                 </Card>
               ) : (
@@ -265,11 +267,15 @@ export default function DashboardConsolidadoPage() {
                               <span className={`font-medium ${dias !== null && dias <= 15 ? 'text-yellow-600' : ''}`}>
                                 {persona.proximoVencimiento
                                   ? new Date(persona.proximoVencimiento).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
-                                  : 'Sin fecha'}
+                                  : t('dashboardConsolidado.sinFecha')}
                               </span>
                               {dias !== null && (
                                 <span className="text-xs text-muted-foreground">
-                                  {dias === 0 ? 'Hoy' : dias === 1 ? 'Mañana' : `${dias} días`}
+                                  {dias === 0
+                                    ? t('dashboardConsolidado.hoy')
+                                    : dias === 1
+                                      ? t('dashboardConsolidado.manana')
+                                      : t('dashboardConsolidado.dias').replace('{n}', String(dias))}
                                 </span>
                               )}
                             </div>
@@ -297,25 +303,28 @@ export default function DashboardConsolidadoPage() {
                             {/* Pendientes / Vencidas */}
                             {persona.facturasPendientes > 0 && (
                               <Badge variant="outline" className="text-xs">
-                                {persona.facturasPendientes} pend.
+                                {t('dashboardConsolidado.pendientesBadge').replace('{n}', String(persona.facturasPendientes))}
                               </Badge>
                             )}
                             {persona.facturasVencidas > 0 && (
                               <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 text-xs">
-                                {persona.facturasVencidas} venc.
+                                {t('dashboardConsolidado.vencidasBadge').replace('{n}', String(persona.facturasVencidas))}
                               </Badge>
                             )}
 
                             {/* Última actividad */}
                             {persona.ultimaActividad && (
                               <span className="text-xs text-muted-foreground hidden xl:inline">
-                                Última act.: {new Date(persona.ultimaActividad).toLocaleDateString('es-ES')}
+                                {t('dashboardConsolidado.ultimaAct').replace(
+                                  '{fecha}',
+                                  new Date(persona.ultimaActividad).toLocaleDateString('es-ES')
+                                )}
                               </span>
                             )}
 
                             {/* Link */}
                             <Link href={`/dashboard?perfilActivo=${persona.perfilId}`}>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Ver dashboard de ${persona.nombre ?? persona.email}`}>
+                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('asesor.verDashboard').replace('{nombre}', persona.nombre ?? persona.email)}>
                                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                               </Button>
                             </Link>
@@ -334,11 +343,11 @@ export default function DashboardConsolidadoPage() {
             <div className="flex gap-2 print:hidden">
               <Button variant="outline" size="sm">
                 <Mail className="h-4 w-4 mr-1" aria-hidden="true" />
-                Enviar recordatorio a {filtrados.length} clientes
+                {t('dashboardConsolidado.recordatorio').replace('{n}', String(filtrados.length))}
               </Button>
               <Button variant="outline" size="sm">
                 <Download className="h-4 w-4 mr-1" aria-hidden="true" />
-                Exportar informe
+                {t('dashboardConsolidado.exportar')}
               </Button>
             </div>
           )}

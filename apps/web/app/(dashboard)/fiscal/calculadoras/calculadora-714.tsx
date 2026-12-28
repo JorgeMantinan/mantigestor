@@ -11,8 +11,10 @@ import type { BienPatrimonio } from '@mantigestor/utils'
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_714 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 export function CalculadoraModelo714() {
+  const { t } = useLanguage()
   const [bienes, setBienes] = useState<BienPatrimonio[]>([])
   const [comunidad, setComunidad] = useState('')
   const [tipo, setTipo] = useState('')
@@ -47,54 +49,58 @@ export function CalculadoraModelo714() {
       <BotonPDF elementId="pdf-modelo-714" filename="modelo-714" />
       <Card>
       <CardHeader>
-        <CardTitle>Modelo 714 — Impuesto sobre el Patrimonio</CardTitle>
+        <CardTitle>{t('calculadora714.titulo')}</CardTitle>
         <CardDescription>
-          Declaración anual obligatoria si el patrimonio neto supera los 700.000€
+          {t('calculadora714.descripcion')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="max-w-xs space-y-2">
-          <Label>Comunidad autónoma</Label>
+          <Label>{t('calculadora714.lblComunidad')}</Label>
           <select value={comunidad} onChange={e => setComunidad(e.target.value)}
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-            <option value="">Seleccionar...</option>
+            <option value="">{t('calculadora714.seleccionar')}</option>
             {COMUNIDADES_AUTONOMAS.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Tipo de bien</Label>
-            <Input value={tipo} onChange={e => setTipo(e.target.value)} placeholder="Inmueble, cuenta, vehículo..." />
+            <Label>{t('calculadora714.lblTipo')}</Label>
+            <Input value={tipo} onChange={e => setTipo(e.target.value)} placeholder={t('calculadora714.phTipo')} />
           </div>
           <div className="space-y-2">
-            <Label>Descripción</Label>
-            <Input value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Piso en Madrid, cuenta..." />
+            <Label>{t('calculadora714.lblDescripcion')}</Label>
+            <Input value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder={t('calculadora714.phDescripcion')} />
           </div>
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="m714-valor" ayuda={GUIA_MODELO_714.patrimonioNeto}>Valor (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="m714-valor" ayuda={GUIA_MODELO_714.patrimonioNeto}>{t('calculadora714.lblValor')}</LabelConAyuda>
             <Input id="m714-valor" type="number" step="0.01" value={valor} onChange={e => setValor(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <Label>Deudas/cargas (€)</Label>
+            <Label>{t('calculadora714.lblDeudas')}</Label>
             <Input type="number" step="0.01" value={deudas} onChange={e => setDeudas(e.target.value)} placeholder="0.00" />
           </div>
         </div>
 
         <Button variant="outline" onClick={addBien} disabled={!tipo || !valor}>
-          Añadir bien
+          {t('calculadora714.anadir')}
         </Button>
 
         {bienes.length > 0 && (
           <div className="space-y-3">
-            <h4 className="font-medium text-sm">Bienes declarados</h4>
+            <h4 className="font-medium text-sm">{t('calculadora714.bienesDeclarados')}</h4>
             <div className="space-y-2">
               {bienes.map((b, i) => (
                 <div key={i} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                   <div>
                     <span className="font-medium">{b.tipo}</span>
                     {b.descripcion && <span className="text-muted-foreground ml-2">— {b.descripcion}</span>}
-                    {b.deudas > 0 && <span className="text-muted-foreground ml-2">· Deudas: {eur(b.deudas)}</span>}
+                    {b.deudas > 0 && (
+                      <span className="text-muted-foreground ml-2">
+                        · {t('calculadora714.filaDeudas').replace('{importe}', eur(b.deudas))}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{eur(b.valor)}</span>
@@ -108,34 +114,34 @@ export function CalculadoraModelo714() {
 
         <dl className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Valor total bienes</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora714.resValorTotal')}</dt>
             <dd className="text-lg font-semibold">{eur(resultado.valorTotal)}</dd>
           </div>
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Deudas totales</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora714.resDeudasTotales')}</dt>
             <dd className="text-lg font-semibold">{eur(resultado.deudas)}</dd>
           </div>
           <div className={`rounded-lg border p-3 sm:col-span-2 ${resultado.obligatorio ? 'border-red-500/50 bg-red-500/5' : 'border-green-500/50 bg-green-500/5'}`}>
-            <dt className="text-xs text-muted-foreground">Base imponible</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora714.resBase')}</dt>
             <dd className={`text-lg font-bold ${resultado.obligatorio ? 'text-red-600' : 'text-green-600'}`}>
               {eur(resultado.baseImponible)}
             </dd>
           </div>
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Bonificación autonómica</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora714.resBonificacion')}</dt>
             <dd className="text-sm font-medium">{resultado.bonificacionAplicable}</dd>
           </div>
           {resultado.porcentajeBonificacion > 0 && (
             <div className="rounded-lg border border-green-500/50 bg-green-500/5 p-3">
-              <dt className="text-xs text-muted-foreground">Bonificación en cuota</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora714.resBonificacionCuota')}</dt>
               <dd className="text-sm font-bold text-green-600">
-                {Math.round(resultado.porcentajeBonificacion * 100)}% de la cuota íntegra
+                {t('calculadora714.bonificacionPorcentaje').replace('{pct}', String(Math.round(resultado.porcentajeBonificacion * 100)))}
               </dd>
             </div>
           )}
           <div className="rounded-lg border p-3 sm:col-span-2">
             <dt className="text-xs text-muted-foreground">
-              Deducciones y bonificaciones aplicables (estatales + autonómicas)
+              {t('calculadora714.resDeducciones')}
             </dt>
             <dd className="space-y-2 pt-1">
               {resultado.deducciones.map(d => (
@@ -146,22 +152,22 @@ export function CalculadoraModelo714() {
                         d.ambito === 'estatal' ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
                       }`}
                     >
-                      {d.ambito === 'estatal' ? 'Estatal' : 'Autonómica'}
+                      {d.ambito === 'estatal' ? t('calculadora714.ambitoEstatal') : t('calculadora714.ambitoAutonomico')}
                     </span>
                     {d.titulo}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    <strong>Cuantía:</strong> {d.cuantia}
+                    <strong>{t('calculadora714.etiquetaCuantia')}</strong> {d.cuantia}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    <strong>Requisitos:</strong> {d.requisitos}
+                    <strong>{t('calculadora714.etiquetaRequisitos')}</strong> {d.requisitos}
                   </p>
                 </div>
               ))}
             </dd>
           </div>
           <div className={`rounded-lg border p-3 sm:col-span-2 ${resultado.obligatorio ? 'border-red-500/50 bg-red-500/5' : 'border-green-500/50 bg-green-500/5'}`}>
-            <dt className="text-xs text-muted-foreground">Resultado</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora714.resResultado')}</dt>
             <dd className={`font-bold ${resultado.obligatorio ? 'text-red-600' : 'text-green-600'}`}>
               {resultado.resumen}
             </dd>
