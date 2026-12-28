@@ -12,6 +12,7 @@ import { BotonPDF } from '@/components/boton-pdf'
 import { generar303Automatico } from '@/lib/fiscal/auto-303'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
 import { createClient } from '@/lib/supabase/client'
+import { useLanguage } from '@/contexts/language-context'
 import type { FacturaFiscalMinima } from '@mantigestor/utils'
 
 const fEuropeo = (n: number) =>
@@ -46,6 +47,7 @@ interface Props {
 const TRIMESTRE_ACTUAL = Math.ceil((new Date().getMonth() + 1) / 3) as 1 | 2 | 3 | 4
 
 export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
+  const { t } = useLanguage()
   const [trimestre, setTrimestre] = useState<'1' | '2' | '3' | '4'>(String(TRIMESTRE_ACTUAL) as '1' | '2' | '3' | '4')
   const [base21, setBase21] = useState(datosIniciales?.base21 != null ? String(datosIniciales.base21) : '')
   const [base10, setBase10] = useState(datosIniciales?.base10 != null ? String(datosIniciales.base10) : '')
@@ -56,16 +58,18 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
   const [compensacion, setCompensacion] = useState('')
   const [generando, setGenerando] = useState(false)
   const [mensajeAuto, setMensajeAuto] = useState<string | null>(null)
+  const [mensajeEsError, setMensajeEsError] = useState(false)
   const { perfilActivoId } = usePersonaActiva()
 
   const handleGenerarAutomatico = useCallback(async () => {
     try {
       setGenerando(true)
       setMensajeAuto(null)
+      setMensajeEsError(false)
 
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { setMensajeAuto('No hay usuario autenticado'); return }
+      if (!user) { setMensajeAuto(t('calculadora303.msgSinUsuario')); setMensajeEsError(true); return }
 
       let perfilId = perfilActivoId || user.id
 
@@ -88,7 +92,8 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
       const resultado = await generar303Automatico(perfilId, Number(trimestre) as 1 | 2 | 3 | 4, taxYear)
 
       if (!resultado) {
-        setMensajeAuto('No se encontraron facturas para este trimestre')
+        setMensajeAuto(t('calculadora303.msgSinFacturas'))
+        setMensajeEsError(true)
         return
       }
 
@@ -99,16 +104,18 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
       setSop10(String(resultado.baseSoportada10 / 100))
       setSop4(String(resultado.baseSoportada4 / 100))
       setMensajeAuto(
-        `Auto-generado: ${resultado.totalFacturas} facturas. ` +
-        `Ingresos: ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(resultado.totalIngresos / 100)} · ` +
-        `Gastos deducibles: ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(resultado.totalGastos / 100)}`
+        t('calculadora303.msgAutoGenerado')
+          .replace('{facturas}', String(resultado.totalFacturas))
+          .replace('{ingresos}', fEuropeo(resultado.totalIngresos / 100))
+          .replace('{gastos}', fEuropeo(resultado.totalGastos / 100))
       )
     } catch {
-      setMensajeAuto('Error al generar automáticamente')
+      setMensajeAuto(t('calculadora303.msgErrorGenerar'))
+      setMensajeEsError(true)
     } finally {
       setGenerando(false)
     }
-  }, [perfilActivoId, trimestre, taxYear])
+  }, [perfilActivoId, trimestre, taxYear, t])
 
   const resultado = useMemo(() => {
     const { ingresos, gastos } = construyeFacturas(
@@ -140,11 +147,11 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
           ) : (
             <Zap className="mr-1.5 h-4 w-4" aria-hidden="true" />
           )}
-          {generando ? 'Generando...' : 'Generar 303 automático'}
+          {generando ? t('trimestres.modelosGenerando') : t('calculadora303.btnGenerar')}
         </Button>
       </div>
       {mensajeAuto && (
-        <p className={`text-sm ${mensajeAuto.includes('Error') || mensajeAuto.includes('No se encontraron') || mensajeAuto.includes('No hay') ? 'text-destructive' : 'text-muted-foreground'}`}>
+        <p className={`text-sm ${mensajeEsError ? 'text-destructive' : 'text-muted-foreground'}`}>
           {mensajeAuto}
         </p>
       )}
@@ -153,58 +160,58 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
           <div className="flex items-center gap-2">
             <Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
-              <CardTitle>Modelo 303 — IVA trimestral {taxYear}</CardTitle>
+              <CardTitle>{t('calculadora303.titulo').replace('{year}', String(taxYear))}</CardTitle>
               <CardDescription>
-                Autoliquidación trimestral del IVA: cuota repercutida, cuota soportada y resultado (a ingresar, a compensar o a devolver).
+                {t('calculadora303.descripcion')}
               </CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
           <div>
-            <LabelConAyuda htmlFor="s303-trimestre" ayuda={GUIA_MODELO_303.trimestre}>Trimestre</LabelConAyuda>
+            <LabelConAyuda htmlFor="s303-trimestre" ayuda={GUIA_MODELO_303.trimestre}>{t('documentosTipo.trimestre')}</LabelConAyuda>
             <select
               id="s303-trimestre"
               value={trimestre}
               onChange={e => setTrimestre(e.target.value as '1' | '2' | '3' | '4')}
               className="mt-2 flex h-10 w-full max-w-xs rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
-              <option value="1">1T (enero–marzo)</option>
-              <option value="2">2T (abril–junio)</option>
-              <option value="3">3T (julio–septiembre)</option>
-              <option value="4">4T (octubre–diciembre)</option>
+              <option value="1">{t('calculadora303.opcionT1')}</option>
+              <option value="2">{t('calculadora303.opcionT2')}</option>
+              <option value="3">{t('calculadora303.opcionT3')}</option>
+              <option value="4">{t('calculadora303.opcionT4')}</option>
             </select>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-3">
-              <p className="text-sm font-medium">IVA repercutido (cobrado en ventas)</p>
+              <p className="text-sm font-medium">{t('calculadora303.ivaRepercutido')}</p>
               <div className="space-y-2">
-                <LabelConAyuda htmlFor="s303-base21" ayuda={GUIA_MODELO_303.baseRepercutida}>Base imponible 21% (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor="s303-base21" ayuda={GUIA_MODELO_303.baseRepercutida}>{t('calculadora303.baseImponible').replace('{tipo}', '21')}</LabelConAyuda>
                 <Input id="s303-base21" type="number" min="0" step="0.01" placeholder="0.00" value={base21} onChange={e => setBase21(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <LabelConAyuda htmlFor="s303-base10">Base imponible 10% (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor="s303-base10">{t('calculadora303.baseImponible').replace('{tipo}', '10')}</LabelConAyuda>
                 <Input id="s303-base10" type="number" min="0" step="0.01" placeholder="0.00" value={base10} onChange={e => setBase10(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <LabelConAyuda htmlFor="s303-base4">Base imponible 4% (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor="s303-base4">{t('calculadora303.baseImponible').replace('{tipo}', '4')}</LabelConAyuda>
                 <Input id="s303-base4" type="number" min="0" step="0.01" placeholder="0.00" value={base4} onChange={e => setBase4(e.target.value)} />
               </div>
             </div>
 
             <div className="space-y-3">
-              <p className="text-sm font-medium">IVA soportado (pagado en gastos)</p>
+              <p className="text-sm font-medium">{t('calculadora303.ivaSoportado')}</p>
               <div className="space-y-2">
-                <LabelConAyuda htmlFor="s303-sop21" ayuda={GUIA_MODELO_303.baseSoportada}>Base deducible 21% (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor="s303-sop21" ayuda={GUIA_MODELO_303.baseSoportada}>{t('calculadora303.baseDeducible').replace('{tipo}', '21')}</LabelConAyuda>
                 <Input id="s303-sop21" type="number" min="0" step="0.01" placeholder="0.00" value={sop21} onChange={e => setSop21(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <LabelConAyuda htmlFor="s303-sop10">Base deducible 10% (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor="s303-sop10">{t('calculadora303.baseDeducible').replace('{tipo}', '10')}</LabelConAyuda>
                 <Input id="s303-sop10" type="number" min="0" step="0.01" placeholder="0.00" value={sop10} onChange={e => setSop10(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <LabelConAyuda htmlFor="s303-sop4">Base deducible 4% (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor="s303-sop4">{t('calculadora303.baseDeducible').replace('{tipo}', '4')}</LabelConAyuda>
                 <Input id="s303-sop4" type="number" min="0" step="0.01" placeholder="0.00" value={sop4} onChange={e => setSop4(e.target.value)} />
               </div>
             </div>
@@ -212,7 +219,7 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
 
           <div className="max-w-xs space-y-2">
             <LabelConAyuda htmlFor="s303-comp" ayuda={GUIA_MODELO_303.compensacion}>
-              Compensación saldo negativo trimestres anteriores (€)
+              {t('calculadora303.compensacion')}
             </LabelConAyuda>
             <Input id="s303-comp" type="number" min="0" step="0.01" placeholder="0.00" value={compensacion} onChange={e => setCompensacion(e.target.value)} />
           </div>
@@ -220,15 +227,15 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
           {hasData && (
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Cuota repercutida (21% + 10% + 4%)</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora303.cuotaRepercutida')}</dt>
                 <dd className="text-lg font-semibold text-green-600">{fEuropeo(resultado.totalCuotaRepercutida)}</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Cuota soportada deducible</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora303.cuotaSoportada')}</dt>
                 <dd className="text-lg font-semibold text-red-600">{fEuropeo(resultado.totalCuotaSoportada)}</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Resultado liquidación</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora303.resultadoLiquidacion')}</dt>
                 <dd className="text-lg font-semibold">{fEuropeo(resultado.resultadoLiquidacion)}</dd>
               </div>
               <div
@@ -242,12 +249,12 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
               >
                 <dt className="text-xs text-muted-foreground">
                   {resultado.aIngresar > 0
-                    ? 'A ingresar'
+                    ? t('renta.aIngresarCsv')
                     : resultado.aDevolver > 0
-                    ? 'A devolver'
+                    ? t('renta.aDevolverLabel')
                     : resultado.aCompensar > 0
-                    ? 'A compensar'
-                    : 'Resultado'}
+                    ? t('dashboard.aCompensar')
+                    : t('fiscal.resultado')}
                 </dt>
                 <dd
                   className={`text-lg font-bold flex items-center gap-1 ${
@@ -271,13 +278,12 @@ export function Calculadora303({ taxYear = 2026, datosIniciales }: Props) {
           {!hasData && (
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Calculator className="h-4 w-4" aria-hidden="true" />
-              Introduce las bases de tu trimestre para liquidar el IVA.
+              {t('calculadora303.vacio')}
             </p>
           )}
 
           <p className="text-xs text-muted-foreground">
-            Los saldos negativos se compensan con trimestres siguientes del mismo año (art. 84 RIVA). En el 4T el saldo
-            negativo se solicita en devolución. Cálculo orientativo: consulta la autoliquidación oficial.
+            {t('calculadora303.notaFinal')}
           </p>
         </CardContent>
       </Card>

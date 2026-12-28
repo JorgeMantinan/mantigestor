@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Upload, FileText, CheckCircle, AlertCircle, Loader2, Sparkles, Lock } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 
 interface DocumentoClasificado {
   tipo: 'nomina' | 'factura' | 'alquiler' | 'extracto_banco' | 'otro'
@@ -21,14 +22,6 @@ interface PanelDocumentosFiscalesProps {
   onAplicarDatos?: (datos: Record<string, number>) => void
 }
 
-const TIPO_LABELS: Record<string, string> = {
-  nomina: 'Nómina',
-  factura: 'Factura',
-  alquiler: 'Contrato/Recibo de alquiler',
-  extracto_banco: 'Extracto bancario',
-  otro: 'Otro documento',
-}
-
 const TIPO_COLORS: Record<string, string> = {
   nomina: 'text-blue-600 bg-blue-50',
   factura: 'text-green-600 bg-green-50',
@@ -38,6 +31,14 @@ const TIPO_COLORS: Record<string, string> = {
 }
 
 export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocumentosFiscalesProps) {
+  const { t } = useLanguage()
+  const tipoLabels: Record<string, string> = {
+    nomina: t('documentosTipo.nomina'),
+    factura: t('documentosTipo.factura'),
+    alquiler: t('panelDocumentosFiscales.tipoAlquiler'),
+    extracto_banco: t('conciliacion.extractoBancario'),
+    otro: t('panelDocumentosFiscales.tipoOtro'),
+  }
   const [archivos, setArchivos] = useState<File[]>([])
   const [clasicados, setClasificados] = useState<DocumentoClasificado[]>([])
   const [procesando, setProcesando] = useState(false)
@@ -63,7 +64,7 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
       try {
         // Get user ID primero (define la carpeta de propiedad del upload)
         const { data: userData } = await supabase.auth.getUser()
-        if (!userData.user) throw new Error('No autenticado')
+        if (!userData.user) throw new Error(t('panelDocumentosFiscales.errorNoAutenticado'))
         const perfilDestino = perfilActivoId ?? userData.user.id
 
         // Upload to Supabase Storage — carpeta del perfil (bucket privado con RLS por propiedad)
@@ -95,10 +96,10 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
         if (!res.ok) {
           const err = await res.json()
           if (err.requierePro) {
-            setError('La clasificación de documentos requiere Plan Pro')
+            setError(t('panelDocumentosFiscales.errorRequierePro'))
             return
           }
-          throw new Error(err.error || 'Error al clasificar')
+          throw new Error(err.error || t('panelDocumentosFiscales.errorClasificar'))
         }
 
         const clasificacion = await res.json()
@@ -109,7 +110,11 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
         })
       } catch (e) {
         console.error('Error procesando archivo:', e)
-        setError(`Error con ${archivo.name}: ${e instanceof Error ? e.message : 'Error desconocido'}`)
+        setError(
+          t('panelDocumentosFiscales.errorConArchivo')
+            .replace('{archivo}', archivo.name)
+            .replace('{mensaje}', e instanceof Error ? e.message : t('panelDocumentosFiscales.errorDesconocido'))
+        )
       }
     }
 
@@ -136,10 +141,10 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          Documentos fiscales
+          {t('panelDocumentosFiscales.titulo')}
         </CardTitle>
         <CardDescription>
-          Sube nóminas, facturas o extractos y la IA los clasifica automáticamente para rellenar las casillas.
+          {t('panelDocumentosFiscales.descripcion')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -147,8 +152,8 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
           <div className="flex items-center gap-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
             <Lock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
             <div>
-              <p className="font-medium">Función exclusiva del Plan Pro</p>
-              <p className="text-muted-foreground">Actualiza tu plan para clasificar documentos con IA.</p>
+              <p className="font-medium">{t('panelDocumentosFiscales.proTitulo')}</p>
+              <p className="text-muted-foreground">{t('panelDocumentosFiscales.proDesc')}</p>
             </div>
           </div>
         )}
@@ -156,7 +161,7 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
         <div className="flex items-center gap-3">
           <label className={`flex items-center gap-2 rounded-md border px-4 py-2 text-sm cursor-pointer transition-colors ${esPro ? 'hover:bg-muted' : 'opacity-50 cursor-not-allowed'}`}>
             <Upload className="h-4 w-4" aria-hidden="true" />
-            Seleccionar PDFs
+            {t('panelDocumentosFiscales.seleccionarPdfs')}
             <input
               type="file"
               accept=".pdf"
@@ -176,12 +181,14 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
               {procesando ? (
                 <>
                   <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden="true" />
-                  Clasificando...
+                  {t('panelDocumentosFiscales.clasificando')}
                 </>
               ) : (
                 <>
                   <Sparkles className="mr-1 h-3 w-3" aria-hidden="true" />
-                  Clasificar {archivos.length} archivo{archivos.length > 1 ? 's' : ''}
+                  {archivos.length > 1
+                    ? t('panelDocumentosFiscales.clasificarArchivos').replace('{n}', String(archivos.length))
+                    : t('panelDocumentosFiscales.clasificarArchivo').replace('{n}', String(archivos.length))}
                 </>
               )}
             </Button>
@@ -208,7 +215,7 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
 
         {clasicados.length > 0 && (
           <div className="space-y-2">
-            <p className="text-sm font-medium">Documentos clasificados:</p>
+            <p className="text-sm font-medium">{t('panelDocumentosFiscales.clasificados')}</p>
             {clasicados.map((doc, i) => (
               <div key={i} className="rounded-lg border p-3 space-y-2">
                 <div className="flex items-center justify-between">
@@ -217,7 +224,7 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
                     <span className="text-sm font-medium">{doc.nombreArchivo}</span>
                   </div>
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${TIPO_COLORS[doc.tipo] ?? ''}`}>
-                    {TIPO_LABELS[doc.tipo] ?? doc.tipo}
+                    {tipoLabels[doc.tipo] ?? doc.tipo}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">{doc.resumen}</p>
@@ -238,7 +245,7 @@ export function PanelDocumentosFiscales({ esPro, onAplicarDatos }: PanelDocument
                     onClick={() => handleAplicar(doc)}
                     className="mt-1"
                   >
-                    Aplicar datos a calculadora
+                    {t('panelDocumentosFiscales.aplicarDatos')}
                   </Button>
                 )}
               </div>

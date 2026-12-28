@@ -102,7 +102,7 @@ function PlantillaFormFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label>{t('facturaRecurrente.nombreProveedor')}</Label>
-          <Input value={data.emisorReceptor} onChange={e => onChange({ emisorReceptor: e.target.value })} placeholder="Empresa XYZ" />
+          <Input value={data.emisorReceptor} onChange={e => onChange({ emisorReceptor: e.target.value })} placeholder={t('facturaRecurrente.placeholderProveedor')} />
         </div>
         <div className="space-y-2">
           <Label>{t('facturaRecurrente.nifCif')}</Label>
@@ -226,7 +226,7 @@ function PlantillaFormFields({
                   size="icon"
                   className="h-6 w-6 shrink-0"
                   onClick={() => onChange({ attachments: data.attachments.filter((_, j) => j !== i) })}
-                  aria-label={`Eliminar ${att.nombre}`}
+                  aria-label={t('facturaRecurrente.eliminarAdjunto').replace('{nombre}', att.nombre)}
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
                 </Button>

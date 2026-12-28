@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
 import { Search, Users, ArrowUpRight, TrendingUp, TrendingDown, Clock, AlertCircle, BarChart3, AlertTriangle as AlertTriangleIcon, FileText as FileTextIcon } from 'lucide-react'
 import { formatoMoneda } from '@/lib/divisas'
+import { useLanguage } from '@/contexts/language-context'
 
 interface ClienteResumen {
   perfilId: string
@@ -22,6 +23,7 @@ interface ClienteResumen {
 
 export default function AsesorPage() {
   const { personas } = usePersonaActiva()
+  const { t } = useLanguage()
   const [clientes, setClientes] = useState<ClienteResumen[]>([])
   const [loading, setLoading] = useState(true)
   const [busqueda, setBusqueda] = useState('')
@@ -95,26 +97,26 @@ export default function AsesorPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-heading font-bold tracking-tight">Vista Consolidada — Asesor</h1>
-          <p className="text-muted-foreground">Resumen de todos los clientes que gestionas</p>
+          <h1 className="text-3xl font-heading font-bold tracking-tight">{t('asesor.vistaConsolidada')}</h1>
+          <p className="text-muted-foreground">{t('asesor.resumenClientes')}</p>
         </div>
         <div className="flex gap-2">
           <Link href="/asesor/dashboard-consolidado">
             <Button variant="outline" size="sm">
               <BarChart3 className="h-4 w-4 mr-1" aria-hidden="true" />
-              Dashboard consolidado
+              {t('asesor.dashboardConsolidado')}
             </Button>
           </Link>
           <Link href="/asesor/alertas">
             <Button variant="outline" size="sm">
               <AlertTriangleIcon className="h-4 w-4 mr-1" aria-hidden="true" />
-              Alertas
+              {t('asesor.alertas')}
             </Button>
           </Link>
           <Link href="/asesor/informes">
             <Button variant="outline" size="sm">
               <FileTextIcon className="h-4 w-4 mr-1" aria-hidden="true" />
-              Informes
+              {t('nav.informes')}
             </Button>
           </Link>
         </div>
@@ -125,13 +127,13 @@ export default function AsesorPage() {
           <CardContent className="flex flex-col items-center gap-4 py-12">
             <Users className="h-12 w-12 text-muted-foreground" />
             <div className="text-center">
-              <p className="font-medium">No gestionas ningún cliente</p>
+              <p className="font-medium">{t('asesor.sinClientes')}</p>
               <p className="text-sm text-muted-foreground">
-                Asocia personas desde Ajustes &gt; Personas para verlas aquí.
+                {t('asesor.sinClientesDesc')}
               </p>
             </div>
             <Link href="/ajustes/personas">
-              <Button>Gestionar personas</Button>
+              <Button>{t('asesor.gestionarPersonas')}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -143,7 +145,7 @@ export default function AsesorPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <TrendingUp className="h-4 w-4 text-green-600" />
-                  Ingresos totales
+                  {t('reporteAnual.ingresosTotales')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-green-600">{formatoMoneda(totalIngresos / 100, 'EUR')}</p>
               </CardContent>
@@ -152,7 +154,7 @@ export default function AsesorPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <TrendingDown className="h-4 w-4 text-red-600" />
-                  Gastos totales
+                  {t('reporteAnual.gastosTotales')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-red-600">{formatoMoneda(totalGastos / 100, 'EUR')}</p>
               </CardContent>
@@ -161,7 +163,7 @@ export default function AsesorPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Clock className="h-4 w-4 text-yellow-600" />
-                  Pendientes
+                  {t('dashboard.pendientes')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-yellow-600">{totalPendientes}</p>
               </CardContent>
@@ -170,7 +172,7 @@ export default function AsesorPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <AlertCircle className="h-4 w-4 text-red-600" />
-                  Vencidas
+                  {t('kanban.vencidas')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-red-600">{totalVencidas}</p>
               </CardContent>
@@ -181,7 +183,7 @@ export default function AsesorPage() {
           <div className="relative max-w-sm">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
-              placeholder="Buscar cliente..."
+              placeholder={t('asesor.buscarCliente')}
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
               className="pl-9"
@@ -189,7 +191,7 @@ export default function AsesorPage() {
           </div>
 
           {loading ? (
-            <p className="text-muted-foreground">Cargando resúmenes...</p>
+            <p className="text-muted-foreground">{t('asesor.cargandoResumenes')}</p>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {filtrados.map(cliente => (
@@ -200,7 +202,7 @@ export default function AsesorPage() {
                         {cliente.nombre || cliente.email}
                       </CardTitle>
                       <Link href={`/dashboard?perfilActivo=${cliente.perfilId}`}>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Ver dashboard de ${cliente.nombre || cliente.email}`}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('asesor.verDashboard').replace('{nombre}', cliente.nombre || cliente.email)}>
                           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </Link>
@@ -208,21 +210,21 @@ export default function AsesorPage() {
                   </CardHeader>
                   <CardContent className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Ingresos</span>
+                      <span className="text-muted-foreground">{t('dashboard.ingresos')}</span>
                       <span className="font-medium text-green-600">{formatoMoneda(cliente.totalIngresos / 100, 'EUR')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Gastos</span>
+                      <span className="text-muted-foreground">{t('dashboard.gastos')}</span>
                       <span className="font-medium text-red-600">{formatoMoneda(cliente.totalGastos / 100, 'EUR')}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Saldo</span>
+                      <span className="text-muted-foreground">{t('asesor.saldo')}</span>
                       <span className="font-medium">{formatoMoneda((cliente.totalIngresos - cliente.totalGastos) / 100, 'EUR')}</span>
                     </div>
                     <div className="border-t pt-2 flex justify-between text-xs">
-                      <span className="text-muted-foreground">Pendientes: {cliente.facturasPendientes}</span>
+                      <span className="text-muted-foreground">{t('dashboard.pendientes')}: {cliente.facturasPendientes}</span>
                       {cliente.facturasVencidas > 0 && (
-                        <span className="text-red-600 font-medium">Vencidas: {cliente.facturasVencidas}</span>
+                        <span className="text-red-600 font-medium">{t('kanban.vencidas')}: {cliente.facturasVencidas}</span>
                       )}
                     </div>
                   </CardContent>

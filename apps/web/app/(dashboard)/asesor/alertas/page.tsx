@@ -17,6 +17,7 @@ import {
   type AlertaGestor,
   type PrioridadAlerta,
 } from '@/lib/alertas-gestor'
+import { useLanguage } from '@/contexts/language-context'
 
 const ICONO_PRIORIDAD: Record<PrioridadAlerta, React.ReactNode> = {
   alta: <AlertCircle className="h-4 w-4 text-red-600" />,
@@ -32,6 +33,7 @@ const COLOR_PRIORIDAD: Record<PrioridadAlerta, string> = {
 
 export default function AlertasGestorPage() {
   const { personas } = usePersonaActiva()
+  const { t } = useLanguage()
   const [alertas, setAlertas] = useState<AlertaGestor[]>([])
   const [loading, setLoading] = useState(true)
   const [filtro, setFiltro] = useState<'todas' | 'alta' | 'media' | 'baja'>('todas')
@@ -101,12 +103,12 @@ export default function AlertasGestorPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-heading font-bold tracking-tight">Alertas de Asesoría</h1>
-          <p className="text-muted-foreground">Alertas automáticas para todos tus clientes</p>
+          <h1 className="text-3xl font-heading font-bold tracking-tight">{t('asesor.alertasTitulo')}</h1>
+          <p className="text-muted-foreground">{t('asesor.alertasSubtitulo')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void cargarAlertas()} disabled={loading}>
           <RefreshCw className={`h-4 w-4 mr-1 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          Actualizar
+          {t('cashflow.actualizar')}
         </Button>
       </div>
 
@@ -115,9 +117,9 @@ export default function AlertasGestorPage() {
           <CardContent className="flex flex-col items-center gap-4 py-12">
             <Users className="h-12 w-12 text-muted-foreground" />
             <div className="text-center">
-              <p className="font-medium">No gestionas ningún cliente</p>
+              <p className="font-medium">{t('asesor.sinClientes')}</p>
               <p className="text-sm text-muted-foreground">
-                Asocia personas desde Ajustes &gt; Personas para ver alertas.
+                {t('asesor.sinClientesDescAlertas')}
               </p>
             </div>
           </CardContent>
@@ -130,7 +132,7 @@ export default function AlertasGestorPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <AlertCircle className="h-4 w-4 text-red-600" />
-                  Prioridad alta
+                  {t('asesor.prioridadAlta')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-red-600">{conteo.alta}</p>
               </CardContent>
@@ -139,7 +141,7 @@ export default function AlertasGestorPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <AlertTriangle className="h-4 w-4 text-yellow-600" />
-                  Prioridad media
+                  {t('asesor.prioridadMedia')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-yellow-600">{conteo.media}</p>
               </CardContent>
@@ -148,7 +150,7 @@ export default function AlertasGestorPage() {
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Info className="h-4 w-4 text-blue-600" />
-                  Prioridad baja
+                  {t('asesor.prioridadBaja')}
                 </div>
                 <p className="mt-1 text-2xl font-bold text-blue-600">{conteo.baja}</p>
               </CardContent>
@@ -162,7 +164,7 @@ export default function AlertasGestorPage() {
               size="sm"
               onClick={() => setFiltro('todas')}
             >
-              Todas ({conteo.alta + conteo.media + conteo.baja})
+              {t('common.todas')} ({conteo.alta + conteo.media + conteo.baja})
             </Button>
             <Button
               variant={filtro === 'alta' ? 'secondary' : 'outline'}
@@ -170,7 +172,7 @@ export default function AlertasGestorPage() {
               onClick={() => setFiltro('alta')}
             >
               <Filter className="h-3 w-3 mr-1" aria-hidden="true" />
-              Alta ({conteo.alta})
+              {t('widgetAlertasIva.prioridadAlta')} ({conteo.alta})
             </Button>
             <Button
               variant={filtro === 'media' ? 'secondary' : 'outline'}
@@ -178,7 +180,7 @@ export default function AlertasGestorPage() {
               onClick={() => setFiltro('media')}
             >
               <Filter className="h-3 w-3 mr-1" aria-hidden="true" />
-              Media ({conteo.media})
+              {t('widgetAlertasIva.prioridadMedia')} ({conteo.media})
             </Button>
             <Button
               variant={filtro === 'baja' ? 'secondary' : 'outline'}
@@ -186,25 +188,25 @@ export default function AlertasGestorPage() {
               onClick={() => setFiltro('baja')}
             >
               <Filter className="h-3 w-3 mr-1" aria-hidden="true" />
-              Baja ({conteo.baja})
+              {t('widgetAlertasIva.prioridadBaja')} ({conteo.baja})
             </Button>
           </div>
 
           {loading ? (
-            <p className="text-muted-foreground">Analizando clientes...</p>
+            <p className="text-muted-foreground">{t('asesor.analizando')}</p>
           ) : alertasFiltradas.length === 0 ? (
             <Card>
               <CardContent className="py-8 text-center text-muted-foreground">
                 {alertas.length === 0
-                  ? 'No hay alertas. Todos tus clientes están al día.'
-                  : 'No hay alertas con el filtro seleccionado.'}
+                  ? t('asesor.sinAlertas')
+                  : t('asesor.sinAlertasFiltro')}
               </CardContent>
             </Card>
           ) : (
             <div className="space-y-4">
               {Array.from(agrupadas.entries()).map(([perfilId, alertasCliente]) => {
                 const expandido = clientesExpandidos.has(perfilId)
-                const nombreCliente = alertasCliente[0]?.nombreCliente ?? 'Desconocido'
+                const nombreCliente = alertasCliente[0]?.nombreCliente ?? t('asesor.desconocido')
                 const tieneAlta = alertasCliente.some(a => a.prioridad === 'alta')
 
                 return (
@@ -222,18 +224,18 @@ export default function AlertasGestorPage() {
                           )}
                           <CardTitle className="text-base">{nombreCliente}</CardTitle>
                           <Badge variant="outline" className="text-xs">
-                            {alertasCliente.length} alerta{alertasCliente.length !== 1 ? 's' : ''}
+                            {alertasCliente.length} {alertasCliente.length !== 1 ? t('asesor.alertaPlural') : t('asesor.alerta')}
                           </Badge>
                         </div>
                         <div className="flex gap-1">
                           {alertasCliente.some(a => a.prioridad === 'alta') && (
-                            <Badge className={`text-xs ${COLOR_PRIORIDAD.alta}`}>Alta</Badge>
+                            <Badge className={`text-xs ${COLOR_PRIORIDAD.alta}`}>{t('widgetAlertasIva.prioridadAlta')}</Badge>
                           )}
                           {alertasCliente.some(a => a.prioridad === 'media') && (
-                            <Badge className={`text-xs ${COLOR_PRIORIDAD.media}`}>Media</Badge>
+                            <Badge className={`text-xs ${COLOR_PRIORIDAD.media}`}>{t('widgetAlertasIva.prioridadMedia')}</Badge>
                           )}
                           {alertasCliente.some(a => a.prioridad === 'baja') && (
-                            <Badge className={`text-xs ${COLOR_PRIORIDAD.baja}`}>Baja</Badge>
+                            <Badge className={`text-xs ${COLOR_PRIORIDAD.baja}`}>{t('widgetAlertasIva.prioridadBaja')}</Badge>
                           )}
                         </div>
                       </div>
@@ -252,7 +254,7 @@ export default function AlertasGestorPage() {
                                 <p className="text-xs text-muted-foreground">{alerta.descripcion}</p>
                                 {alerta.modeloRelacionado && (
                                   <Badge variant="outline" className="mt-1 text-xs">
-                                    Modelo {alerta.modeloRelacionado}
+                                    {t('fiscal.modelo')} {alerta.modeloRelacionado}
                                   </Badge>
                                 )}
                               </div>
@@ -262,7 +264,7 @@ export default function AlertasGestorPage() {
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8"
-                                aria-label="Enviar recordatorio por email"
+                                aria-label={t('asesor.enviarRecordatorio')}
                               >
                                 <Mail className="h-4 w-4" aria-hidden="true" />
                               </Button>
@@ -270,7 +272,7 @@ export default function AlertasGestorPage() {
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8"
-                                aria-label="Marcar como resuelta"
+                                aria-label={t('asesor.marcarResuelta')}
                                 onClick={() => marcarResuelta(alerta.id)}
                               >
                                 <CheckCircle className="h-4 w-4" aria-hidden="true" />
@@ -287,8 +289,8 @@ export default function AlertasGestorPage() {
           )}
 
           <p className="text-xs text-muted-foreground">
-            Las alertas se actualizan automáticamente cada 5 minutos.
-            Última actualización: {new Date().toLocaleTimeString('es-ES')}
+            {t('asesor.autoRefresh')}
+            {' '}{t('asesor.ultimaActualizacion').replace('{hora}', new Date().toLocaleTimeString('es-ES'))}
           </p>
         </>
       )}

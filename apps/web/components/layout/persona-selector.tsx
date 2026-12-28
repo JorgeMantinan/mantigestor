@@ -50,7 +50,7 @@ export function PersonaSelector() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || 'Error al asociar')
+        setError(data.error || t('personaSelector.errorAsociar'))
         return
       }
       if (data.emailSent) {
@@ -64,7 +64,7 @@ export function PersonaSelector() {
         setInvitationSent(true)
       }
     } catch {
-      setError('Error de red')
+      setError(t('personaSelector.errorRed'))
     } finally {
       setGuardando(false)
     }
@@ -153,7 +153,7 @@ export function PersonaSelector() {
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
                   <Label htmlFor="asoc-nombre">{t('personaSelector.nombre')}</Label>
-                  <Input id="asoc-nombre" value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} placeholder="María García" />
+                  <Input id="asoc-nombre" value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} placeholder={t('alquiler.placeholderInquilino')} />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="asoc-email">{t('personaSelector.email')}</Label>

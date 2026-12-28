@@ -96,7 +96,7 @@ export function EmpresaSelector() {
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="emp-nombre">{t('empresa.nombre')}</Label>
-              <Input id="emp-nombre" value={nuevaNombre} onChange={e => setNuevaNombre(e.target.value)} placeholder="Mi Empresa S.L." />
+              <Input id="emp-nombre" value={nuevaNombre} onChange={e => setNuevaNombre(e.target.value)} placeholder={t('empresa.placeholderNombre')} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="emp-nif">{t('empresa.nif')}</Label>
@@ -104,7 +104,7 @@ export function EmpresaSelector() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="emp-direccion">{t('empresa.direccion')}</Label>
-              <Input id="emp-direccion" value={nuevaDireccion} onChange={e => setNuevaDireccion(e.target.value)} placeholder="Calle Example 123, Madrid" />
+              <Input id="emp-direccion" value={nuevaDireccion} onChange={e => setNuevaDireccion(e.target.value)} placeholder={t('empresa.placeholderDireccion')} />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
           </div>
