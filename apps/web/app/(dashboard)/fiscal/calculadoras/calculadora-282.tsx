@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Palmtree, Plus, Trash2, FileWarning } from 'lucide-react'
 import { calcularModelo282, type Ayuda282 } from '@mantigestor/utils'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatoEuros = (euros: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(euros)
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export function CalculadoraModelo282({ taxYear }: Props) {
+  const { t } = useLanguage()
   const anyo = taxYear ?? new Date().getFullYear()
   const [filas, setFilas] = useState<FilaUI[]>([filaVacia(anyo)])
 
@@ -56,10 +58,9 @@ export function CalculadoraModelo282({ taxYear }: Props) {
           <div className="flex items-center gap-2">
             <Palmtree className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
-              <CardTitle>Modelo 282 — Ayudas REF Canarias y ayudas de Estado</CardTitle>
+              <CardTitle>{t('calculadora282.titulo')}</CardTitle>
               <CardDescription>
-                Declaración informativa anual de las ayudas recibidas en el marco del Régimen Económico y
-                Fiscal de Canarias y otras ayudas de Estado derivadas del Derecho de la UE (Orden HAP/296/2016).
+                {t('calculadora282.descripcion')}
               </CardDescription>
             </div>
           </div>
@@ -67,16 +68,16 @@ export function CalculadoraModelo282({ taxYear }: Props) {
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
             <span>
-              <strong>Plazo:</strong> el de la autoliquidación del IRPF, IS o IRNR del año anterior.
+              <strong>{t('calculadora282.plazoEtiqueta')}</strong> {t('calculadora282.plazoTexto')}
             </span>
           </div>
 
           <div className="space-y-3">
             <div className="hidden grid-cols-[2fr_2fr_1fr_1fr_2rem] gap-3 px-1 text-xs text-muted-foreground sm:grid">
-              <span>Organismo concedente</span>
-              <span>Concepto de la ayuda</span>
-              <span>Ejercicio</span>
-              <span>Importe (€)</span>
+              <span>{t('calculadora282.cabOrganismo')}</span>
+              <span>{t('calculadora282.cabConcepto')}</span>
+              <span>{t('calculadora282.cabEjercicio')}</span>
+              <span>{t('calculadora282.cabImporte')}</span>
               <span />
             </div>
             {filas.map(f => (
@@ -85,16 +86,16 @@ export function CalculadoraModelo282({ taxYear }: Props) {
                 className="grid grid-cols-[1fr] gap-3 sm:grid-cols-[2fr_2fr_1fr_1fr_2rem] sm:items-center"
               >
                 <Input
-                  placeholder="Gobierno de Canarias"
+                  placeholder={t('calculadora282.phOrganismo')}
                   value={f.organismo}
                   onChange={e => update(f.id, { organismo: e.target.value })}
-                  aria-label="Organismo concedente"
+                  aria-label={t('calculadora282.cabOrganismo')}
                 />
                 <Input
-                  placeholder="Ayuda REF — inversión"
+                  placeholder={t('calculadora282.phConcepto')}
                   value={f.concepto}
                   onChange={e => update(f.id, { concepto: e.target.value })}
-                  aria-label="Concepto"
+                  aria-label={t('calculadora282.ariaConcepto')}
                 />
                 <Input
                   type="number"
@@ -102,7 +103,7 @@ export function CalculadoraModelo282({ taxYear }: Props) {
                   max="2100"
                   value={f.ejercicio}
                   onChange={e => update(f.id, { ejercicio: e.target.value })}
-                  aria-label="Ejercicio"
+                  aria-label={t('calculadora282.cabEjercicio')}
                 />
                 <Input
                   type="number"
@@ -111,13 +112,13 @@ export function CalculadoraModelo282({ taxYear }: Props) {
                   placeholder="5000.00"
                   value={f.importe}
                   onChange={e => update(f.id, { importe: e.target.value })}
-                  aria-label="Importe"
+                  aria-label={t('calculadora282.ariaImporte')}
                 />
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-10 w-10"
-                  aria-label="Eliminar ayuda"
+                  aria-label={t('calculadora282.ariaEliminar')}
                   disabled={filas.length === 1}
                   onClick={() => setFilas(prev => prev.filter(x => x.id !== f.id))}
                 >
@@ -126,18 +127,18 @@ export function CalculadoraModelo282({ taxYear }: Props) {
               </div>
             ))}
             <Button variant="outline" size="sm" onClick={() => setFilas(prev => [...prev, filaVacia(anyo)])}>
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> Añadir ayuda
+              <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> {t('calculadora282.anadirAyuda')}
             </Button>
           </div>
 
           {hasData && (
             <dl className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Ayudas declaradas</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora282.resAyudasDeclaradas')}</dt>
                 <dd className="text-lg font-semibold">{resultado.numAyudas}</dd>
               </div>
               <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-                <dt className="text-xs text-muted-foreground">Total ayudas recibidas</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora282.resTotalAyudas')}</dt>
                 <dd className="text-2xl font-bold text-primary">{formatoEuros(resultado.totalCents / 100)}</dd>
               </div>
             </dl>
@@ -145,7 +146,7 @@ export function CalculadoraModelo282({ taxYear }: Props) {
 
           {hasData && resultado.porEjercicio.length > 0 && (
             <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">Desglose por ejercicio</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('calculadora282.resDesgloseEjercicio')}</p>
               <div className="flex flex-wrap gap-2">
                 {resultado.porEjercicio.map(e => (
                   <span key={e.ejercicio} className="rounded-lg border px-3 py-1.5 text-sm">
@@ -172,7 +173,7 @@ export function CalculadoraModelo282({ taxYear }: Props) {
 
           {!hasData && (
             <p className="text-sm text-muted-foreground">
-              Añade las ayudas del REF de Canarias o de Estado recibidas en el año.
+              {t('calculadora282.vacio')}
             </p>
           )}
         </CardContent>

@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { resultadosIvaAnuales, calcularModelo390, type ResultadoModelo303 } from '@mantigestor/utils'
 import { BotonPDF } from '@/components/boton-pdf'
 import { GUIA_MODELO_390 } from '@/lib/fiscal/guia-fiscal'
+import { useLanguage } from '@/contexts/language-context'
 
 interface FacturaFila {
   tipo: 'ingreso' | 'gasto'
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export function Calculadora390({ taxYear }: Props) {
+  const { t } = useLanguage()
   const [loading, setLoading] = useState(false)
   const [resultados, setResultados] = useState<ResultadoModelo303[] | null>(null)
   const [totalIngresos, setTotalIngresos] = useState(0)
@@ -94,23 +96,23 @@ export function Calculadora390({ taxYear }: Props) {
   const exportarCsv = () => {
     if (!resultados) return
     const filas: string[][] = [
-      ['Concepto', 'Q1', 'Q2', 'Q3', 'Q4'],
-      ['Base repercutida 21%', ...resultados.map(r => formatMoney(r.baseImponibleRepercutida))],
-      ['Cuota repercutida 21%', ...resultados.map(r => formatMoney(r.cuotaRepercutida))],
-      ['Base repercutida 10%', ...resultados.map(r => formatMoney(r.baseImponibleRepercutida10))],
-      ['Cuota repercutida 10%', ...resultados.map(r => formatMoney(r.cuotaRepercutida10))],
-      ['Total cuota repercutida', ...resultados.map(r => formatMoney(r.totalCuotaRepercutida))],
-      ['Base soportada', ...resultados.map(r => formatMoney(r.baseImponibleSoportada))],
-      ['Total cuota soportada', ...resultados.map(r => formatMoney(r.totalCuotaSoportada))],
-      ['Compensación aplicada', ...resultados.map(r => formatMoney(r.compensacionAplicada))],
-      ['A ingresar', ...resultados.map(r => formatMoney(r.aIngresar))],
-      ['A devolver', ...resultados.map(r => formatMoney(r.aDevolver))],
-      ['A compensar', ...resultados.map(r => formatMoney(r.aCompensar))],
-      ['RESUMEN ANUAL', '', '', '', ''],
-      ['Total IVA repercutido', formatMoney(totalRepercutido)],
-      ['Total IVA soportado', formatMoney(totalSoportado)],
-      ['Compensaciones aplicadas', formatMoney(totalCompensaciones)],
-      ['Resultado neto IVA', formatMoney(totalResultado)],
+      [t('calculadora390.cabConcepto'), t('calculadora390.cabQ1'), t('calculadora390.cabQ2'), t('calculadora390.cabQ3'), t('calculadora390.cabQ4')],
+      [t('calculadora390.csvBaseRepercutida21'), ...resultados.map(r => formatMoney(r.baseImponibleRepercutida))],
+      [t('calculadora390.csvCuotaRepercutida21'), ...resultados.map(r => formatMoney(r.cuotaRepercutida))],
+      [t('calculadora390.csvBaseRepercutida10'), ...resultados.map(r => formatMoney(r.baseImponibleRepercutida10))],
+      [t('calculadora390.csvCuotaRepercutida10'), ...resultados.map(r => formatMoney(r.cuotaRepercutida10))],
+      [t('calculadora390.csvTotalCuotaRepercutida'), ...resultados.map(r => formatMoney(r.totalCuotaRepercutida))],
+      [t('calculadora390.csvBaseSoportada'), ...resultados.map(r => formatMoney(r.baseImponibleSoportada))],
+      [t('calculadora390.csvTotalCuotaSoportada'), ...resultados.map(r => formatMoney(r.totalCuotaSoportada))],
+      [t('calculadora390.csvCompensacion'), ...resultados.map(r => formatMoney(r.compensacionAplicada))],
+      [t('calculadora390.csvAIngresar'), ...resultados.map(r => formatMoney(r.aIngresar))],
+      [t('calculadora390.csvADevolver'), ...resultados.map(r => formatMoney(r.aDevolver))],
+      [t('calculadora390.csvACompensar'), ...resultados.map(r => formatMoney(r.aCompensar))],
+      [t('calculadora390.csvResumenAnual'), '', '', '', ''],
+      [t('calculadora390.csvTotalIvaRepercutido'), formatMoney(totalRepercutido)],
+      [t('calculadora390.csvTotalIvaSoportado'), formatMoney(totalSoportado)],
+      [t('calculadora390.csvCompensaciones'), formatMoney(totalCompensaciones)],
+      [t('calculadora390.csvResultadoNeto'), formatMoney(totalResultado)],
     ]
     const csv = '\uFEFF' + filas.map(f => f.map(c => `"${c}"`).join(';')).join('\r\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
@@ -128,9 +130,9 @@ export function Calculadora390({ taxYear }: Props) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Modelo 390 — Resumen anual IVA {taxYear}</CardTitle>
+            <CardTitle>{t('calculadora390.titulo').replace('{year}', String(taxYear))}</CardTitle>
             <CardDescription>
-              Resumen de las liquidaciones trimestrales del IVA (Modelo 303). Presentación: enero del año siguiente.
+              {t('calculadora390.descripcion')}
             </CardDescription>
             {GUIA_MODELO_390.resumen && (
               <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
@@ -142,7 +144,7 @@ export function Calculadora390({ taxYear }: Props) {
           <div className="flex gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => void calcular()} disabled={loading}>
               <BarChart3 className="mr-1 h-3 w-3" aria-hidden="true" />
-              {loading ? 'Calculando...' : 'Recalcular'}
+              {loading ? t('calculadora390.btnCalculando') : t('calculadora390.btnRecalcular')}
             </Button>
             {resultados && (
               <Button type="button" size="sm" variant="outline" onClick={exportarCsv}>
@@ -159,24 +161,24 @@ export function Calculadora390({ taxYear }: Props) {
             {/* Summary cards */}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">IVA repercutido (cobrado)</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora390.resIvaRepercutido')}</p>
                 <p className="text-lg font-bold text-green-600">{formatMoney(totalRepercutido)}</p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">IVA soportado (pagado)</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora390.resIvaSoportado')}</p>
                 <p className="text-lg font-bold text-red-600">{formatMoney(totalSoportado)}</p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Compensaciones aplicadas</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora390.resCompensaciones')}</p>
                 <p className="text-lg font-semibold">{formatMoney(totalCompensaciones)}</p>
               </div>
               <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-                <p className="text-xs text-muted-foreground">Resultado neto IVA</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora390.resResultadoNeto')}</p>
                 <p className={`text-lg font-bold ${totalResultado >= 0 ? 'text-red-600' : 'text-green-600'}`}>
                   {formatMoney(Math.abs(totalResultado))}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {totalResultado >= 0 ? 'A ingresar en el año' : 'A devolver / compensar'}
+                  {totalResultado >= 0 ? t('calculadora390.resAIngresarAno') : t('calculadora390.resADevolverCompensar')}
                 </p>
               </div>
             </div>
@@ -186,52 +188,52 @@ export function Calculadora390({ taxYear }: Props) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-3 py-2 text-left font-medium">Concepto</th>
-                    <th className="px-3 py-2 text-right font-medium">Q1</th>
-                    <th className="px-3 py-2 text-right font-medium">Q2</th>
-                    <th className="px-3 py-2 text-right font-medium">Q3</th>
-                    <th className="px-3 py-2 text-right font-medium">Q4</th>
-                    <th className="px-3 py-2 text-right font-medium">Total</th>
+                    <th className="px-3 py-2 text-left font-medium">{t('calculadora390.cabConcepto')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora390.cabQ1')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora390.cabQ2')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora390.cabQ3')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora390.cabQ4')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora390.cabTotal')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-b">
-                    <td className="px-3 py-2 font-medium">Base imponible repercutida</td>
+                    <td className="px-3 py-2 font-medium">{t('calculadora390.filaBaseRepercutida')}</td>
                     {resultados.map((r, i) => (
                       <td key={i} className="px-3 py-2 text-right">{formatMoney(r.baseImponibleRepercutida + r.baseImponibleRepercutida10)}</td>
                     ))}
                     <td className="px-3 py-2 text-right font-medium">{formatMoney(totalIngresos)}</td>
                   </tr>
                   <tr className="border-b">
-                    <td className="px-3 py-2">Cuota IVA repercutida</td>
+                    <td className="px-3 py-2">{t('calculadora390.filaCuotaRepercutida')}</td>
                     {resultados.map((r, i) => (
                       <td key={i} className="px-3 py-2 text-right text-green-600">{formatMoney(r.totalCuotaRepercutida)}</td>
                     ))}
                     <td className="px-3 py-2 text-right font-medium text-green-600">{formatMoney(totalRepercutido)}</td>
                   </tr>
                   <tr className="border-b">
-                    <td className="px-3 py-2">Base imponible soportada</td>
+                    <td className="px-3 py-2">{t('calculadora390.filaBaseSoportada')}</td>
                     {resultados.map((r, i) => (
                       <td key={i} className="px-3 py-2 text-right">{formatMoney(r.baseImponibleSoportada)}</td>
                     ))}
                     <td className="px-3 py-2 text-right font-medium">{formatMoney(totalGastos)}</td>
                   </tr>
                   <tr className="border-b">
-                    <td className="px-3 py-2">Cuota IVA soportada</td>
+                    <td className="px-3 py-2">{t('calculadora390.filaCuotaSoportada')}</td>
                     {resultados.map((r, i) => (
                       <td key={i} className="px-3 py-2 text-right text-red-600">{formatMoney(r.totalCuotaSoportada)}</td>
                     ))}
                     <td className="px-3 py-2 text-right font-medium text-red-600">{formatMoney(totalSoportado)}</td>
                   </tr>
                   <tr className="border-b bg-muted/30">
-                    <td className="px-3 py-2 font-medium">Compensación trimestres anteriores</td>
+                    <td className="px-3 py-2 font-medium">{t('calculadora390.filaCompensacionAnterior')}</td>
                     {resultados.map((r, i) => (
                       <td key={i} className="px-3 py-2 text-right text-green-600">{r.compensacionAplicada > 0 ? `−${formatMoney(r.compensacionAplicada)}` : '—'}</td>
                     ))}
                     <td className="px-3 py-2 text-right font-medium">{formatMoney(totalCompensaciones)}</td>
                   </tr>
                   <tr className="bg-muted/30">
-                    <td className="px-3 py-2 font-bold">Resultado</td>
+                    <td className="px-3 py-2 font-bold">{t('calculadora390.filaResultado')}</td>
                     {resultados.map((r, i) => (
                       <td key={i} className={`px-3 py-2 text-right font-bold ${r.aIngresar > 0 ? 'text-red-600' : r.aDevolver > 0 ? 'text-green-600' : ''}`}>
                         {r.aIngresar > 0 ? formatMoney(r.aIngresar) : r.aDevolver > 0 ? `−${formatMoney(r.aDevolver)}` : r.aCompensar > 0 ? `${formatMoney(r.aCompensar)} ↻` : '0 €'}
@@ -246,8 +248,9 @@ export function Calculadora390({ taxYear }: Props) {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              {numFacturas} facturas en {taxYear}. Los saldos negativos se compensan entre trimestres del mismo año.
-              En Q4 el saldo negativo se devuelve (no queda pendiente).
+              {t('calculadora390.notaFinal')
+                .replace('{n}', String(numFacturas))
+                .replace('{year}', String(taxYear))}
             </p>
           </>
         )}

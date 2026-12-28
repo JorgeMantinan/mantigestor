@@ -11,8 +11,10 @@ import { GUIA_MODELO_220 } from '@/lib/fiscal/guia-fiscal'
 import { calcularModelo220 } from '@mantigestor/utils'
 import type { EntidadGrupo } from '@mantigestor/utils'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 export function CalculadoraModelo220() {
+  const { t } = useLanguage()
   const [entidades, setEntidades] = useState<EntidadGrupo[]>([])
   const [nombre, setNombre] = useState('')
   const [nif, setNif] = useState('')
@@ -52,36 +54,36 @@ export function CalculadoraModelo220() {
       <BotonPDF elementId="pdf-modelo-220" filename="modelo-220" />
       <Card>
       <CardHeader>
-        <CardTitle>Modelo 220 — IS consolidación fiscal</CardTitle>
-        <CardDescription>Declaración del impuesto de sociedades para grupos</CardDescription>
+        <CardTitle>{t('calculadora220.titulo')}</CardTitle>
+        <CardDescription>{t('calculadora220.descripcion')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>Nombre de la entidad</Label>
-            <Input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Razón social" />
+            <Label>{t('calculadora220.lblNombre')}</Label>
+            <Input value={nombre} onChange={e => setNombre(e.target.value)} placeholder={t('calculadora220.phRazonSocial')} />
           </div>
           <div className="space-y-2">
             <Label>NIF</Label>
             <Input value={nif} onChange={e => setNif(e.target.value)} placeholder="B12345678" />
           </div>
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="baseImponible" ayuda={GUIA_MODELO_220.baseImponible}>Base imponible (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="baseImponible" ayuda={GUIA_MODELO_220.baseImponible}>{t('calculadora220.lblBaseImponible')}</LabelConAyuda>
             <Input id="baseImponible" type="number" step="0.01" value={base} onChange={e => setBase(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="cuotaIntegra" ayuda={GUIA_MODELO_220.cuotaIntegra}>Cuota íntegra (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="cuotaIntegra" ayuda={GUIA_MODELO_220.cuotaIntegra}>{t('calculadora220.lblCuotaIntegra')}</LabelConAyuda>
             <Input id="cuotaIntegra" type="number" step="0.01" value={cuota} onChange={e => setCuota(e.target.value)} placeholder="0.00" />
           </div>
         </div>
 
         <Button variant="outline" onClick={addEntidad} disabled={!nombre || !base || !cuota}>
-          Añadir entidad
+          {t('calculadora220.anadirEntidad')}
         </Button>
 
         {entidades.length > 0 && (
           <div className="space-y-2">
-            <h4 className="font-medium text-sm">Entidades del grupo</h4>
+            <h4 className="font-medium text-sm">{t('calculadora220.entidadesGrupo')}</h4>
             {entidades.map((ent, i) => (
               <div key={i} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                 <div>
@@ -89,8 +91,8 @@ export function CalculadoraModelo220() {
                   {ent.nif && <span className="text-muted-foreground ml-2">({ent.nif})</span>}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span>Base: {eur(ent.baseImponible)}</span>
-                  <span className="font-medium">Cuota: {eur(ent.cuotaIntegra)}</span>
+                  <span>{t('calculadora220.etqBase')}: {eur(ent.baseImponible)}</span>
+                  <span className="font-medium">{t('calculadora220.etqCuota')}: {eur(ent.cuotaIntegra)}</span>
                   <Button variant="ghost" size="sm" onClick={() => removeEntidad(i)}>✕</Button>
                 </div>
               </div>
@@ -99,29 +101,29 @@ export function CalculadoraModelo220() {
         )}
 
         <div className="max-w-xs space-y-2">
-          <Label>Pagos anteriores (€)</Label>
+          <Label>{t('calculadora220.lblPagosAnteriores')}</Label>
           <Input type="number" step="0.01" value={pagosAnt} onChange={e => setPagosAnt(e.target.value)} placeholder="0.00" />
         </div>
 
         {entidades.length > 0 && (
           <dl className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Base imponible total</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora220.resBaseTotal')}</dt>
               <dd className="text-lg font-semibold">{eur(resultado.totalBaseImponible)}</dd>
             </div>
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Cuota consolidada</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora220.resCuotaConsolidada')}</dt>
               <dd className="text-lg font-semibold">{eur(resultado.cuotaConsolidada)}</dd>
             </div>
             {resultado.aPagar > 0 && (
               <div className="rounded-lg border border-red-500/50 bg-red-500/5 p-3">
-                <dt className="text-xs text-muted-foreground">Total a pagar</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora220.resTotalAPagar')}</dt>
                 <dd className="text-lg font-bold text-red-600">{eur(resultado.aPagar)}</dd>
               </div>
             )}
             {resultado.aDevolver > 0 && (
               <div className="rounded-lg border border-green-500/50 bg-green-500/5 p-3">
-                <dt className="text-xs text-muted-foreground">Total a devolver</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora220.resTotalADevolver')}</dt>
                 <dd className="text-lg font-bold text-green-600">{eur(resultado.aDevolver)}</dd>
               </div>
             )}

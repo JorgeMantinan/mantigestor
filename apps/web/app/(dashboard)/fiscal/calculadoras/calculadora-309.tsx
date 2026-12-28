@@ -9,6 +9,7 @@ import { calcularModelo309, MOTIVOS_309, type Liquidacion309, type Motivo309 } f
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_309 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatoEuros = (euros: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(euros)
@@ -32,6 +33,7 @@ interface Props {
 }
 
 export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
+  const { t } = useLanguage()
   const [motivo, setMotivo] = useState<Motivo309>('operacionNoPeriodica')
   const [ejercicioOriginal, setEjercicioOriginal] = useState(String(taxYear ?? ''))
   const [periodoOriginal, setPeriodoOriginal] = useState('')
@@ -90,10 +92,9 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
-              <CardTitle>Modelo 309 — IVA: declaración-liquidación no periódica</CardTitle>
+              <CardTitle>{t('calculadora309.titulo')}</CardTitle>
               <CardDescription>
-                No es el régimen simplificado: se usa para liquidar operaciones fuera del 303 periódico y,
-                sobre todo, para rectificar autoliquidaciones del 303/322 ya presentadas.
+                {t('calculadora309.descripcion')}
               </CardDescription>
             </div>
           </div>
@@ -102,7 +103,7 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <LabelConAyuda htmlFor="m309-motivo" ayuda={GUIA_MODELO_309.motivo}>
-                Motivo
+                {t('calculadora309.lblMotivo')}
               </LabelConAyuda>
               <select
                 id="m309-motivo"
@@ -119,8 +120,7 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
             </div>
             <div className="flex items-end">
               <div className="w-full rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-                <strong>Plazo:</strong> el del periodo del 303/322 que se rectifica (p. ej. 4º trimestre: hasta
-                el 30 de enero).
+                <strong>{t('calculadora309.plazoEtiqueta')}</strong> {t('calculadora309.plazoTexto')}
               </div>
             </div>
           </div>
@@ -129,7 +129,7 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <LabelConAyuda htmlFor="m309-ejercicio" ayuda={GUIA_MODELO_309.periodoOriginal}>
-                  Ejercicio original
+                  {t('calculadora309.lblEjercicioOriginal')}
                 </LabelConAyuda>
                 <Input
                   id="m309-ejercicio"
@@ -142,18 +142,18 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium" htmlFor="m309-periodo">
-                  Periodo original
+                  {t('calculadora309.lblPeriodoOriginal')}
                 </label>
                 <Input
                   id="m309-periodo"
-                  placeholder="T1, T2, T3, T4 o M01-M12"
+                  placeholder={t('calculadora309.phPeriodo')}
                   value={periodoOriginal}
                   onChange={e => setPeriodoOriginal(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium" htmlFor="m309-resultado-original">
-                  Resultado de la autoliquidación original (€)
+                  {t('calculadora309.lblResultadoOriginal')}
                 </label>
                 <Input
                   id="m309-resultado-original"
@@ -169,13 +169,13 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
 
           <div className="space-y-3">
             <div className="hidden grid-cols-[1fr_2fr_2rem] gap-3 px-1 text-xs text-muted-foreground sm:grid">
-              <span>Tipo (%)</span>
-              <span>Base imponible (€) — negativa = soportada</span>
+              <span>{t('calculadora309.cabTipo')}</span>
+              <span>{t('calculadora309.cabBase')}</span>
               <span />
             </div>
             {filas.map(f => (
               <div key={f.id} className="grid grid-cols-[1fr] gap-3 sm:grid-cols-[1fr_2fr_2rem] sm:items-center">
-                <select className={selectCls} value={f.tipo} onChange={e => update(f.id, { tipo: e.target.value })} aria-label="Tipo impositivo">
+                <select className={selectCls} value={f.tipo} onChange={e => update(f.id, { tipo: e.target.value })} aria-label={t('calculadora309.ariaTipo')}>
                   <option value="21">21 %</option>
                   <option value="10">10 %</option>
                   <option value="4">4 %</option>
@@ -187,13 +187,13 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
                   placeholder="1000.00"
                   value={f.base}
                   onChange={e => update(f.id, { base: e.target.value })}
-                  aria-label="Base imponible"
+                  aria-label={t('calculadora309.ariaBase')}
                 />
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-10 w-10"
-                  aria-label="Eliminar operación"
+                  aria-label={t('calculadora309.ariaEliminar')}
                   disabled={filas.length === 1}
                   onClick={() => setFilas(prev => prev.filter(x => x.id !== f.id))}
                 >
@@ -202,14 +202,14 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
               </div>
             ))}
             <Button variant="outline" size="sm" onClick={() => setFilas(prev => [...prev, filaVacia()])}>
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> Añadir operación
+              <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> {t('calculadora309.anadirOperacion')}
             </Button>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="m309-deducciones">
-                Deducciones / regularizaciones (€)
+                {t('calculadora309.lblDeducciones')}
               </label>
               <Input
                 id="m309-deducciones"
@@ -226,16 +226,16 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
           {hasData && (
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Cuota devengada</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora309.resCuotaDevengada')}</dt>
                 <dd className="text-lg font-semibold">{formatoEuros(resultado.cuotaDevengadaCents / 100)}</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Cuota soportada</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora309.resCuotaSoportada')}</dt>
                 <dd className="text-lg font-semibold">{formatoEuros(resultado.cuotaSoportadaCents / 100)}</dd>
               </div>
               <div className="rounded-lg border p-3">
                 <dt className="text-xs text-muted-foreground">
-                  {resultado.esRectificativa ? 'Diferencia vs. original' : 'Liquidación'}
+                  {resultado.esRectificativa ? t('calculadora309.resDiferencia') : t('calculadora309.resLiquidacion')}
                 </dt>
                 <dd className="text-lg font-semibold">
                   {formatoEuros((resultado.esRectificativa ? resultado.diferenciaCents : resultado.liquidacionCents) / 100)}
@@ -243,7 +243,7 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
               </div>
               <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
                 <dt className="text-xs text-muted-foreground">
-                  {resultado.resultadoCents >= 0 ? 'A ingresar' : 'A devolver'}
+                  {resultado.resultadoCents >= 0 ? t('calculadora309.resAIngresar') : t('calculadora309.resADevolver')}
                 </dt>
                 <dd className="text-2xl font-bold text-primary">
                   {formatoEuros(Math.abs(resultado.resultadoCents) / 100)}
@@ -268,7 +268,7 @@ export function CalculadoraModelo309({ taxYear, datosIniciales }: Props) {
 
           {!hasData && (
             <p className="text-sm text-muted-foreground">
-              Introduce las bases de la liquidación (positivas devengadas, negativas soportadas).
+              {t('calculadora309.vacio')}
             </p>
           )}
         </CardContent>

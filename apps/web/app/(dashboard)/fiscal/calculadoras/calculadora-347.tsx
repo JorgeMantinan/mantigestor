@@ -15,8 +15,10 @@ import { BotonPDF } from '@/components/boton-pdf'
 import { generar347Automatico } from '@/lib/fiscal/auto-347'
 import { createClient } from '@/lib/supabase/client'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 
 export function CalculadoraModelo347() {
+  const { t } = useLanguage()
   const [operaciones, setOperaciones] = useState<OperacionTercero[]>([])
   const [tercero, setTercero] = useState('')
   const [nif, setNif] = useState('')
@@ -87,9 +89,9 @@ export function CalculadoraModelo347() {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Modelo 347 — Operaciones con terceros</CardTitle>
+            <CardTitle>{t('calculadora347.titulo')}</CardTitle>
             <CardDescription>
-              Declaración informativa obligatoria si las operaciones con un tercero superan los 3.005,06€
+              {t('calculadora347.descripcion')}
             </CardDescription>
           </div>
           <Button
@@ -104,41 +106,41 @@ export function CalculadoraModelo347() {
             ) : (
               <Database className="mr-1 h-3 w-3" aria-hidden="true" />
             )}
-            {cargando ? 'Cargando...' : 'Cargar datos'}
+            {cargando ? t('common.loading') : t('calculadora347.cargarDatos')}
           </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="m347-tercero" ayuda={GUIA_MODELO_347.tercero}>Tercero</LabelConAyuda>
-            <Input id="m347-tercero" value={tercero} onChange={e => setTercero(e.target.value)} placeholder="Nombre o razón social" />
+            <LabelConAyuda htmlFor="m347-tercero" ayuda={GUIA_MODELO_347.tercero}>{t('calculadora347.lblTercero')}</LabelConAyuda>
+            <Input id="m347-tercero" value={tercero} onChange={e => setTercero(e.target.value)} placeholder={t('calculadora347.phNombre')} />
           </div>
           <div className="space-y-2">
             <Label>NIF</Label>
             <Input value={nif} onChange={e => setNif(e.target.value)} placeholder="B12345678" />
           </div>
           <div className="space-y-2">
-            <Label>Importe compras (€)</Label>
+            <Label>{t('calculadora347.lblCompras')}</Label>
             <Input type="number" step="0.01" value={importeCompra} onChange={e => setImporteCompra(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <Label>Importe ventas (€)</Label>
+            <Label>{t('calculadora347.lblVentas')}</Label>
             <Input type="number" step="0.01" value={importeVenta} onChange={e => setImporteVenta(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="m347-pendientes" ayuda={GUIA_MODELO_347.importeTotal}>Cantidades pendientes (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="m347-pendientes" ayuda={GUIA_MODELO_347.importeTotal}>{t('calculadora347.lblPendientes')}</LabelConAyuda>
             <Input id="m347-pendientes" type="number" step="0.01" value={cantidadesPendientes} onChange={e => setCantidadesPendientes(e.target.value)} placeholder="0.00" />
           </div>
         </div>
 
         <Button variant="outline" onClick={addOperacion} disabled={!tercero || !nif}>
-          Añadir operación
+          {t('calculadora347.anadirOperacion')}
         </Button>
 
         {operaciones.length > 0 && (
           <div className="space-y-3">
-            <h4 className="font-medium text-sm">Operaciones ({operaciones.length})</h4>
+            <h4 className="font-medium text-sm">{t('calculadora347.listaOperaciones')} ({operaciones.length})</h4>
             <div className="space-y-2">
               {operaciones.map((op, i) => (
                 <div key={i} className="flex items-center justify-between rounded-lg border p-3 text-sm">
@@ -146,7 +148,7 @@ export function CalculadoraModelo347() {
                     <span className="font-medium">{op.tercero}</span>
                     <span className="text-muted-foreground ml-2">{op.nif}</span>
                     <span className="text-muted-foreground ml-2">
-                      — Compra: {eur(op.importeCompra)} / Venta: {eur(op.importeVenta)}
+                      — {t('calculadora347.filaCompra')}: {eur(op.importeCompra)} / {t('calculadora347.filaVenta')}: {eur(op.importeVenta)}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -161,23 +163,23 @@ export function CalculadoraModelo347() {
 
         <dl className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Terceros declarados</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora347.resTercerosDeclarados')}</dt>
             <dd className="text-lg font-semibold">{operaciones.length}</dd>
           </div>
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Terceros obligatorios (&gt;3.005,06€)</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora347.resTercerosObligatorios')}</dt>
             <dd className="text-lg font-semibold">{resultado.numTerceros}</dd>
           </div>
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Total compras</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora347.resTotalCompras')}</dt>
             <dd className="text-lg font-semibold">{eur(resultado.totalCompras)}</dd>
           </div>
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Total ventas</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora347.resTotalVentas')}</dt>
             <dd className="text-lg font-semibold">{eur(resultado.totalVentas)}</dd>
           </div>
           <div className={`rounded-lg border p-3 sm:col-span-2 ${resultado.obligatorio ? 'border-red-500/50 bg-red-500/5' : 'border-green-500/50 bg-green-500/5'}`}>
-            <dt className="text-xs text-muted-foreground">Resultado</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora347.resResultado')}</dt>
             <dd className={`font-bold ${resultado.obligatorio ? 'text-red-600' : 'text-green-600'}`}>
               {resultado.resumen}
             </dd>

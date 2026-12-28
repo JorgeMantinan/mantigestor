@@ -11,8 +11,10 @@ import { GUIA_MODELO_232 } from '@/lib/fiscal/guia-fiscal'
 import { calcularModelo232, METODOS_VINCULACION } from '@mantigestor/utils'
 import type { OperacionVinculada } from '@mantigestor/utils'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 export function CalculadoraModelo232() {
+  const { t } = useLanguage()
   const [operaciones, setOperaciones] = useState<OperacionVinculada[]>([])
   const [tipo, setTipo] = useState('')
   const [contraparte, setContraparte] = useState('')
@@ -46,29 +48,29 @@ export function CalculadoraModelo232() {
       <BotonPDF elementId="pdf-modelo-232" filename="modelo-232" />
       <Card>
       <CardHeader>
-        <CardTitle>Modelo 232 — Operaciones vinculadas</CardTitle>
-        <CardDescription>Obligatorio si el volumen supera los 250.000€</CardDescription>
+        <CardTitle>{t('calculadora232.titulo')}</CardTitle>
+        <CardDescription>{t('calculadora232.descripcion')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="tipoOperacion" ayuda={GUIA_MODELO_232.tipoOperacion}>Tipo de operación</LabelConAyuda>
-            <Input id="tipoOperacion" value={tipo} onChange={e => setTipo(e.target.value)} placeholder="Ej: Compraventa, Servicios..." />
+            <LabelConAyuda htmlFor="tipoOperacion" ayuda={GUIA_MODELO_232.tipoOperacion}>{t('calculadora232.lblTipoOperacion')}</LabelConAyuda>
+            <Input id="tipoOperacion" value={tipo} onChange={e => setTipo(e.target.value)} placeholder={t('calculadora232.phTipoOperacion')} />
           </div>
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="contraparte" ayuda={GUIA_MODELO_232.contraparte}>Contraparte</LabelConAyuda>
-            <Input id="contraparte" value={contraparte} onChange={e => setContraparte(e.target.value)} placeholder="Nombre o razón social" />
+            <LabelConAyuda htmlFor="contraparte" ayuda={GUIA_MODELO_232.contraparte}>{t('calculadora232.lblContraparte')}</LabelConAyuda>
+            <Input id="contraparte" value={contraparte} onChange={e => setContraparte(e.target.value)} placeholder={t('calculadora232.phNombre')} />
           </div>
           <div className="space-y-2">
             <Label>NIF</Label>
             <Input value={nif} onChange={e => setNif(e.target.value)} placeholder="B12345678" />
           </div>
           <div className="space-y-2">
-            <Label>Importe (€)</Label>
+            <Label>{t('calculadora232.lblImporte')}</Label>
             <Input type="number" step="0.01" value={importe} onChange={e => setImporte(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="metodoValoracion" ayuda={GUIA_MODELO_232.metodoValoracion}>Método de valoración</LabelConAyuda>
+            <LabelConAyuda htmlFor="metodoValoracion" ayuda={GUIA_MODELO_232.metodoValoracion}>{t('calculadora232.lblMetodoValoracion')}</LabelConAyuda>
             <select id="metodoValoracion" value={metodo} onChange={e => setMetodo(e.target.value)}
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
               {METODOS_VINCULACION.map(m => <option key={m} value={m}>{m}</option>)}
@@ -77,12 +79,12 @@ export function CalculadoraModelo232() {
         </div>
 
         <Button variant="outline" onClick={addOperacion} disabled={!tipo || !contraparte || !importe}>
-          Añadir operación
+          {t('calculadora232.anadirOperacion')}
         </Button>
 
         {operaciones.length > 0 && (
           <div className="space-y-2">
-            <h4 className="font-medium text-sm">Operaciones</h4>
+            <h4 className="font-medium text-sm">{t('calculadora232.listaOperaciones')}</h4>
             {operaciones.map((op, i) => (
               <div key={i} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                 <div>
@@ -101,15 +103,15 @@ export function CalculadoraModelo232() {
 
         <dl className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Nº operaciones</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora232.resNumOperaciones')}</dt>
             <dd className="text-lg font-semibold">{resultado.numOperaciones}</dd>
           </div>
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Total vinculadas</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora232.resTotalVinculadas')}</dt>
             <dd className="text-lg font-semibold">{eur(resultado.totalVinculadas)}</dd>
           </div>
           <div className={`rounded-lg border p-3 sm:col-span-2 ${resultado.obligatorio ? 'border-red-500/50 bg-red-500/5' : 'border-green-500/50 bg-green-500/5'}`}>
-            <dt className="text-xs text-muted-foreground">Estado</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora232.resEstado')}</dt>
             <dd className={`text-sm font-bold ${resultado.obligatorio ? 'text-red-600' : 'text-green-600'}`}>
               {resultado.resumen}
             </dd>
