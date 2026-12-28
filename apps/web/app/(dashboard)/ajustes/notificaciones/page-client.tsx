@@ -5,8 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Bell, Mail, Save, Loader2, Zap, Shield, BellOff } from 'lucide-react'
+import { Bell, Mail, Save, Loader2, Zap, Shield, BellOff, Smartphone } from 'lucide-react'
 import { useLanguage } from '@/contexts/language-context'
+import {
+  isPushSupported,
+  getExistingSubscription,
+  subscribeToPush,
+  unsubscribeFromPush,
+  subscriptionToJSON,
+} from '@/lib/push-notifications'
 
 interface Preferencia {
   canal: 'in_app' | 'email'
@@ -41,6 +48,17 @@ export function NotificacionesPageClient() {
   const [guardando, setGuardando] = useState(false)
   const [exito, setExito] = useState(false)
   const [error, setError] = useState('')
+  // PWA (#pwa): suscripción a push del navegador — el botón que faltaba
+  // (endpoints y lib ya existían; había0 suscripciones en la BD)
+  const [pushSoportado, setPushSoportado] = useState(false)
+  const [pushActivo, setPushActivo] = useState(false)
+  const [pushCargando, setPushCargando] = useState(false)
+  const [pushError, setPushError] = useState('')
+
+  useEffect(() => {
+    setPushSoportado(isPushSupported())
+    getExistingSubscription().then(s => setPushActivo(!!s)).catch(() => undefined)
+  }, [])
 
   const cargarPreferencias = useCallback(async () => {
     try {
@@ -110,6 +128,46 @@ export function NotificacionesPageClient() {
     setGuardando(false)
   }
 
+  /** PWA: pide permiso, se suscribe y la guarda en el servidor */
+  async function activarPush() {
+    setPushCargando(true)
+    setPushError('')
+    try {
+      const registration = await navigator.serviceWorker.ready
+      const sub = await subscribeToPush(registration)
+      if (!sub) {
+        setPushError(t('notificacionesConfig.pushDenegado'))
+        return
+      }
+      const res = await fetch('/api/push-subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: subscriptionToJSON(sub) }),
+      })
+      if (!res.ok) throw new Error('subscribe')
+      setPushActivo(true)
+    } catch {
+      setPushError(t('notificacionesConfig.pushError'))
+    } finally {
+      setPushCargando(false)
+    }
+  }
+
+  /** PWA: anula la suscripción local y la borra del servidor */
+  async function desactivarPush() {
+    setPushCargando(true)
+    setPushError('')
+    try {
+      await unsubscribeFromPush()
+      await fetch('/api/push-unsubscribe', { method: 'POST' }).catch(() => undefined)
+      setPushActivo(false)
+    } catch {
+      setPushError(t('notificacionesConfig.pushError'))
+    } finally {
+      setPushCargando(false)
+    }
+  }
+
   if (cargando) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
@@ -126,6 +184,43 @@ export function NotificacionesPageClient() {
         <h1 className="text-3xl font-heading font-bold tracking-tight">{t('notificacionesConfig.titulo')}</h1>
         <p className="text-muted-foreground">{t('notificacionesConfig.subtitulo')}</p>
       </div>
+
+      {/* PWA (#pwa): suscripción a push del navegador */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Smartphone className="h-4 w-4" aria-hidden="true" />
+            {t('notificacionesConfig.pushTitulo')}
+          </CardTitle>
+          <CardDescription>{t('notificacionesConfig.pushDesc')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!pushSoportado ? (
+            <p className="text-sm text-muted-foreground">{t('notificacionesConfig.pushNoSoportado')}</p>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {pushActivo ? t('notificacionesConfig.pushActivo') : t('notificacionesConfig.pushInactivo')}
+              </p>
+              <div className="flex gap-2">
+                {pushActivo ? (
+                  <Button variant="outline" size="sm" onClick={() => void desactivarPush()} disabled={pushCargando}>
+                    {pushCargando ? t('common.guardando') : t('notificacionesConfig.pushDesactivar')}
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => void activarPush()} disabled={pushCargando}>
+                    {pushCargando
+                      ? <Loader2 className="mr-1 h-3 w-3 animate-spin" aria-hidden="true" />
+                      : <Bell className="mr-1 h-3 w-3" aria-hidden="true" />}
+                    {t('notificacionesConfig.pushActivar')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+          {pushError && <p className="mt-2 text-sm text-destructive">{pushError}</p>}
+        </CardContent>
+      </Card>
 
       {/* Presets */}
       <Card className="border-dashed">

@@ -42,7 +42,8 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   icons: {
     icon: '/favicon.svg',
-    apple: '/icon.svg',
+    // Safari/iOS NO aceptan SVG en apple-touch-icon: hace falta el PNG180
+    apple: '/apple-touch-icon.png',
   },
 }
 
