@@ -12,6 +12,7 @@ import { BotonPDF } from '@/components/boton-pdf'
 import { generar130Automatico } from '@/lib/fiscal/auto-130'
 import { createClient } from '@/lib/supabase/client'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 
 const fEuropeo = (n: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n)
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export function Calculadora130({ taxYear = 2026, datosIniciales }: Props) {
+  const { t } = useLanguage()
   const [ingresos, setIngresos] = useState(datosIniciales?.ingresos != null ? String(datosIniciales.ingresos) : '')
   const [gastos, setGastos] = useState(datosIniciales?.gastos != null ? String(datosIniciales.gastos) : '')
   const [pagosAnteriores, setPagosAnteriores] = useState(datosIniciales?.pagosAnteriores != null ? String(datosIniciales.pagosAnteriores) : '')
@@ -105,11 +107,9 @@ export function Calculadora130({ taxYear = 2026, datosIniciales }: Props) {
             <div className="flex items-center gap-2">
               <Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
               <div>
-                <CardTitle>Modelo 130 — Pago fraccionado IRPF ({taxYear})</CardTitle>
+                <CardTitle>{t('calculadora130.titulo').replace('{year}', String(taxYear))}</CardTitle>
                 <CardDescription>
-                  Pago fraccionado trimestral en estimación directa: 20% sobre el rendimiento neto
-                  acumulado, con la minoración por rendimientos previos (25-100 €) y la deducción
-                  del 2% por vivienda cuando procedan.
+                  {t('calculadora130.descripcion')}
                 </CardDescription>
               </div>
             </div>
@@ -121,48 +121,48 @@ export function Calculadora130({ taxYear = 2026, datosIniciales }: Props) {
               disabled={cargando}
             >
               <Database className="mr-1 h-3 w-3" aria-hidden="true" />
-              {cargando ? 'Cargando...' : 'Cargar datos'}
+              {cargando ? t('common.loading') : t('calculadora130.cargarDatos')}
             </Button>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Trimestre selector */}
           <div className="flex gap-2">
-            {([1, 2, 3, 4] as const).map(t => (
+            {([1, 2, 3, 4] as const).map(n => (
               <Button
-                key={t}
+                key={n}
                 type="button"
                 size="sm"
-                variant={trimestre === t ? 'secondary' : 'outline'}
-                onClick={() => setTrimestre(t)}
+                variant={trimestre === n ? 'secondary' : 'outline'}
+                onClick={() => setTrimestre(n)}
               >
-                {t}º Trim
+                {t('calculadora130.trimestre').replace('{n}', String(n))}
               </Button>
             ))}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="s130-ingresos" ayuda={GUIA_MODELO_130.ingresos}>Ingresos acumulados del año (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="s130-ingresos" ayuda={GUIA_MODELO_130.ingresos}>{t('calculadora130.ingresosAcumulados')}</LabelConAyuda>
               <Input id="s130-ingresos" type="number" min="0" step="0.01" placeholder="0.00" value={ingresos} onChange={e => setIngresos(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="s130-gastos" ayuda={GUIA_MODELO_130.gastos}>Gastos deducibles acumulados (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="s130-gastos" ayuda={GUIA_MODELO_130.gastos}>{t('calculadora130.gastosAcumulados')}</LabelConAyuda>
               <Input id="s130-gastos" type="number" min="0" step="0.01" placeholder="0.00" value={gastos} onChange={e => setGastos(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="s130-pagos" ayuda={GUIA_MODELO_130.pagosAnteriores}>Pagos fraccionados ya ingresados (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="s130-pagos" ayuda={GUIA_MODELO_130.pagosAnteriores}>{t('calculadora130.pagosFraccionados')}</LabelConAyuda>
               <Input id="s130-pagos" type="number" min="0" step="0.01" placeholder="0.00" value={pagosAnteriores} onChange={e => setPagosAnteriores(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="s130-retenciones">Retenciones de nómina (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="s130-retenciones">{t('calculadora130.retencionesNomina')}</LabelConAyuda>
               <Input id="s130-retenciones" type="number" min="0" step="0.01" placeholder="0.00" value={retenciones} onChange={e => setRetenciones(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="s130-previos">Rendimientos netos ejercicio anterior (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="s130-previos">{t('calculadora130.rendimientosPrevios')}</LabelConAyuda>
               <Input id="s130-previos" type="number" min="0" step="0.01" placeholder="0.00" value={previos} onChange={e => setPrevios(e.target.value)} />
               <p className="text-xs text-muted-foreground">
-                Da derecho a la minoración de 25/50/75/100 € si no superas 12.000/11.000/10.000/9.000 €.
+                {t('calculadora130.ayudaMinoracion')}
               </p>
             </div>
           </div>
@@ -175,36 +175,34 @@ export function Calculadora130({ taxYear = 2026, datosIniciales }: Props) {
               onChange={e => setVivienda(e.target.checked)}
             />
             <span>
-              Aplico la deducción del 2% por adquisición de vivienda habitual (financiación ajena con
-              derecho a la deducción, sin otras actividades ni rendimientos del trabajo comunicados;
-              rendimientos previsibles &lt; 33.007,20 €; tope 660,14 € por trimestre).
+              {t('calculadora130.checkVivienda')}
             </span>
           </label>
 
           {hasData && (
             <dl className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Rendimiento neto</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora130.rendimientoNeto')}</dt>
                 <dd className="text-lg font-semibold">{fEuropeo(resultado.rendimientoNeto)}</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Cuota íntegra (20%)</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora130.cuotaIntegra')}</dt>
                 <dd className="text-lg font-semibold">{fEuropeo(resultado.cuotaIntegra)}</dd>
               </div>
               {resultado.minoracionOficial > 0 && (
                 <div className="rounded-lg border p-3">
-                  <dt className="text-xs text-muted-foreground">Minoración rendimientos previos</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora130.minoracionPrevios')}</dt>
                   <dd className="text-lg font-semibold text-green-600">−{fEuropeo(resultado.minoracionOficial)}</dd>
                 </div>
               )}
               {resultado.deduccionVivienda > 0 && (
                 <div className="rounded-lg border p-3">
-                  <dt className="text-xs text-muted-foreground">Deducción vivienda (2%)</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora130.deduccionVivienda')}</dt>
                   <dd className="text-lg font-semibold text-green-600">−{fEuropeo(resultado.deduccionVivienda)}</dd>
                 </div>
               )}
               <div className={`rounded-lg border p-3 ${resultado.aIngresar > 0 ? 'border-amber-500/50 bg-amber-500/5' : 'border-green-500/50 bg-green-500/5'}`}>
-                <dt className="text-xs text-muted-foreground">{resultado.aIngresar > 0 ? 'A ingresar' : 'Cuota cubierta'}</dt>
+                <dt className="text-xs text-muted-foreground">{resultado.aIngresar > 0 ? t('calculadora130.aIngresar') : t('calculadora130.cuotaCubierta')}</dt>
                 <dd className={`text-lg font-bold flex items-center gap-1 ${resultado.aIngresar > 0 ? 'text-amber-600' : 'text-green-600'}`}>
                   {resultado.aIngresar > 0 ? (
                     <><TrendingUp className="h-4 w-4" aria-hidden="true" />{fEuropeo(resultado.aIngresar)}</>
@@ -217,22 +215,22 @@ export function Calculadora130({ taxYear = 2026, datosIniciales }: Props) {
           )}
 
           <div className="space-y-3">
-            <p className="text-sm font-medium">Secuencia anual por trimestres (beneficio neto de cada trimestre)</p>
+            <p className="text-sm font-medium">{t('calculadora130.secuenciaTitulo')}</p>
             <div className="grid gap-2 sm:grid-cols-4">
               <div className="space-y-1">
-                <label htmlFor="s130-t1" className="text-xs text-muted-foreground">1T (€)</label>
+                <label htmlFor="s130-t1" className="text-xs text-muted-foreground">{t('calculadora130.etiquetaTrimestre').replace('{n}', '1')}</label>
                 <Input id="s130-t1" type="number" step="0.01" placeholder="0.00" value={trim1} onChange={e => setTrim1(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <label htmlFor="s130-t2" className="text-xs text-muted-foreground">2T (€)</label>
+                <label htmlFor="s130-t2" className="text-xs text-muted-foreground">{t('calculadora130.etiquetaTrimestre').replace('{n}', '2')}</label>
                 <Input id="s130-t2" type="number" step="0.01" placeholder="0.00" value={trim2} onChange={e => setTrim2(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <label htmlFor="s130-t3" className="text-xs text-muted-foreground">3T (€)</label>
+                <label htmlFor="s130-t3" className="text-xs text-muted-foreground">{t('calculadora130.etiquetaTrimestre').replace('{n}', '3')}</label>
                 <Input id="s130-t3" type="number" step="0.01" placeholder="0.00" value={trim3} onChange={e => setTrim3(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <label htmlFor="s130-t4" className="text-xs text-muted-foreground">4T (€)</label>
+                <label htmlFor="s130-t4" className="text-xs text-muted-foreground">{t('calculadora130.etiquetaTrimestre').replace('{n}', '4')}</label>
                 <Input id="s130-t4" type="number" step="0.01" placeholder="0.00" value={trim4} onChange={e => setTrim4(e.target.value)} />
               </div>
             </div>
@@ -242,16 +240,16 @@ export function Calculadora130({ taxYear = 2026, datosIniciales }: Props) {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b bg-muted/50">
-                      <th className="px-3 py-2 text-left font-medium">Trimestre</th>
-                      <th className="px-3 py-2 text-right font-medium">Beneficio acumulado</th>
-                      <th className="px-3 py-2 text-right font-medium">Cuota acumulada (20%)</th>
-                      <th className="px-3 py-2 text-right font-medium">A ingresar</th>
+                      <th className="px-3 py-2 text-left font-medium">{t('calculadora130.cabTrimestre')}</th>
+                      <th className="px-3 py-2 text-right font-medium">{t('calculadora130.cabBeneficio')}</th>
+                      <th className="px-3 py-2 text-right font-medium">{t('calculadora130.cabCuota')}</th>
+                      <th className="px-3 py-2 text-right font-medium">{t('calculadora130.cabAIngresar')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {secuencia.map(f => (
                       <tr key={f.trimestre} className="border-b">
-                        <td className="px-3 py-2 font-medium">{f.trimestre}T</td>
+                        <td className="px-3 py-2 font-medium">{t('calculadora130.etiquetaPeriodo').replace('{n}', String(f.trimestre))}</td>
                         <td className="px-3 py-2 text-right">{fEuropeo(f.beneficioAcumulado)}</td>
                         <td className="px-3 py-2 text-right">{fEuropeo(f.cuotaAcumulada)}</td>
                         <td className="px-3 py-2 text-right font-semibold text-amber-600">{fEuropeo(f.aIngresar)}</td>
@@ -263,8 +261,7 @@ export function Calculadora130({ taxYear = 2026, datosIniciales }: Props) {
             )}
 
             <p className="text-xs text-muted-foreground">
-              La cuota se calcula sobre el rendimiento neto ACUMULADO del año y se restan los pagos ya ingresados
-              (art. 110 LIRPF). Plazos: 20 de abril, 20 de julio, 20 de octubre y 30 de enero del año siguiente.
+              {t('calculadora130.notaFinal')}
             </p>
           </div>
         </CardContent>

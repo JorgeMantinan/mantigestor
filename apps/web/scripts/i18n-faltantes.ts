@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { es } from '../lib/i18n/es'
+import { es } from '../lib/i18n/es.ts'
 
 const ROOT = process.cwd()
 const SKIP_DIRS = new Set(['ui', 'node_modules', '.next'])

@@ -10,14 +10,13 @@ import { calcularModelo170, type MedioCobro170, type Operacion170 } from '@manti
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_170 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatoEuros = (euros: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(euros)
 
 const selectCls =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50'
-
-const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 interface FilaUI {
   id: string
@@ -31,11 +30,22 @@ interface Props {
 }
 
 export function CalculadoraModelo170({ taxYear }: Props) {
+  const { t } = useLanguage()
   const mensual = taxYear >= 2026
   const [mes, setMes] = useState<number>(1)
   const [filas, setFilas] = useState<FilaUI[]>([
     { id: crypto.randomUUID(), fecha: `${taxYear}-01-15`, importe: '', medio: 'tarjeta' },
   ])
+
+  const meses = useMemo(
+    () => [
+      t('calendario.mes_enero'), t('calendario.mes_febrero'), t('calendario.mes_marzo'),
+      t('calendario.mes_abril'), t('calendario.mes_mayo'), t('calendario.mes_junio'),
+      t('calendario.mes_julio'), t('calendario.mes_agosto'), t('calendario.mes_septiembre'),
+      t('calendario.mes_octubre'), t('calendario.mes_noviembre'), t('calendario.mes_diciembre'),
+    ],
+    [t]
+  )
 
   const operaciones: Operacion170[] = useMemo(
     () =>
@@ -68,15 +78,15 @@ export function CalculadoraModelo170({ taxYear }: Props) {
             <CreditCard className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
               <CardTitle className="flex items-center gap-2">
-                Modelo 170 — Cobros con tarjeta y móvil {taxYear}
+                {t('calculadora170.titulo').replace('{year}', String(taxYear))}
                 <Badge variant={mensual ? 'default' : 'secondary'}>
-                  {mensual ? 'Mensual (≥ 2026)' : 'Anual (≤ 2025)'}
+                  {mensual ? t('calculadora170.badgeMensual') : t('calculadora170.badgeAnual')}
                 </Badge>
               </CardTitle>
               <CardDescription>
                 {mensual
-                  ? 'Declaración informativa mensual de las operaciones de cobro a través de cualquier tipo de tarjeta y de pagos asociados a números de teléfono móvil (Orden HAC/747/2025).'
-                  : 'Declaración informativa anual de las operaciones de cobro a través de tarjetas de crédito o de débito (Orden EHA/97/2010, derogada con efectos 1-1-2026).'}
+                  ? t('calculadora170.descripcionMensual')
+                  : t('calculadora170.descripcionAnual')}
               </CardDescription>
             </div>
           </div>
@@ -86,10 +96,10 @@ export function CalculadoraModelo170({ taxYear }: Props) {
             {mensual && (
               <div className="space-y-2">
                 <LabelConAyuda htmlFor="m170-mes" ayuda={GUIA_MODELO_170.periodo}>
-                  Mes de la declaración
+                  {t('calculadora170.mesDeclaracion')}
                 </LabelConAyuda>
                 <select id="m170-mes" className={selectCls} value={mes} onChange={e => setMes(Number(e.target.value))}>
-                  {MESES.map((m, i) => (
+                  {meses.map((m, i) => (
                     <option key={m} value={i + 1}>
                       {m} {taxYear}
                     </option>
@@ -101,7 +111,7 @@ export function CalculadoraModelo170({ taxYear }: Props) {
               <div className="flex w-full items-center gap-2 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
                 <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  <strong>Plazo:</strong> {resultado.plazo}
+                  <strong>{t('calculadora170.plazo')}</strong>{' '}{resultado.plazo}
                 </span>
               </div>
             </div>
@@ -109,9 +119,9 @@ export function CalculadoraModelo170({ taxYear }: Props) {
 
           <div className="space-y-3">
             <div className="hidden grid-cols-[1fr_1fr_1fr_2rem] gap-3 px-1 text-xs text-muted-foreground sm:grid">
-              <span>Fecha</span>
-              <span>Importe cobrado (€)</span>
-              <span>Medio de cobro</span>
+              <span>{t('calculadora170.cabFecha')}</span>
+              <span>{t('calculadora170.cabImporte')}</span>
+              <span>{t('calculadora170.cabMedio')}</span>
               <span />
             </div>
             {filas.map(f => (
@@ -136,16 +146,16 @@ export function CalculadoraModelo170({ taxYear }: Props) {
                   value={f.medio}
                   onChange={e => update(f.id, { medio: e.target.value as MedioCobro170 })}
                 >
-                  <option value="tarjeta">Tarjeta (crédito/débito/TPV)</option>
+                  <option value="tarjeta">{t('calculadora170.medioTarjeta')}</option>
                   <option value="movil" disabled={!mensual}>
-                    Pago con móvil {mensual ? '' : '(solo desde 2026)'}
+                    {t('calculadora170.medioMovil')}{mensual ? '' : ` ${t('calculadora170.medioMovilSolo2026')}`}
                   </option>
                 </select>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-10 w-10"
-                  aria-label="Eliminar operación"
+                  aria-label={t('calculadora170.eliminarOperacion')}
                   disabled={filas.length === 1}
                   onClick={() => setFilas(prev => prev.filter(x => x.id !== f.id))}
                 >
@@ -163,7 +173,7 @@ export function CalculadoraModelo170({ taxYear }: Props) {
                 ])
               }
             >
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> Añadir cobro
+              <Plus className="mr-2 h-4 w-4" aria-hidden="true" /> {t('calculadora170.anadirCobro')}
             </Button>
           </div>
 
@@ -171,22 +181,22 @@ export function CalculadoraModelo170({ taxYear }: Props) {
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border p-3">
                 <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <CreditCard className="h-3.5 w-3.5" aria-hidden="true" /> Con tarjeta
+                  <CreditCard className="h-3.5 w-3.5" aria-hidden="true" /> {t('calculadora170.resConTarjeta')}
                 </dt>
                 <dd className="text-lg font-semibold">{formatoEuros(resultado.totalTarjetaCents / 100)}</dd>
               </div>
               <div className="rounded-lg border p-3">
                 <dt className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> Con móvil
+                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> {t('calculadora170.resConMovil')}
                 </dt>
                 <dd className="text-lg font-semibold">{formatoEuros(resultado.totalMovilCents / 100)}</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Operaciones</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora170.resOperaciones')}</dt>
                 <dd className="text-lg font-semibold">{resultado.numOperaciones}</dd>
               </div>
               <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-                <dt className="text-xs text-muted-foreground">Total declarado</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora170.resTotal')}</dt>
                 <dd className="text-2xl font-bold text-primary">{formatoEuros(resultado.totalCents / 100)}</dd>
               </div>
             </dl>
@@ -194,11 +204,11 @@ export function CalculadoraModelo170({ taxYear }: Props) {
 
           {hasData && !mensual && (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Importes por mes (resumen anual)</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('calculadora170.importesPorMes')}</p>
               <div className="grid grid-cols-3 gap-1 text-xs sm:grid-cols-6">
                 {resultado.porMes.map((importe, i) => (
-                  <div key={MESES[i]} className="rounded border p-1.5 text-center">
-                    <p className="text-muted-foreground">{MESES[i]?.slice(0, 3)}</p>
+                  <div key={meses[i]} className="rounded border p-1.5 text-center">
+                    <p className="text-muted-foreground">{meses[i]?.slice(0, 3)}</p>
                     <p className="font-medium">{formatoEuros(importe / 100)}</p>
                   </div>
                 ))}
@@ -222,8 +232,9 @@ export function CalculadoraModelo170({ taxYear }: Props) {
 
           {!hasData && (
             <p className="text-sm text-muted-foreground">
-              Añade los cobros realizados con tarjeta{mensual ? ' y móvil' : ''} del ejercicio {taxYear} para
-              calcular la declaración informativa.
+              {mensual
+                ? t('calculadora170.vacioMensual').replace('{year}', String(taxYear))
+                : t('calculadora170.vacioAnual').replace('{year}', String(taxYear))}
             </p>
           )}
         </CardContent>

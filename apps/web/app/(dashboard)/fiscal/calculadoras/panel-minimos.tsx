@@ -3,8 +3,10 @@
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { DatosFiscales } from './types'
+import { useLanguage } from '@/contexts/language-context'
 
 export function PanelMinimos({ datos, comunidad }: { datos: DatosFiscales; comunidad: string }) {
+  const { t } = useLanguage()
   const minimosFiltrados = useMemo(
     () => datos.minimos.filter(m => m.territorio === 'Estatal' || m.territorio === comunidad),
     [datos.minimos, comunidad]
@@ -14,21 +16,21 @@ export function PanelMinimos({ datos, comunidad }: { datos: DatosFiscales; comun
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Mínimo personal y familiar {datos.taxYear}</CardTitle>
+          <CardTitle>{t('panelMinimos.titulo').replace('{year}', String(datos.taxYear))}</CardTitle>
           <CardDescription>
-            Valores estatales y de {comunidad}. Los mínimos reducen la base liquidable antes de aplicar la escala.
+            {t('panelMinimos.descripcion').replace('{comunidad}', comunidad)}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {minimosFiltrados.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No hay mínimos registrados para este territorio.</p>
+            <p className="text-sm text-muted-foreground">{t('panelMinimos.sinMinimos')}</p>
           ) : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-muted-foreground border-b">
-                  <th className="py-1 font-normal">Concepto</th>
-                  <th className="py-1 font-normal text-right">Importe</th>
-                  <th className="py-1 font-normal">Notas</th>
+                  <th className="py-1 font-normal">{t('panelMinimos.cabConcepto')}</th>
+                  <th className="py-1 font-normal text-right">{t('panelMinimos.cabImporte')}</th>
+                  <th className="py-1 font-normal">{t('panelMinimos.cabNotas')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -54,19 +56,19 @@ export function PanelMinimos({ datos, comunidad }: { datos: DatosFiscales; comun
 
       <Card>
         <CardHeader>
-          <CardTitle>Reducciones generales del trabajo {datos.taxYear}</CardTitle>
-          <CardDescription>Fórmulas y condiciones de las reducciones sobre rendimientos del trabajo.</CardDescription>
+          <CardTitle>{t('panelMinimos.tituloReducciones').replace('{year}', String(datos.taxYear))}</CardTitle>
+          <CardDescription>{t('panelMinimos.descripcionReducciones')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {datos.reducciones.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No hay reducciones registradas.</p>
+            <p className="text-sm text-muted-foreground">{t('panelMinimos.sinReducciones')}</p>
           ) : (
             datos.reducciones.map((r, i) => (
               <details key={i} className="rounded-md border p-3" open={i === 0}>
                 <summary className="cursor-pointer text-sm font-medium">{r.concepto}</summary>
                 <div className="mt-2 space-y-1 text-sm text-muted-foreground">
                   {r.formulaTexto && <p>{r.formulaTexto}</p>}
-                  {r.condiciones && <p><span className="font-medium text-foreground">Condiciones:</span> {r.condiciones}</p>}
+                  {r.condiciones && <p><span className="font-medium text-foreground">{t('panelMinimos.condiciones')}</span> {r.condiciones}</p>}
                   {r.notas && <p className="text-xs">{r.notas}</p>}
                 </div>
               </details>

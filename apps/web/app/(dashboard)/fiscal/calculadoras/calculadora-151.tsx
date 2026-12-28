@@ -13,6 +13,7 @@ import {
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_151 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatoEuros = (euros: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(euros)
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export function CalculadoraModelo151({ taxYear }: Props) {
+  const { t } = useLanguage()
   const [rendimientos, setRendimientos] = useState('')
   const [pagos, setPagos] = useState('')
 
@@ -45,13 +47,11 @@ export function CalculadoraModelo151({ taxYear }: Props) {
             <Plane className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
               <CardTitle>
-                Modelo 151 — Régimen especial de trabajadores desplazados (Ley Beckham)
+                {t('calculadora151.titulo')}
                 {taxYear ? ` ${taxYear}` : ''}
               </CardTitle>
               <CardDescription>
-                Declaración del IRPF de los contribuyentes acogidos al régimen del art. 93 LIRPF («Ley
-                Beckham»): tipo fijo del 24 % sobre los rendimientos de fuente española hasta 600.000 € y del
-                47 % sobre el exceso, sin mínimos ni deducciones del régimen general.
+                {t('calculadora151.descripcion')}
               </CardDescription>
             </div>
           </div>
@@ -60,7 +60,7 @@ export function CalculadoraModelo151({ taxYear }: Props) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <LabelConAyuda htmlFor="m151-rendimientos" ayuda={GUIA_MODELO_151.rendimientos}>
-                Rendimientos de trabajo, profesionales y alquileres (€)
+                {t('calculadora151.rendimientos')}
               </LabelConAyuda>
               <Input
                 id="m151-rendimientos"
@@ -72,12 +72,12 @@ export function CalculadoraModelo151({ taxYear }: Props) {
                 onChange={e => setRendimientos(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Solo rentas de fuente española sometidas a este régimen (máx. 6 años desde el desplazamiento).
+                {t('calculadora151.notaRendimientos')}
               </p>
             </div>
             <div className="space-y-2">
               <LabelConAyuda htmlFor="m151-pagos" ayuda={GUIA_MODELO_151.pagosACuenta}>
-                Retenciones y pagos a cuenta (€)
+                {t('calculadora151.pagos')}
               </LabelConAyuda>
               <Input
                 id="m151-pagos"
@@ -89,43 +89,43 @@ export function CalculadoraModelo151({ taxYear }: Props) {
                 onChange={e => setPagos(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Retención del pagador (24 %) y pagos fraccionados ya ingresados.
+                {t('calculadora151.notaPagos')}
               </p>
             </div>
           </div>
 
           <div className="grid gap-3 text-xs text-muted-foreground sm:grid-cols-3">
             <div className="rounded-lg border p-3">
-              <p>Hasta {formatoEuros(LIMITE_TIPO_REDUCIDO_BECKHAM_CENTS / 100)}</p>
+              <p>{t('calculadora151.limite24').replace('{importe}', formatoEuros(LIMITE_TIPO_REDUCIDO_BECKHAM_CENTS / 100))}</p>
               <p className="text-lg font-semibold text-foreground">{TIPO_GENERAL_BECKHAM} %</p>
             </div>
             <div className="rounded-lg border p-3">
-              <p>Exceso (mismo pagador)</p>
+              <p>{t('calculadora151.exceso')}</p>
               <p className="text-lg font-semibold text-foreground">{TIPO_EXCESO_BECKHAM} %</p>
             </div>
             <div className="rounded-lg border p-3">
-              <p>Plazo</p>
-              <p className="text-sm font-medium text-foreground">Igual que el modelo 100</p>
+              <p>{t('calculadora151.plazo')}</p>
+              <p className="text-sm font-medium text-foreground">{t('calculadora151.plazoIgual100')}</p>
             </div>
           </div>
 
           {hasData && (
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Base al 24 %</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora151.base24')}</dt>
                 <dd className="text-sm font-semibold">{formatoEuros(resultado.baseHastaLimiteCents / 100)}</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Base al 47 %</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora151.base47')}</dt>
                 <dd className="text-sm font-semibold">{formatoEuros(resultado.baseExcesoCents / 100)}</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Cuota íntegra</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora151.cuotaIntegra')}</dt>
                 <dd className="text-lg font-semibold">{formatoEuros(resultado.cuotaIntegraCents / 100)}</dd>
               </div>
               <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
                 <dt className="text-xs text-muted-foreground">
-                  {resultado.resultadoCents >= 0 ? 'A ingresar' : 'A devolver'}
+                  {resultado.resultadoCents >= 0 ? t('calculadora151.aIngresar') : t('calculadora151.aDevolver')}
                 </dt>
                 <dd className="text-2xl font-bold text-primary">{formatoEuros(Math.abs(resultado.resultadoCents) / 100)}</dd>
               </div>
@@ -135,13 +135,13 @@ export function CalculadoraModelo151({ taxYear }: Props) {
           {hasData && resultado.baseExcesoCents > 0 && (
             <p className="flex items-start gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/5 p-2 text-xs text-amber-700">
               <FileWarning className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Parte de los rendimientos supera 600.000 € y tributa al 47 % (mismo pagador).
+              {t('calculadora151.avisoExceso')}
             </p>
           )}
 
           {!hasData && (
             <p className="text-sm text-muted-foreground">
-              Introduce los rendimientos de fuente española percibidos bajo el régimen del art. 93 LIRPF.
+              {t('calculadora151.vacio')}
             </p>
           )}
         </CardContent>

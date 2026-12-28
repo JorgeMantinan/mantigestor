@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { eur, parseEuros, type DatosFiscales } from './types'
 import type { DeduccionAutonomica } from '@/lib/fiscal/datos'
+import { useLanguage } from '@/contexts/language-context'
 
 interface EntradaDeducciones {
   hijosMenores3: number
@@ -86,6 +87,7 @@ export function PanelDeduccionesAutonomicas({
   datos: DatosFiscales
   onTotalChange?: (totalCents: number) => void
 }) {
+  const { t } = useLanguage()
   const [entrada, setEntrada] = useState<EntradaDeducciones>({
     hijosMenores3: 0,
     hijos3a25: 0,
@@ -115,8 +117,8 @@ export function PanelDeduccionesAutonomicas({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Deducciones autonómicas</CardTitle>
-          <CardDescription>No hay deducciones disponibles para esta comunidad.</CardDescription>
+          <CardTitle>{t('panelDeducciones.titulo')}</CardTitle>
+          <CardDescription>{t('panelDeducciones.sinDeducciones')}</CardDescription>
         </CardHeader>
       </Card>
     )
@@ -127,9 +129,9 @@ export function PanelDeduccionesAutonomicas({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Deducciones autonómicas · {datos.deduccionesAutonomicas[0]?.comunidad}</CardTitle>
+        <CardTitle>{t('panelDeducciones.tituloComunidad').replace('{comunidad}', datos.deduccionesAutonomicas[0]?.comunidad ?? '')}</CardTitle>
         <CardDescription>
-          {datos.deduccionesAutonomicas.length} deducciones disponibles. Introduce tus datos para estimar las deducciones aplicables.
+          {t('panelDeducciones.descripcion').replace('{n}', String(datos.deduccionesAutonomicas.length))}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -137,53 +139,53 @@ export function PanelDeduccionesAutonomicas({
           {tiposUnicos.includes('nacimiento') && (
             <>
               <div className="space-y-1">
-                <Label htmlFor="hijos-m3">Hijos menores de 3 años</Label>
+                <Label htmlFor="hijos-m3">{t('panelDeducciones.hijosMenores3')}</Label>
                 <Input id="hijos-m3" type="number" min="0" value={entrada.hijosMenores3}
                   onChange={e => setEntrada(p => ({ ...p, hijosMenores3: parseInt(e.target.value) || 0 }))} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="hijos-3a25">Hijos de 3 a 25 años</Label>
+                <Label htmlFor="hijos-3a25">{t('panelDeducciones.hijos3a25')}</Label>
                 <Input id="hijos-3a25" type="number" min="0" value={entrada.hijos3a25}
                   onChange={e => setEntrada(p => ({ ...p, hijos3a25: parseInt(e.target.value) || 0 }))} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="hijos-disc">Hijos con discapacidad</Label>
+                <Label htmlFor="hijos-disc">{t('panelDeducciones.hijosDiscapacidad')}</Label>
                 <Input id="hijos-disc" type="number" min="0" value={entrada.hijosDiscapacidad}
                   onChange={e => setEntrada(p => ({ ...p, hijosDiscapacidad: parseInt(e.target.value) || 0 }))} />
               </div>
             </>
           )}
-          {tiposUnicos.some(t => t.startsWith('familia')) && (
+          {tiposUnicos.some(tipo => tipo.startsWith('familia')) && (
             <div className="flex items-end gap-4 pb-1">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={entrada.familiaNumerosa}
                   onChange={e => setEntrada(p => ({ ...p, familiaNumerosa: e.target.checked }))} />
-                Familia numerosa
+                {t('panelDeducciones.familiaNumerosa')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={entrada.familiaNumerosaEspecial}
                   onChange={e => setEntrada(p => ({ ...p, familiaNumerosaEspecial: e.target.checked }))} />
-                Especial
+                {t('panelDeducciones.especial')}
               </label>
             </div>
           )}
-          {tiposUnicos.some(t => t.startsWith('ascend')) && (
+          {tiposUnicos.some(tipo => tipo.startsWith('ascend')) && (
             <label className="flex items-center gap-2 text-sm pb-1">
               <input type="checkbox" checked={entrada.ascendientesMayores65}
                 onChange={e => setEntrada(p => ({ ...p, ascendientesMayores65: e.target.checked }))} />
-              Ascendientes &gt;65 años
+              {t('panelDeducciones.ascendientes')}
             </label>
           )}
           {tiposUnicos.includes('alquiler') && (
             <div className="space-y-1">
-              <Label htmlFor="alquiler-mes">Alquiler mensual (€)</Label>
+              <Label htmlFor="alquiler-mes">{t('panelDeducciones.alquilerMensual')}</Label>
               <Input id="alquiler-mes" type="number" min="0" step="0.01" placeholder="800"
                 value={entrada.alquilerMensual}
                 onChange={e => setEntrada(p => ({ ...p, alquilerMensual: e.target.value }))} />
             </div>
           )}
           <div className="space-y-1">
-            <Label htmlFor="base-imp">Base imponible general (€)</Label>
+            <Label htmlFor="base-imp">{t('panelDeducciones.baseImponible')}</Label>
             <Input id="base-imp" type="number" min="0" step="0.01" placeholder="30000"
               value={entrada.baseImponibleGeneral || ''}
               onChange={e => {
@@ -207,7 +209,7 @@ export function PanelDeduccionesAutonomicas({
               ))}
             </dl>
             <div className="rounded-lg border border-primary/50 bg-primary/5 p-3 flex items-center justify-between">
-              <dt className="text-sm font-medium">Total deducciones autonómicas</dt>
+              <dt className="text-sm font-medium">{t('panelDeducciones.total')}</dt>
               <dd className="text-lg font-bold text-primary">{eur(totalDeduccionesCents)}</dd>
             </div>
           </>
@@ -215,7 +217,7 @@ export function PanelDeduccionesAutonomicas({
 
         {resultados.length === 0 && entrada.hijosMenores3 === 0 && entrada.alquilerMensual === '' && (
           <p className="text-xs text-muted-foreground">
-            Introduce tus datos arriba para calcular las deducciones autonómicas aplicables.
+            {t('panelDeducciones.vacio')}
           </p>
         )}
       </CardContent>

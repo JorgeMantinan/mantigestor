@@ -11,22 +11,17 @@ import { calcularModelo111, TIPOS_RETENCION_HABITUALES, type RendimientoRetencio
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_111 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatMoney = (cents: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
-
-const TIPO_LABELS: Record<string, string> = {
-  trabajo: 'Trabajo (empleados)',
-  profesional: 'Profesionales',
-  arrendamiento: 'Arrendamiento',
-  otros: 'Otros',
-}
 
 interface Props {
   taxYear: number
 }
 
 export function Calculadora111({ taxYear }: Props) {
+  const { t } = useLanguage()
   const [trimestre, setTrimestre] = useState<1 | 2 | 3 | 4>(1)
   const [rendimientos, setRendimientos] = useState<RendimientoRetencion[]>([])
   const [pagosAnteriores, _setPagosAnteriores] = useState(0)
@@ -37,6 +32,13 @@ export function Calculadora111({ taxYear }: Props) {
   const [formDesc, setFormDesc] = useState('')
   const [formBruto, setFormBruto] = useState('')
   const [formTipoRet, setFormTipoRet] = useState(String(TIPOS_RETENCION_HABITUALES.trabajoGeneral))
+
+  const TIPO_LABELS: Record<string, string> = {
+    trabajo: t('calculadora111.tablaTrabajo'),
+    profesional: t('calculadora111.tablaProfesionales'),
+    arrendamiento: t('calculadora111.tablaArrendamiento'),
+    otros: t('calculadora111.tablaOtros'),
+  }
 
   const cargarDatosReales = useCallback(async () => {
     setCargando(true)
@@ -161,11 +163,9 @@ export function Calculadora111({ taxYear }: Props) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Modelo 111 — Retenciones {taxYear}</CardTitle>
+            <CardTitle>{t('calculadora111.titulo').replace('{year}', String(taxYear))}</CardTitle>
             <CardDescription>
-              Declaración trimestral de retenciones e ingresos a cuenta del IRPF sobre rendimientos del
-              trabajo, actividades profesionales, agrícolas y ganaderas y premios.
-              Si eres empleador o pagas a profesionales o al sector primario, debes practicar retenciones.
+              {t('calculadora111.descripcion')}
             </CardDescription>
           </div>
           <Button
@@ -176,22 +176,22 @@ export function Calculadora111({ taxYear }: Props) {
             disabled={cargando}
           >
             <Database className="mr-1 h-3 w-3" aria-hidden="true" />
-            {cargando ? 'Cargando...' : 'Cargar datos'}
+            {cargando ? t('common.loading') : t('calculadora111.cargarDatos')}
           </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Trimestre selector */}
         <div className="flex gap-2">
-          {([1, 2, 3, 4] as const).map(t => (
+          {([1, 2, 3, 4] as const).map(n => (
             <Button
-              key={t}
+              key={n}
               type="button"
               size="sm"
-              variant={trimestre === t ? 'secondary' : 'outline'}
-              onClick={() => setTrimestre(t)}
+              variant={trimestre === n ? 'secondary' : 'outline'}
+              onClick={() => setTrimestre(n)}
             >
-              {t}º Trim
+              {t('calculadora111.trimestre').replace('{n}', String(n))}
             </Button>
           ))}
         </div>
@@ -199,12 +199,12 @@ export function Calculadora111({ taxYear }: Props) {
         {/* Add entry form */}
         <div className="grid gap-3 sm:grid-cols-[1fr_2fr_1fr_1fr_auto] items-end">
           <div className="space-y-1">
-            <Label>Tipo</Label>
+            <Label>{t('calculadora111.campoTipo')}</Label>
             <select
               value={formTipo}
               onChange={e => {
-                const t = e.target.value as typeof formTipo
-                setFormTipo(t)
+                const valor = e.target.value as typeof formTipo
+                setFormTipo(valor)
                 const defaults: Record<string, number> = {
                   trabajo: TIPOS_RETENCION_HABITUALES.trabajoGeneral,
                   profesional: TIPOS_RETENCION_HABITUALES.profesionalGeneral,
@@ -212,27 +212,27 @@ export function Calculadora111({ taxYear }: Props) {
                   agricola: TIPOS_RETENCION_HABITUALES.agricolaGanadera,
                   otros: TIPOS_RETENCION_HABITUALES.premios,
                 }
-                setFormTipoRet(String(defaults[t] ?? 15))
+                setFormTipoRet(String(defaults[valor] ?? 15))
               }}
               className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
             >
-              <option value="trabajo">Trabajo</option>
-              <option value="profesional">Profesional</option>
-              <option value="arrendamiento">Arrendamiento</option>
-              <option value="agricola">Agrícola / Ganadera / Forestal</option>
-              <option value="otros">Otros (premios, etc.)</option>
+              <option value="trabajo">{t('calculadora111.opcionTrabajo')}</option>
+              <option value="profesional">{t('calculadora111.opcionProfesional')}</option>
+              <option value="arrendamiento">{t('calculadora111.opcionArrendamiento')}</option>
+              <option value="agricola">{t('calculadora111.opcionAgricola')}</option>
+              <option value="otros">{t('calculadora111.opcionOtros')}</option>
             </select>
           </div>
           <div className="space-y-1">
-            <Label>Descripción / Pagador</Label>
+            <Label>{t('calculadora111.descripcionPagador')}</Label>
             <Input
               value={formDesc}
               onChange={e => setFormDesc(e.target.value)}
-              placeholder="Nombre del trabajador o profesional"
+              placeholder={t('calculadora111.placeholderPagador')}
             />
           </div>
           <div className="space-y-1">
-            <LabelConAyuda htmlFor="bruto-111" ayuda={GUIA_MODELO_111.baseRetencion}>Bruto satisfecho (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="bruto-111" ayuda={GUIA_MODELO_111.baseRetencion}>{t('calculadora111.bruto')}</LabelConAyuda>
             <Input
               id="bruto-111"
               type="number"
@@ -244,7 +244,7 @@ export function Calculadora111({ taxYear }: Props) {
             />
           </div>
           <div className="space-y-1">
-            <Label>Retención (%)</Label>
+            <Label>{t('calculadora111.retencionPorcentaje')}</Label>
             <Input
               type="number"
               min="0"
@@ -265,11 +265,11 @@ export function Calculadora111({ taxYear }: Props) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="px-3 py-2 text-left font-medium">Tipo</th>
-                  <th className="px-3 py-2 text-left font-medium">Descripción</th>
-                  <th className="px-3 py-2 text-right font-medium">Bruto</th>
-                  <th className="px-3 py-2 text-right font-medium">Ret. %</th>
-                  <th className="px-3 py-2 text-right font-medium">Retención</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora111.campoTipo')}</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora111.cabDescripcion')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora111.cabBruto')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora111.cabRetPct')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora111.cabRetencion')}</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
@@ -277,7 +277,7 @@ export function Calculadora111({ taxYear }: Props) {
                 {rendimientos.map((r, i) => (
                   <tr key={i} className="border-b last:border-0">
                     <td className="px-3 py-2">
-                      <span className="text-xs font-medium text-muted-foreground">{TIPO_LABELS[r.tipo]}</span>
+                      <span className="text-xs font-medium text-muted-foreground">{TIPO_LABELS[r.tipo] ?? r.tipo}</span>
                     </td>
                     <td className="px-3 py-2">{r.descripcion}</td>
                     <td className="px-3 py-2 text-right">{formatMoney(r.brutoCents)}</td>
@@ -305,37 +305,38 @@ export function Calculadora111({ taxYear }: Props) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {resultado.trabajoRetenciones > 0 && (
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Trabajo</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora111.tablaTrabajo')}</p>
               <p className="text-lg font-semibold">{formatMoney(resultado.trabajoBruto)}</p>
-              <p className="text-xs text-muted-foreground">Ret.: {formatMoney(resultado.trabajoRetenciones)}</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora111.retencionPrefijo').replace('{importe}', formatMoney(resultado.trabajoRetenciones))}</p>
             </div>
           )}
           {resultado.profesionalRetenciones > 0 && (
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Profesionales</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora111.tablaProfesionales')}</p>
               <p className="text-lg font-semibold">{formatMoney(resultado.profesionalBruto)}</p>
-              <p className="text-xs text-muted-foreground">Ret.: {formatMoney(resultado.profesionalRetenciones)}</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora111.retencionPrefijo').replace('{importe}', formatMoney(resultado.profesionalRetenciones))}</p>
             </div>
           )}
           {resultado.arrendamientoRetenciones > 0 && (
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Arrendamiento</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora111.tablaArrendamiento')}</p>
               <p className="text-lg font-semibold">{formatMoney(resultado.arrendamientoBruto)}</p>
-              <p className="text-xs text-muted-foreground">Ret.: {formatMoney(resultado.arrendamientoRetenciones)}</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora111.retencionPrefijo').replace('{importe}', formatMoney(resultado.arrendamientoRetenciones))}</p>
             </div>
           )}
           <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-            <p className="text-xs text-muted-foreground">Total a ingresar</p>
+            <p className="text-xs text-muted-foreground">{t('calculadora111.totalIngresar')}</p>
             <p className="text-lg font-bold text-primary">{formatMoney(resultado.totalRetenciones)}</p>
             <p className="text-xs text-muted-foreground">
-              {resultado.aIngresar > 0 ? `A ingresar: ${formatMoney(resultado.aIngresar)}` : 'Sin pagos previos'}
+              {resultado.aIngresar > 0
+                ? t('calculadora111.aIngresarConImporte').replace('{importe}', formatMoney(resultado.aIngresar))
+                : t('calculadora111.sinPagosPrevios')}
             </p>
           </div>
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Modelo 111 orientativo. Los rendimientos de trabajo se cargan de las nóminas donde eres el jefe.
-          Los profesionales se cargan de facturas de gasto. Presentación: 1-20 del mes siguiente al trimestre.
+          {t('calculadora111.notaFinal')}
         </p>
       </CardContent>
     </Card>

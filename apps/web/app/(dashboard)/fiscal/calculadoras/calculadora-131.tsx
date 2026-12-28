@@ -11,6 +11,7 @@ import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_131 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
 import { eur } from './types'
+import { useLanguage } from '@/contexts/language-context'
 
 const eurosACentimos = (v: string): number => Math.round((parseFloat(v) || 0) * 100)
 
@@ -25,6 +26,7 @@ interface FilaActividad {
 const FILA_VACIA: FilaActividad = { concepto: '', clave: '', unidades: '', precioUnitario: '', tipoIRPF: '4' }
 
 export function CalculadoraModelo131() {
+  const { t } = useLanguage()
   const [actividades, setActividades] = useState<FilaActividad[]>([{ ...FILA_VACIA }])
   const [pagosAnteriores, setPagosAnteriores] = useState('')
 
@@ -66,9 +68,9 @@ export function CalculadoraModelo131() {
         <div className="flex items-center gap-2">
           <Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
           <div>
-            <CardTitle>Modelo 131 — Estimación objetiva (módulos)</CardTitle>
+            <CardTitle>{t('calculadora131.titulo')}</CardTitle>
             <CardDescription>
-              Declaración trimestral para autónomos en módulos. Introduce unidades y módulos de cada actividad.
+              {t('calculadora131.descripcion')}
             </CardDescription>
           </div>
         </div>
@@ -79,31 +81,31 @@ export function CalculadoraModelo131() {
           {actividades.map((act, idx) => (
             <div key={idx} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] items-end rounded-lg border p-3">
               <div className="space-y-1">
-                <Label>Concepto</Label>
-                <Input value={act.concepto} onChange={e => actualizar(idx, 'concepto', e.target.value)} placeholder="Ej: Hostelería" />
+                <Label>{t('calculadora131.concepto')}</Label>
+                <Input value={act.concepto} onChange={e => actualizar(idx, 'concepto', e.target.value)} placeholder={t('calculadora131.placeholderConcepto')} />
               </div>
               <div className="space-y-1">
-                <Label>Clave</Label>
-                <Input value={act.clave} onChange={e => actualizar(idx, 'clave', e.target.value)} placeholder="Ej: H071" />
+                <Label>{t('calculadora131.clave')}</Label>
+                <Input value={act.clave} onChange={e => actualizar(idx, 'clave', e.target.value)} placeholder={t('calculadora131.placeholderClave')} />
               </div>
               <div className="space-y-1">
-                <Label>Unidades</Label>
+                <Label>{t('calculadora131.unidades')}</Label>
                 <Input type="number" min="0" step="1" value={act.unidades} onChange={e => actualizar(idx, 'unidades', e.target.value)} placeholder="100" />
               </div>
               <div className="space-y-1">
-                <LabelConAyuda htmlFor={`precio-${idx}`} ayuda={GUIA_MODELO_131.activosFijos}>Módulo/precio (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor={`precio-${idx}`} ayuda={GUIA_MODELO_131.activosFijos}>{t('calculadora131.moduloPrecio')}</LabelConAyuda>
                 <Input id={`precio-${idx}`} type="number" min="0" step="0.01" value={act.precioUnitario} onChange={e => actualizar(idx, 'precioUnitario', e.target.value)} placeholder="50.00" />
               </div>
               <div className="space-y-1">
-                <Label>Pago fraccionado (%)</Label>
+                <Label>{t('calculadora131.pagoFraccionado')}</Label>
                 <select
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={act.tipoIRPF}
                   onChange={e => actualizar(idx, 'tipoIRPF', e.target.value)}
                 >
-                  <option value="4">4 % — con 2 o más asalariados (general)</option>
-                  <option value="3">3 % — con una sola persona asalariada</option>
-                  <option value="2">2 % — sin personal asalariado</option>
+                  <option value="4">{t('calculadora131.opcion4')}</option>
+                  <option value="3">{t('calculadora131.opcion3')}</option>
+                  <option value="2">{t('calculadora131.opcion2')}</option>
                 </select>
               </div>
               {actividades.length > 1 && (
@@ -115,12 +117,12 @@ export function CalculadoraModelo131() {
           ))}
           <Button type="button" variant="outline" size="sm" onClick={agregarFila}>
             <Plus className="mr-1 h-3 w-3" aria-hidden="true" />
-            Añadir actividad
+            {t('calculadora131.anadirActividad')}
           </Button>
         </div>
 
         <div className="max-w-xs space-y-2">
-          <LabelConAyuda htmlFor="m131-pagos">Pagos anteriores del año (€)</LabelConAyuda>
+          <LabelConAyuda htmlFor="m131-pagos">{t('calculadora131.pagosAnteriores')}</LabelConAyuda>
           <Input id="m131-pagos" type="number" min="0" step="0.01" value={pagosAnteriores} onChange={e => setPagosAnteriores(e.target.value)} placeholder="0" />
         </div>
 
@@ -128,22 +130,22 @@ export function CalculadoraModelo131() {
         {hasData && (
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Base imponible trimestre</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora131.resBase')}</dt>
               <dd className="text-lg font-semibold">{eur(resultado.baseImponible)}</dd>
             </div>
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Cuota íntegra trimestre</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora131.resCuota')}</dt>
               <dd className="text-lg font-semibold">{eur(resultado.cuotaIntegra)}</dd>
             </div>
             {resultado.pagosAnteriores > 0 && (
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Pagos anteriores</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora131.resPagosAnteriores')}</dt>
                 <dd className="text-lg font-semibold text-muted-foreground">{eur(resultado.pagosAnteriores)}</dd>
               </div>
             )}
             <div className={`rounded-lg border p-3 ${resultado.aDevolver > 0 ? 'border-green-500/50 bg-green-500/5' : 'border-primary/50 bg-primary/5'}`}>
               <dt className="text-xs text-muted-foreground">
-                {resultado.aDevolver > 0 ? 'Devolución' : 'A ingresar'}
+                {resultado.aDevolver > 0 ? t('calculadora131.resDevolucion') : t('calculadora131.resAIngresar')}
               </dt>
               <dd className={`text-lg font-bold ${resultado.aDevolver > 0 ? 'text-green-600' : 'text-primary'}`}>
                 {eur(resultado.aDevolver > 0 ? resultado.aDevolver : resultado.aIngresar)}
@@ -158,10 +160,10 @@ export function CalculadoraModelo131() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="px-3 py-2 text-left font-medium">Actividad</th>
-                  <th className="px-3 py-2 text-left font-medium">Clave</th>
-                  <th className="px-3 py-2 text-right font-medium">Base</th>
-                  <th className="px-3 py-2 text-right font-medium">Cuota</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora131.cabActividad')}</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora131.clave')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora131.cabBase')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora131.cabCuota')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,13 +183,12 @@ export function CalculadoraModelo131() {
         {!hasData && (
           <p className="text-sm text-muted-foreground flex items-center gap-2">
             <Calculator className="h-4 w-4" aria-hidden="true" />
-            Introduce al menos una actividad con unidades y módulo para calcular.
+            {t('calculadora131.vacio')}
           </p>
         )}
 
         <p className="text-xs text-muted-foreground">
-          Modelo 131 orientativo. El cálculo real depende de los módulos oficiales de tu comunidad autónoma
-          y de las circunstancias particulares de cada actividad.
+          {t('calculadora131.notaFinal')}
         </p>
       </CardContent>
     </Card>

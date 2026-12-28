@@ -10,6 +10,7 @@ import { calcularModelo123 } from '@mantigestor/utils'
 import { LabelConAyuda } from './label-con-ayuda'
 import { BotonPDF } from '@/components/boton-pdf'
 import { eur } from './types'
+import { useLanguage } from '@/contexts/language-context'
 
 const eurosACentimos = (v: string): number => Math.round((parseFloat(v) || 0) * 100)
 
@@ -21,15 +22,16 @@ interface FilaConcepto {
 
 const FILA_VACIA: FilaConcepto = { tipo: 'intereses', baseImponible: '', retencionPct: '19' }
 
-const TIPO_LABELS: Record<string, string> = {
-  intereses: 'Intereses',
-  dividendos: 'Dividendos',
-  otros: 'Otros rendimientos',
-}
-
 export function CalculadoraModelo123() {
+  const { t } = useLanguage()
   const [conceptos, setConceptos] = useState<FilaConcepto[]>([{ ...FILA_VACIA }])
   const [trimestre, setTrimestre] = useState<1 | 2 | 3 | 4>(1)
+
+  const TIPO_LABELS: Record<string, string> = {
+    intereses: t('calculadora123.intereses'),
+    dividendos: t('calculadora123.dividendos'),
+    otros: t('calculadora123.otrosRendimientos'),
+  }
 
   const actualizar = (idx: number, campo: keyof FilaConcepto, valor: string) => {
     setConceptos(prev => prev.map((c, i) => {
@@ -73,9 +75,9 @@ export function CalculadoraModelo123() {
         <div className="flex items-center gap-2">
           <Landmark className="h-5 w-5 text-primary" aria-hidden="true" />
           <div>
-            <CardTitle>Modelo 123 — Retenciones capital mobiliario</CardTitle>
+            <CardTitle>{t('calculadora123.titulo')}</CardTitle>
             <CardDescription>
-              Retenciones sobre intereses, dividendos y otros rendimientos del capital mobiliario.
+              {t('calculadora123.descripcion')}
             </CardDescription>
           </div>
         </div>
@@ -83,15 +85,15 @@ export function CalculadoraModelo123() {
       <CardContent className="space-y-4">
         {/* Trimestre */}
         <div className="flex gap-2">
-          {([1, 2, 3, 4] as const).map(t => (
+          {([1, 2, 3, 4] as const).map(n => (
             <Button
-              key={t}
+              key={n}
               type="button"
               size="sm"
-              variant={trimestre === t ? 'secondary' : 'outline'}
-              onClick={() => setTrimestre(t)}
+              variant={trimestre === n ? 'secondary' : 'outline'}
+              onClick={() => setTrimestre(n)}
             >
-              {t}º Trim
+              {t('calculadora123.trimestre').replace('{n}', String(n))}
             </Button>
           ))}
         </div>
@@ -101,27 +103,27 @@ export function CalculadoraModelo123() {
           {conceptos.map((c, idx) => (
             <div key={idx} className="grid gap-2 sm:grid-cols-[1fr_2fr_1fr_1fr_auto] items-end rounded-lg border p-3">
               <div className="space-y-1">
-                <Label>Tipo</Label>
+                <Label>{t('calculadora123.campoTipo')}</Label>
                 <select
                   value={c.tipo}
                   onChange={e => actualizar(idx, 'tipo', e.target.value)}
                   className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
                 >
-                  <option value="intereses">Intereses</option>
-                  <option value="dividendos">Dividendos</option>
-                  <option value="otros">Otros</option>
+                  <option value="intereses">{t('calculadora123.intereses')}</option>
+                  <option value="dividendos">{t('calculadora123.dividendos')}</option>
+                  <option value="otros">{t('calculadora123.otros')}</option>
                 </select>
               </div>
               <div className="space-y-1">
-                <LabelConAyuda htmlFor={`base123-${idx}`}>Base imponible (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor={`base123-${idx}`}>{t('calculadora123.baseImponible')}</LabelConAyuda>
                 <Input id={`base123-${idx}`} type="number" min="0" step="0.01" value={c.baseImponible} onChange={e => actualizar(idx, 'baseImponible', e.target.value)} placeholder="5000.00" />
               </div>
               <div className="space-y-1">
-                <Label>Retención (%)</Label>
+                <Label>{t('calculadora123.retencion')}</Label>
                 <Input type="number" min="0" max="50" step="1" value={c.retencionPct} onChange={e => actualizar(idx, 'retencionPct', e.target.value)} />
               </div>
               <div className="space-y-1 hidden sm:block">
-                <Label className="invisible">Retención estimada</Label>
+                <Label className="invisible">{t('calculadora123.retencionEstimada')}</Label>
                 <p className="h-9 flex items-center text-sm text-muted-foreground">
                   {parseFloat(c.baseImponible) > 0 && (
                     <>{eur(eurosACentimos(c.baseImponible) * (parseFloat(c.retencionPct) / 100))}</>
@@ -137,29 +139,29 @@ export function CalculadoraModelo123() {
           ))}
           <Button type="button" variant="outline" size="sm" onClick={agregarFila}>
             <Plus className="mr-1 h-3 w-3" aria-hidden="true" />
-            Añadir concepto
+            {t('calculadora123.anadirConcepto')}
           </Button>
         </div>
 
         {/* Escala referencial */}
         <div className="rounded-lg border p-3 text-xs text-muted-foreground">
-          <p className="font-medium mb-1">Escala art. 25.1 LIRPF (referencia)</p>
-          <p>Hasta 6.000 €: 19% · 6.000-50.000 €: 21% · Más de 50.000 €: 23%</p>
+          <p className="font-medium mb-1">{t('calculadora123.escalaTitulo')}</p>
+          <p>{t('calculadora123.escalaValores')}</p>
         </div>
 
         {/* Resultado */}
         {hasData && (
           <dl className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Total base imponible</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora123.totalBase')}</dt>
               <dd className="text-lg font-semibold">{eur(resultado.totalBase)}</dd>
             </div>
             <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-              <dt className="text-xs text-muted-foreground">Total retenciones a ingresar</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora123.totalRetenciones')}</dt>
               <dd className="text-lg font-bold text-primary">{eur(resultado.totalRetenciones)}</dd>
             </div>
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Trimestre</dt>
+              <dt className="text-xs text-muted-foreground">{t('documentosTipo.trimestre')}</dt>
               <dd className="text-lg font-semibold">{resultado.trimestre}º</dd>
             </div>
           </dl>
@@ -171,10 +173,10 @@ export function CalculadoraModelo123() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="px-3 py-2 text-left font-medium">Tipo</th>
-                  <th className="px-3 py-2 text-right font-medium">Base</th>
-                  <th className="px-3 py-2 text-right font-medium">Ret. %</th>
-                  <th className="px-3 py-2 text-right font-medium">Retención</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora123.campoTipo')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora123.cabBase')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora123.cabRetPct')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora123.cabRetencion')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -194,13 +196,12 @@ export function CalculadoraModelo123() {
         {!hasData && (
           <p className="text-sm text-muted-foreground flex items-center gap-2">
             <Landmark className="h-4 w-4" aria-hidden="true" />
-            Introduce al menos un concepto de capital mobiliario para calcular las retenciones.
+            {t('calculadora123.vacio')}
           </p>
         )}
 
         <p className="text-xs text-muted-foreground">
-          Modelo 123 orientativo. El tipo de retención se aplica según la escala del art. 25.1 LIRPF
-          para intereses y dividendos. Presentación: 1-20 del mes siguiente al trimestre.
+          {t('calculadora123.notaFinal')}
         </p>
       </CardContent>
     </Card>

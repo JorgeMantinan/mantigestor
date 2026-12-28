@@ -7,6 +7,7 @@ import { calcularModelo143, CUANTIAS_143, type Concepto143 } from '@mantigestor/
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_143 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatoEuros = (euros: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(euros)
@@ -15,6 +16,7 @@ const selectCls =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50'
 
 export function CalculadoraModelo143() {
+  const { t } = useLanguage()
   const [concepto, setConcepto] = useState<Concepto143>('familiaNumerosaGeneral')
   const [modo, setModo] = useState<'individual' | 'colectiva'>('individual')
   const [meses, setMeses] = useState(12)
@@ -29,11 +31,9 @@ export function CalculadoraModelo143() {
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
-              <CardTitle>Modelo 143 — Abono anticipado (familia numerosa / discapacidad)</CardTitle>
+              <CardTitle>{t('calculadora143.titulo')}</CardTitle>
               <CardDescription>
-                Solicitud del abono anticipado de la deducción por familia numerosa, por ascendiente con dos
-                hijos o por personas con discapacidad a cargo (art. 81.bis LIRPF): 100 €/mes (200 €/mes en
-                familia numerosa especial).
+                {t('calculadora143.descripcion')}
               </CardDescription>
             </div>
           </div>
@@ -42,7 +42,7 @@ export function CalculadoraModelo143() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <LabelConAyuda htmlFor="m143-concepto" ayuda={GUIA_MODELO_143.concepto}>
-                Concepto
+                {t('calculadora143.concepto')}
               </LabelConAyuda>
               <select
                 id="m143-concepto"
@@ -59,7 +59,7 @@ export function CalculadoraModelo143() {
             </div>
             <div className="space-y-2">
               <LabelConAyuda htmlFor="m143-modo" ayuda={GUIA_MODELO_143.modo}>
-                Modalidad
+                {t('calculadora143.modalidad')}
               </LabelConAyuda>
               <select
                 id="m143-modo"
@@ -67,13 +67,13 @@ export function CalculadoraModelo143() {
                 value={modo}
                 onChange={e => setModo(e.target.value as 'individual' | 'colectiva')}
               >
-                <option value="individual">Individual (lo abona el pagador)</option>
-                <option value="colectiva">Colectiva (lo ingresa la AEAT)</option>
+                <option value="individual">{t('calculadora143.modoIndividual')}</option>
+                <option value="colectiva">{t('calculadora143.modoColectiva')}</option>
               </select>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="m143-meses">
-                Meses de abono en el año
+                {t('calculadora143.mesesAbono')}
               </label>
               <select
                 id="m143-meses"
@@ -92,24 +92,24 @@ export function CalculadoraModelo143() {
 
           <dl className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Abono mensual</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora143.abonoMensual')}</dt>
               <dd className="text-lg font-semibold">{formatoEuros(resultado.mensualCents / 100)}</dd>
             </div>
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Cuantía anual</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora143.cuantiaAnual')}</dt>
               <dd className="text-lg font-semibold">{formatoEuros(resultado.anualCents / 100)}</dd>
             </div>
             <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-              <dt className="text-xs text-muted-foreground">Abono estimado ({resultado.meses} meses)</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora143.abonoEstimado').replace('{n}', String(resultado.meses))}</dt>
               <dd className="text-2xl font-bold text-primary">{formatoEuros(resultado.abonoEstimadoCents / 100)}</dd>
             </div>
           </dl>
 
           <p className="text-xs text-muted-foreground">
             {resultado.modo === 'individual'
-              ? 'Modalidad individual: el importe se abona con la nómina o el pago de la pensión del pagador indicado en la solicitud.'
-              : 'Modalidad colectiva: la AEAT ingresa el abono directamente (transferencia bancaria), compatible con los pagos del pagador.'}{' '}
-            Los distintos derechos son acumulables (p. ej. familia numerosa + discapacidad a cargo).
+              ? t('calculadora143.notaIndividual')
+              : t('calculadora143.notaColectiva')}{' '}
+            {t('calculadora143.notaAcumulable')}
           </p>
         </CardContent>
       </Card>

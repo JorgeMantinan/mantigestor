@@ -7,6 +7,7 @@ import { TrendingUp, Download, RefreshCw, AlertTriangle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { calcularPresupuestoAnual, type PresupuestoAnualResultado } from '@mantigestor/utils'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const selectCls =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50'
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export function PanelPresupuestoAnual({ taxYear }: Props) {
+  const { t } = useLanguage()
   const [trimestreActual, setTrimestreActual] = useState<'1' | '2' | '3' | '4'>('3')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -71,34 +73,41 @@ export function PanelPresupuestoAnual({ taxYear }: Props) {
       })
       setResultado(res)
     } catch {
-      setError('No se pudo calcular el presupuesto anual.')
+      setError(t('panelPresupuestoAnual.errorCalcular'))
     } finally {
       setLoading(false)
     }
-  }, [trimestreActual, taxYear])
+  }, [trimestreActual, taxYear, t])
 
   useEffect(() => { void calcular() }, [calcular])
 
   const exportarCsv = () => {
     if (!resultado) return
     const filas: string[][] = [
-      [`Presupuesto fiscal ${taxYear}`, ''],
+      [t('panelPresupuestoAnual.csvTitulo').replace('{year}', String(taxYear)), ''],
       ['', ''],
-      ['Trimestre', 'Real?', 'Base repercutida', 'IVA', 'Retenciones IRPF', 'Total a pagar'],
-      ...resultado.trimestres.map(t => [
-        `T${t.trimestre}`,
-        t.real ? 'Si' : 'Proyeccion',
-        formatMoneyCents(t.baseRepercutida),
-        formatMoneyCents(t.cuotaIva),
-        formatMoneyCents(t.retencionesIrpf),
-        formatMoneyCents(t.totalAPagar),
+      [
+        t('panelPresupuestoAnual.cabTrimestre'),
+        t('panelPresupuestoAnual.cabReal'),
+        t('panelPresupuestoAnual.cabBaseRepercutida'),
+        t('panelPresupuestoAnual.cabIva'),
+        t('panelPresupuestoAnual.cabRetenciones'),
+        t('panelPresupuestoAnual.cabTotalPagar'),
+      ],
+      ...resultado.trimestres.map(tr => [
+        t('panelPresupuestoAnual.etiquetaTrimestre').replace('{n}', String(tr.trimestre)),
+        tr.real ? t('panelPresupuestoAnual.csvSi') : t('panelPresupuestoAnual.csvProyeccion'),
+        formatMoneyCents(tr.baseRepercutida),
+        formatMoneyCents(tr.cuotaIva),
+        formatMoneyCents(tr.retencionesIrpf),
+        formatMoneyCents(tr.totalAPagar),
       ]),
       ['', '', '', '', '', ''],
-      ['IVA total', '', '', formatMoneyCents(resultado.totalIva), '', ''],
-      ['Retenciones IRPF total', '', '', '', formatMoneyCents(resultado.totalRetencionesIrpf), ''],
-      ['TOTAL impuestos', '', '', '', '', formatMoneyCents(resultado.totalImpuestos)],
-      ['Ya devengado', '', '', '', '', formatMoneyCents(resultado.devengado)],
-      ['Proyectado futuro', '', '', '', '', formatMoneyCents(resultado.proyectado)],
+      [t('panelPresupuestoAnual.csvIvaTotal'), '', '', formatMoneyCents(resultado.totalIva), '', ''],
+      [t('panelPresupuestoAnual.csvRetencionesTotal'), '', '', '', formatMoneyCents(resultado.totalRetencionesIrpf), ''],
+      [t('panelPresupuestoAnual.csvTotalImpuestos'), '', '', '', '', formatMoneyCents(resultado.totalImpuestos)],
+      [t('panelPresupuestoAnual.csvDevengado'), '', '', '', '', formatMoneyCents(resultado.devengado)],
+      [t('panelPresupuestoAnual.csvProyectado'), '', '', '', '', formatMoneyCents(resultado.proyectado)],
     ]
     const csv = '\uFEFF' + filas.map(f => f.map(c => `"${c}"`).join(';')).join('\r\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
@@ -117,10 +126,9 @@ export function PanelPresupuestoAnual({ taxYear }: Props) {
           <div className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
-              <CardTitle>Presupuesto fiscal {taxYear}</CardTitle>
+              <CardTitle>{t('panelPresupuestoAnual.titulo').replace('{year}', String(taxYear))}</CardTitle>
               <CardDescription>
-                Proyecta tus obligaciones fiscales (IVA + retenciones IRPF) del año segun la tendencia de los
-                trimestres ya transcurridos, para anticipar cuanto tendras que pagar.
+                {t('panelPresupuestoAnual.descripcion')}
               </CardDescription>
             </div>
           </div>
@@ -128,21 +136,21 @@ export function PanelPresupuestoAnual({ taxYear }: Props) {
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Trimestre en curso</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('panelPresupuestoAnual.trimestreEnCurso')}</p>
               <select
                 className={selectCls}
                 value={trimestreActual}
                 onChange={e => setTrimestreActual(e.target.value as '1' | '2' | '3' | '4')}
               >
-                <option value="1">T1</option>
-                <option value="2">T2</option>
-                <option value="3">T3</option>
-                <option value="4">T4</option>
+                <option value="1">{t('panelPresupuestoAnual.etiquetaTrimestre').replace('{n}', '1')}</option>
+                <option value="2">{t('panelPresupuestoAnual.etiquetaTrimestre').replace('{n}', '2')}</option>
+                <option value="3">{t('panelPresupuestoAnual.etiquetaTrimestre').replace('{n}', '3')}</option>
+                <option value="4">{t('panelPresupuestoAnual.etiquetaTrimestre').replace('{n}', '4')}</option>
               </select>
             </div>
             <Button type="button" size="sm" variant="outline" onClick={() => void calcular()} disabled={loading}>
               {loading ? <RefreshCw className="mr-1 h-3 w-3 animate-spin" aria-hidden="true" /> : <RefreshCw className="mr-1 h-3 w-3" aria-hidden="true" />}
-              Recalcular
+              {t('panelPresupuestoAnual.recalcular')}
             </Button>
             {resultado && (
               <Button type="button" size="sm" variant="outline" onClick={exportarCsv}>
@@ -162,18 +170,20 @@ export function PanelPresupuestoAnual({ taxYear }: Props) {
             <>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">IVA total del anio</p>
+                  <p className="text-xs text-muted-foreground">{t('panelPresupuestoAnual.ivaTotal')}</p>
                   <p className="text-lg font-bold text-green-600">{formatMoneyCents(resultado.totalIva)}</p>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Retenciones IRPF del anio</p>
+                  <p className="text-xs text-muted-foreground">{t('panelPresupuestoAnual.retencionesTotal')}</p>
                   <p className="text-lg font-semibold">{formatMoneyCents(resultado.totalRetencionesIrpf)}</p>
                 </div>
                 <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-                  <p className="text-xs text-muted-foreground">Total impuestos estimados</p>
+                  <p className="text-xs text-muted-foreground">{t('panelPresupuestoAnual.totalImpuestos')}</p>
                   <p className="text-2xl font-bold text-primary">{formatMoneyCents(resultado.totalImpuestos)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatMoneyCents(resultado.devengado)} ya devengado · {formatMoneyCents(resultado.proyectado)} proyectado
+                    {t('panelPresupuestoAnual.desgloseDevengado')
+                      .replace('{devengado}', formatMoneyCents(resultado.devengado))
+                      .replace('{proyectado}', formatMoneyCents(resultado.proyectado))}
                   </p>
                 </div>
               </div>
@@ -182,23 +192,23 @@ export function PanelPresupuestoAnual({ taxYear }: Props) {
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 text-left">Trimestre</th>
-                      <th className="px-3 py-2 text-left">Tipo</th>
-                      <th className="px-3 py-2 text-right">Base repercutida</th>
-                      <th className="px-3 py-2 text-right">IVA</th>
-                      <th className="px-3 py-2 text-right">Retenciones</th>
-                      <th className="px-3 py-2 text-right">Total a pagar</th>
+                      <th className="px-3 py-2 text-left">{t('panelPresupuestoAnual.cabTrimestre')}</th>
+                      <th className="px-3 py-2 text-left">{t('panelPresupuestoAnual.cabTipo')}</th>
+                      <th className="px-3 py-2 text-right">{t('panelPresupuestoAnual.cabBaseRepercutida')}</th>
+                      <th className="px-3 py-2 text-right">{t('panelPresupuestoAnual.cabIva')}</th>
+                      <th className="px-3 py-2 text-right">{t('panelPresupuestoAnual.cabRetenciones')}</th>
+                      <th className="px-3 py-2 text-right">{t('panelPresupuestoAnual.cabTotalPagar')}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {resultado.trimestres.map(t => (
-                      <tr key={t.trimestre} className="border-t">
-                        <td className="px-3 py-2 font-medium">T{t.trimestre}</td>
-                        <td className="px-3 py-2">{t.real ? 'Real' : <span className="italic text-muted-foreground">Proyeccion</span>}</td>
-                        <td className="px-3 py-2 text-right">{formatMoneyCents(t.baseRepercutida)}</td>
-                        <td className="px-3 py-2 text-right text-green-600">{formatMoneyCents(t.cuotaIva)}</td>
-                        <td className="px-3 py-2 text-right">{formatMoneyCents(t.retencionesIrpf)}</td>
-                        <td className="px-3 py-2 text-right font-semibold">{formatMoneyCents(t.totalAPagar)}</td>
+                    {resultado.trimestres.map(tr => (
+                      <tr key={tr.trimestre} className="border-t">
+                        <td className="px-3 py-2 font-medium">{t('panelPresupuestoAnual.etiquetaTrimestre').replace('{n}', String(tr.trimestre))}</td>
+                        <td className="px-3 py-2">{tr.real ? t('panelPresupuestoAnual.real') : <span className="italic text-muted-foreground">{t('panelPresupuestoAnual.proyeccion')}</span>}</td>
+                        <td className="px-3 py-2 text-right">{formatMoneyCents(tr.baseRepercutida)}</td>
+                        <td className="px-3 py-2 text-right text-green-600">{formatMoneyCents(tr.cuotaIva)}</td>
+                        <td className="px-3 py-2 text-right">{formatMoneyCents(tr.retencionesIrpf)}</td>
+                        <td className="px-3 py-2 text-right font-semibold">{formatMoneyCents(tr.totalAPagar)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -217,9 +227,7 @@ export function PanelPresupuestoAnual({ taxYear }: Props) {
               )}
 
               <p className="text-xs text-muted-foreground">
-                Estimacion orientativa basada en tus facturas de {taxYear}. El IVA corresponde al modelo 303 y
-                no incluye el pago fraccionado del IRPF (130) ni el IS. Los importes totales sirven para
-                planificar en caja, no como declaracion.
+                {t('panelPresupuestoAnual.notaFinal').replace('{year}', String(taxYear))}
               </p>
             </>
           )}

@@ -9,6 +9,7 @@ import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_100 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
 import { eur } from './types'
+import { useLanguage } from '@/contexts/language-context'
 
 const eurosACentimos = (v: string): number => Math.round((parseFloat(v) || 0) * 100)
 
@@ -25,6 +26,7 @@ export function CalculadoraModelo100(
     escalaAutonomica?: EscalaTramos | null
   } = {}
 ) {
+  const { t } = useLanguage()
   const [baseGeneral, setBaseGeneral] = useState(datosIniciales?.baseGeneral != null ? String(datosIniciales.baseGeneral) : '')
   const [baseAhorro, setBaseAhorro] = useState('')
   const [reduccionTrabajo, setReduccionTrabajo] = useState('')
@@ -62,9 +64,9 @@ export function CalculadoraModelo100(
         <div className="flex items-center gap-2">
           <Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
           <div>
-            <CardTitle>Modelo 100 — Declaración de la Renta</CardTitle>
+            <CardTitle>{t('calculadora100.titulo')}</CardTitle>
             <CardDescription>
-              Cálculo orientativo del IRPF anual: cuota íntegra, deducción DA 61ª y cuota líquida.
+              {t('calculadora100.descripcion')}
             </CardDescription>
           </div>
         </div>
@@ -72,45 +74,45 @@ export function CalculadoraModelo100(
       <CardContent className="space-y-6">
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-3">
-            <p className="text-sm font-medium">Rentas y reducciones</p>
+            <p className="text-sm font-medium">{t('calculadora100.seccionRentas')}</p>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-base-general" ayuda={GUIA_MODELO_100.baseImponible}>Base imponible general (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-base-general" ayuda={GUIA_MODELO_100.baseImponible}>{t('calculadora100.baseGeneral')}</LabelConAyuda>
               <Input id="m100-base-general" type="number" min="0" step="0.01" placeholder="25000" value={baseGeneral} onChange={e => setBaseGeneral(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-base-ahorro">Base liquidable del ahorro (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-base-ahorro">{t('calculadora100.baseAhorro')}</LabelConAyuda>
               <Input id="m100-base-ahorro" type="number" min="0" step="0.01" placeholder="0" value={baseAhorro} onChange={e => setBaseAhorro(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-red-trabajo">Reducción rendimientos del trabajo (art. 20 LIRPF) (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-red-trabajo">{t('calculadora100.reduccionTrabajo')}</LabelConAyuda>
               <Input id="m100-red-trabajo" type="number" min="0" step="0.01" placeholder="0" value={reduccionTrabajo} onChange={e => setReduccionTrabajo(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-red-ahorro">Reducción del ahorro (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-red-ahorro">{t('calculadora100.reduccionAhorro')}</LabelConAyuda>
               <Input id="m100-red-ahorro" type="number" min="0" step="0.01" placeholder="0" value={reduccionAhorro} onChange={e => setReduccionAhorro(e.target.value)} />
             </div>
           </div>
 
           <div className="space-y-3">
-            <p className="text-sm font-medium">Deducciones y pagos</p>
+            <p className="text-sm font-medium">{t('calculadora100.seccionDeducciones')}</p>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-minimo">Mínimo personal y familiar (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-minimo">{t('calculadora100.minimoPersonal')}</LabelConAyuda>
               <Input id="m100-minimo" type="number" min="0" step="0.01" placeholder="5550" value={minimoPersonal} onChange={e => setMinimoPersonal(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-deducciones">Deducciones autonómicas (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-deducciones">{t('calculadora100.deduccionesAutonomicas')}</LabelConAyuda>
               <Input id="m100-deducciones" type="number" min="0" step="0.01" placeholder="0" value={deduccionesAutonomicas} onChange={e => setDeduccionesAutonomicas(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-pagos" ayuda={GUIA_MODELO_100.pagosACuenta}>Pagos fraccionados año (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-pagos" ayuda={GUIA_MODELO_100.pagosACuenta}>{t('calculadora100.pagosFraccionados')}</LabelConAyuda>
               <Input id="m100-pagos" type="number" min="0" step="0.01" placeholder="0" value={pagosFraccionados} onChange={e => setPagosFraccionados(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-retenciones">Retenciones soportadas (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-retenciones">{t('calculadora100.retenciones')}</LabelConAyuda>
               <Input id="m100-retenciones" type="number" min="0" step="0.01" placeholder="0" value={retenciones} onChange={e => setRetenciones(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m100-dividendos">Dividendos suj. a retención (para DA 61ª) (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m100-dividendos">{t('calculadora100.dividendos')}</LabelConAyuda>
               <Input id="m100-dividendos" type="number" min="0" step="0.01" placeholder="0" value={dividendosIRPF} onChange={e => setDividendosIRPF(e.target.value)} />
             </div>
           </div>
@@ -119,38 +121,38 @@ export function CalculadoraModelo100(
         {hasData && (
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Base general tras reducción</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora100.resBaseGeneral')}</dt>
               <dd className="text-lg font-semibold">{eur(resultado.baseImponibleGeneral)}</dd>
             </div>
             {resultado.baseImponibleAhorro > 0 && (
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Base ahorro</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora100.resBaseAhorro')}</dt>
                 <dd className="text-lg font-semibold">{eur(resultado.baseImponibleAhorro)}</dd>
               </div>
             )}
             <div className="rounded-lg border p-3">
-              <dt className="text-xs text-muted-foreground">Cuota íntegra general</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora100.resCuotaIntegra')}</dt>
               <dd className="text-lg font-semibold">{eur(resultado.cuotaIntegra)}</dd>
             </div>
             {resultado.cuotaAhorro > 0 && (
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Cuota ahorro</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora100.resCuotaAhorro')}</dt>
                 <dd className="text-lg font-semibold">{eur(resultado.cuotaAhorro)}</dd>
               </div>
             )}
             {resultado.deducciones > 0 && (
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Deducciones (DA 61ª + autonómicas)</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora100.resDeducciones')}</dt>
                 <dd className="text-lg font-semibold text-green-600">{eur(resultado.deducciones)}</dd>
               </div>
             )}
             <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-              <dt className="text-xs text-muted-foreground">Cuota líquida anual</dt>
+              <dt className="text-xs text-muted-foreground">{t('calculadora100.resCuotaLiquida')}</dt>
               <dd className="text-lg font-bold text-primary">{eur(resultado.cuotaLiquida)}</dd>
             </div>
             <div className={`rounded-lg border p-3 ${resultado.aDevolver > 0 ? 'border-green-500/50 bg-green-500/5' : 'border-amber-500/50 bg-amber-500/5'}`}>
               <dt className="text-xs text-muted-foreground">
-                {resultado.aDevolver > 0 ? 'Devolución estimada' : 'A ingresar'}
+                {resultado.aDevolver > 0 ? t('calculadora100.resDevolucion') : t('calculadora100.resAIngresar')}
               </dt>
               <dd className={`text-lg font-bold ${resultado.aDevolver > 0 ? 'text-green-600' : 'text-amber-600'}`}>
                 {resultado.aDevolver > 0 ? (
@@ -166,13 +168,12 @@ export function CalculadoraModelo100(
         {!hasData && (
           <p className="text-sm text-muted-foreground flex items-center gap-2">
             <Calculator className="h-4 w-4" aria-hidden="true" />
-            Introduce tus rentas para calcular el resultado de la declaración.
+            {t('calculadora100.vacio')}
           </p>
         )}
 
         <p className="text-xs text-muted-foreground">
-          Cálculo con la escala estatal y la autonómica de tu comunidad de la BD (si no hay datos, escala estatal de referencia de 2026). No incluye deducciones autonómicas
-          pagos complementarios ni ganancias patrimoniales. Consulta la declaración oficial.
+          {t('calculadora100.notaFinal')}
         </p>
       </CardContent>
     </Card>

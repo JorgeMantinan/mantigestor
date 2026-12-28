@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { proximosPlazos } from '@mantigestor/utils'
 import { eur, type DatosFiscales } from './types'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 interface ResumenAno {
   anyo: number
@@ -23,6 +24,7 @@ export function PanelResumenAnual({
   datos: DatosFiscales
   comunidad: string
 }) {
+  const { t } = useLanguage()
   const minimos = datos.minimos.filter(m => m.territorio === comunidad)
   const minimosRef = minimos.length ? minimos : datos.minimos.filter(m => m.territorio.toLowerCase().includes('estatal'))
   // proximosPlazos normaliza fechas que llegan como string ISO vía JSON y descarta pasadas/inválidas
@@ -73,12 +75,18 @@ export function PanelResumenAnual({
     })()
   }, [getSupabase])
 
+  const escalaCelda = (desdeEur: number, hastaEur: number | null) => (
+    <>
+      {eur(Math.round(desdeEur * 100))} – {hastaEur === null ? t('panelResumenAnual.enAdelante') : eur(Math.round(hastaEur * 100))}
+    </>
+  )
+
   return (
     <div className="space-y-4">
       <div className="print:hidden flex gap-2">
         <Button variant="outline" onClick={() => window.print()}>
           <Printer className="mr-2 h-4 w-4" aria-hidden="true" />
-          Imprimir resumen
+          {t('panelResumenAnual.imprimir')}
         </Button>
         <BotonPDF elementId="resumen-fiscal" filename={`resumen-fiscal-${datos.taxYear}`} />
       </div>
@@ -86,23 +94,23 @@ export function PanelResumenAnual({
       <div id="resumen-fiscal" className="print-area space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle>Resumen fiscal {comunidad} · ejercicio {datos.taxYear}</CardTitle>
+            <CardTitle>{t('panelResumenAnual.titulo').replace('{comunidad}', comunidad).replace('{year}', String(datos.taxYear))}</CardTitle>
             <CardDescription>
-              Régimen {datos.regimen === 'COMUN' ? 'común' : 'foral'} · datos verificados contra fuentes oficiales
+              {t('panelResumenAnual.regimen').replace('{tipo}', datos.regimen === 'COMUN' ? t('panelResumenAnual.regimenComun') : t('panelResumenAnual.regimenForal'))}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 text-sm">
             {datos.escalaEstatal && (
               <div>
-                <p className="font-medium mb-1">Escala estatal</p>
+                <p className="font-medium mb-1">{t('panelResumenAnual.escalaEstatal')}</p>
                 <table className="w-full max-w-md">
                   <tbody>
-                    {datos.escalaEstatal.tramos.map(t => (
-                      <tr key={t.tramo} className="border-b last:border-0">
+                    {datos.escalaEstatal.tramos.map(tr => (
+                      <tr key={tr.tramo} className="border-b last:border-0">
                         <td className="py-1">
-                          {eur(Math.round(t.desdeEur * 100))} – {t.hastaEur === null ? 'en adelante' : eur(Math.round(t.hastaEur * 100))}
+                          {escalaCelda(tr.desdeEur, tr.hastaEur)}
                         </td>
-                        <td className="py-1 text-right">{t.tipoPct.toLocaleString('es-ES')}%</td>
+                        <td className="py-1 text-right">{tr.tipoPct.toLocaleString('es-ES')}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -113,16 +121,18 @@ export function PanelResumenAnual({
             {datos.escalaAutonomica && (
               <div>
                 <p className="font-medium mb-1">
-                  {datos.escalaEstatal ? `Escala autonómica (${comunidad})` : `Escala íntegra ${comunidad} (régimen foral)`}
+                  {datos.escalaEstatal
+                    ? t('panelResumenAnual.escalaAutonomica').replace('{comunidad}', comunidad)
+                    : t('panelResumenAnual.escalaIntegra').replace('{comunidad}', comunidad)}
                 </p>
                 <table className="w-full max-w-md">
                   <tbody>
-                    {datos.escalaAutonomica.tramos.map(t => (
-                      <tr key={t.tramo} className="border-b last:border-0">
+                    {datos.escalaAutonomica.tramos.map(tr => (
+                      <tr key={tr.tramo} className="border-b last:border-0">
                         <td className="py-1">
-                          {eur(Math.round(t.desdeEur * 100))} – {t.hastaEur === null ? 'en adelante' : eur(Math.round(t.hastaEur * 100))}
+                          {escalaCelda(tr.desdeEur, tr.hastaEur)}
                         </td>
-                        <td className="py-1 text-right">{t.tipoPct.toLocaleString('es-ES')}%</td>
+                        <td className="py-1 text-right">{tr.tipoPct.toLocaleString('es-ES')}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -131,7 +141,7 @@ export function PanelResumenAnual({
             )}
 
             <div>
-              <p className="font-medium mb-1">Mínimos personales y familiares ({minimos.length ? comunidad : 'referencia estatal'})</p>
+              <p className="font-medium mb-1">{t('panelResumenAnual.minimosTitulo').replace('{territorio}', minimos.length ? comunidad : t('panelResumenAnual.referenciaEstatal'))}</p>
               <ul className="space-y-0.5 text-muted-foreground">
                 {minimosRef
                   .slice()
@@ -146,7 +156,7 @@ export function PanelResumenAnual({
             </div>
 
             <div>
-              <p className="font-medium mb-1">Reducciones generales</p>
+              <p className="font-medium mb-1">{t('panelResumenAnual.reducciones')}</p>
               <ul className="space-y-0.5 text-muted-foreground">
                 {datos.reducciones.map(r => (
                   <li key={r.concepto}>
@@ -159,11 +169,11 @@ export function PanelResumenAnual({
 
             {plazosProximos.length > 0 && (
               <div>
-                <p className="font-medium mb-1">Próximos plazos</p>
+                <p className="font-medium mb-1">{t('panelResumenAnual.proximosPlazos')}</p>
                 <ul className="space-y-0.5 text-muted-foreground">
                   {plazosProximos.map(p => (
                     <li key={p.id}>
-                      {p.modeloNumero ?? 'Declaración'} · {p.periodo} →{' '}
+                      {p.modeloNumero ?? t('panelResumenAnual.declaracion')} · {p.periodo} →{' '}
                       {p.fechaLimiteReferencia.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                     </li>
                   ))}
@@ -172,7 +182,7 @@ export function PanelResumenAnual({
             )}
 
             <p className="text-xs text-muted-foreground pt-2 border-t">
-              Documento orientativo generado por MantiGestor. No sustituye a la declaración oficial.
+              {t('panelResumenAnual.notaFinal')}
             </p>
           </CardContent>
         </Card>
@@ -181,24 +191,24 @@ export function PanelResumenAnual({
         {historial.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle>Facturas por año</CardTitle>
+              <CardTitle>{t('panelResumenAnual.facturasTitulo')}</CardTitle>
               <CardDescription>
-                Resumen de facturas en todos los años con actividad
+                {t('panelResumenAnual.facturasDescripcion')}
               </CardDescription>
             </CardHeader>
             <CardContent>
               {cargandoHistorial ? (
-                <p className="text-sm text-muted-foreground">Cargando historial...</p>
+                <p className="text-sm text-muted-foreground">{t('panelResumenAnual.cargandoHistorial')}</p>
               ) : (
                 <div className="rounded-lg border overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b bg-muted/50">
-                        <th className="px-3 py-2 text-left font-medium">Año</th>
-                        <th className="px-3 py-2 text-right font-medium">Facturas</th>
-                        <th className="px-3 py-2 text-right font-medium">Ingresos</th>
-                        <th className="px-3 py-2 text-right font-medium">Gastos</th>
-                        <th className="px-3 py-2 text-right font-medium">Neto</th>
+                        <th className="px-3 py-2 text-left font-medium">{t('panelResumenAnual.cabAno')}</th>
+                        <th className="px-3 py-2 text-right font-medium">{t('panelResumenAnual.cabFacturas')}</th>
+                        <th className="px-3 py-2 text-right font-medium">{t('panelResumenAnual.cabIngresos')}</th>
+                        <th className="px-3 py-2 text-right font-medium">{t('panelResumenAnual.cabGastos')}</th>
+                        <th className="px-3 py-2 text-right font-medium">{t('panelResumenAnual.cabNeto')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -207,7 +217,7 @@ export function PanelResumenAnual({
                         const esAñoActual = h.anyo === datos.taxYear
                         return (
                           <tr key={h.anyo} className={`border-b last:border-0 ${esAñoActual ? 'bg-primary/5 font-medium' : ''}`}>
-                            <td className="px-3 py-2">{h.anyo} {esAñoActual && '← ejercicio actual'}</td>
+                            <td className="px-3 py-2">{h.anyo} {esAñoActual && t('panelResumenAnual.ejercicioActual')}</td>
                             <td className="px-3 py-2 text-right">{h.numFacturas}</td>
                             <td className="px-3 py-2 text-right text-green-600">{eur(h.totalIngresos)}</td>
                             <td className="px-3 py-2 text-right text-red-600">{eur(h.totalGastos)}</td>
@@ -223,7 +233,7 @@ export function PanelResumenAnual({
                 <div className="mt-3 flex items-start gap-2 rounded-md border border-yellow-500/50 bg-yellow-500/10 p-3 text-sm">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" aria-hidden="true" />
                   <p>
-                    Tienes facturas de años anteriores. Si no las declaraste, puedes seleccionar ese año en el ejercicio del IRPF para incluirlas.
+                    {t('panelResumenAnual.avisoAnosAnteriores')}
                   </p>
                 </div>
               )}

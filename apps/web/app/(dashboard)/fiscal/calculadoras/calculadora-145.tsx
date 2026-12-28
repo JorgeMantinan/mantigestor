@@ -8,11 +8,13 @@ import { calcularModelo145 } from '@mantigestor/utils'
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_145 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatoEuros = (euros: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(euros)
 
 export function CalculadoraModelo145() {
+  const { t } = useLanguage()
   const [bruto, setBruto] = useState('')
   const [pagadores, setPagadores] = useState('1')
   const [hijos, setHijos] = useState('0')
@@ -41,10 +43,9 @@ export function CalculadoraModelo145() {
           <div className="flex items-center gap-2">
             <Percent className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
-              <CardTitle>Modelo 145 — Datos del trabajador / Retención IRPF</CardTitle>
+              <CardTitle>{t('calculadora145.titulo')}</CardTitle>
               <CardDescription>
-                Estima el porcentaje de retención de IRPF a aplicar en nómina según tu situación personal
-                y familiar, como la empresa determina a partir de la comunicación del modelo 145.
+                {t('calculadora145.descripcion')}
               </CardDescription>
             </div>
           </div>
@@ -52,31 +53,31 @@ export function CalculadoraModelo145() {
         <CardContent className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m145-bruto" ayuda={GUIA_MODELO_145.salarioBrutoAnual}>Salario bruto anual (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m145-bruto" ayuda={GUIA_MODELO_145.salarioBrutoAnual}>{t('calculadora145.salarioBruto')}</LabelConAyuda>
               <Input id="m145-bruto" type="number" min="0" step="0.01" placeholder="30000" value={bruto} onChange={e => setBruto(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m145-pagadores" ayuda={GUIA_MODELO_145.numeroPagadores}>Nº de pagadores</LabelConAyuda>
+              <LabelConAyuda htmlFor="m145-pagadores" ayuda={GUIA_MODELO_145.numeroPagadores}>{t('calculadora145.numPagadores')}</LabelConAyuda>
               <select
                 id="m145-pagadores"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 value={pagadores}
                 onChange={e => setPagadores(e.target.value)}
               >
-                <option value="1">1 (un solo empleo)</option>
-                <option value="2">2 o más</option>
+                <option value="1">{t('calculadora145.pagadorUno')}</option>
+                <option value="2">{t('calculadora145.pagadorDos')}</option>
               </select>
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m145-hijos" ayuda={GUIA_MODELO_145.hijos}>Hijos (mín. descendientes)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m145-hijos" ayuda={GUIA_MODELO_145.hijos}>{t('calculadora145.hijos')}</LabelConAyuda>
               <Input id="m145-hijos" type="number" min="0" step="1" placeholder="0" value={hijos} onChange={e => setHijos(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m145-disc" ayuda={GUIA_MODELO_145.discapacidadPct}>Discapacidad (%)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m145-disc" ayuda={GUIA_MODELO_145.discapacidadPct}>{t('calculadora145.discapacidad')}</LabelConAyuda>
               <Input id="m145-disc" type="number" min="0" step="1" placeholder="0" value={discapacidad} onChange={e => setDiscapacidad(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m145-gastos" ayuda={GUIA_MODELO_145.otrosGastos}>Otros gastos (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m145-gastos" ayuda={GUIA_MODELO_145.otrosGastos}>{t('calculadora145.otrosGastos')}</LabelConAyuda>
               <Input id="m145-gastos" type="number" min="0" step="0.01" placeholder="0" value={gastos} onChange={e => setGastos(e.target.value)} />
             </div>
           </div>
@@ -85,19 +86,19 @@ export function CalculadoraModelo145() {
             <>
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-                  <dt className="text-xs text-muted-foreground">Tipo de retención</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora145.tipoRetencion')}</dt>
                   <dd className="text-2xl font-bold text-primary">{resultado.tipoRetencionPct}%</dd>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <dt className="text-xs text-muted-foreground">Retención anual estimada</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora145.retencionAnual')}</dt>
                   <dd className="text-lg font-semibold">{formatoEuros(resultado.cuotaRetencion)}</dd>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <dt className="text-xs text-muted-foreground">Cuota SS trabajador</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora145.cuotaSs')}</dt>
                   <dd className="text-lg font-semibold">{formatoEuros(resultado.cuotaSS)}</dd>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <dt className="text-xs text-muted-foreground">Base liquidable</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora145.baseLiquidable')}</dt>
                   <dd className="text-lg font-semibold">{formatoEuros(resultado.baseLiquidableRetencion)}</dd>
                 </div>
               </dl>
@@ -117,14 +118,12 @@ export function CalculadoraModelo145() {
 
           {!hasData && (
             <p className="text-sm text-muted-foreground">
-              Introduce tu salario bruto anual para estimar el tipo de retención de IRPF que te aplicarán en nómina.
+              {t('calculadora145.vacio')}
             </p>
           )}
 
           <p className="text-xs text-muted-foreground">
-            Estimación orientativa basada en la escala combinada estatal+autonómica general y la reducción del
-            art. 20 LIRPF. El importe exacto que aplica tu empresa lo fija el programa de nómina con las tablas
-            oficiales; el tipo real puede variar según tu comunidad autónoma.
+            {t('calculadora145.notaFinal')}
           </p>
         </CardContent>
       </Card>
