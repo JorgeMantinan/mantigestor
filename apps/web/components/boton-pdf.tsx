@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Download, Loader2 } from 'lucide-react'
 import { generarPDF } from '@/lib/pdf'
 import { toast } from 'sonner'
+import { useLanguage } from '@/contexts/language-context'
 
 interface BotonPDFProps {
   elementId: string
@@ -18,12 +19,14 @@ interface BotonPDFProps {
 export function BotonPDF({
   elementId,
   filename,
-  label = 'Exportar PDF',
+  label,
   variant = 'outline',
   size = 'sm',
   orientacion = 'portrait',
 }: BotonPDFProps) {
   const [generando, setGenerando] = useState(false)
+  const { t } = useLanguage()
+  const etiqueta = label ?? t('pdf.exportar')
 
   const handleExport = async () => {
     const element = document.getElementById(elementId)
@@ -33,7 +36,7 @@ export function BotonPDF({
       await generarPDF(element, filename, { orientacion })
     } catch (err) {
       console.error('Error generando PDF:', err)
-      toast.error('No se pudo generar el PDF. Inténtalo de nuevo.')
+      toast.error(t('pdf.errorGenerar'))
     } finally {
       setGenerando(false)
     }
@@ -52,7 +55,7 @@ export function BotonPDF({
       ) : (
         <Download className="mr-1.5 h-3 w-3" />
       )}
-      {generando ? 'Generando...' : label}
+      {generando ? t('pdf.generando') : etiqueta}
     </Button>
   )
 }

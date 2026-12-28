@@ -276,7 +276,7 @@ function PerfilTab() {
 
       if (error) {
         console.error('Error guardando perfil:', JSON.stringify(error))
-        toast.error('Error guardando: ' + error.message)
+        toast.error(t('ajustes.errorGuardando').replace('{m}', error.message))
       } else {
         setGuardadoOk(true)
         setTimeout(() => setGuardadoOk(false), 3000)
@@ -284,7 +284,7 @@ function PerfilTab() {
       await guardarNotasPieDefectoPorUserId(user.id, notasPie)
     } catch (e) {
       console.error('Error inesperado guardando:', e)
-      toast.error('Error inesperado: ' + (e instanceof Error ? e.message : String(e)))
+      toast.error(t('ajustes.errorInesperado').replace('{m}', e instanceof Error ? e.message : String(e)))
     } finally {
       setGuardando(false)
     }
@@ -339,7 +339,7 @@ function PerfilTab() {
               {logoBase64 ? (
                 <div className="flex items-center gap-4">
                   {/* eslint-disable-next-line @next/next/no-img-element -- preview de contenido de usuario (data:/blob) sin dimensiones fijas */}
-                  <img src={logoBase64} alt="Logo de empresa" className="h-16 w-auto rounded border bg-white p-1 object-contain" />
+                  <img src={logoBase64} alt={t('ajustes.altLogo')} className="h-16 w-auto rounded border bg-white p-1 object-contain" />
                   <Button variant="ghost" size="sm" className="text-destructive gap-1" onClick={() => setLogoBase64(null)} aria-label="Delete logo">
                     <Trash2 className="h-4 w-4" /> {t('ajustes.eliminarLogo')}
                   </Button>
@@ -485,11 +485,11 @@ function FirmaSection({ firma, onFirmaGuardada }: { firma: FirmaDigital | null; 
           <div className="space-y-4">
             <div className="rounded-md border bg-white p-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- preview de contenido de usuario (data:/blob) sin dimensiones fijas */}
-              <img src={firma.imagen} alt="Firma digital" className="mx-auto h-auto max-h-32 w-auto" />
+              <img src={firma.imagen} alt={t('ajustes.altFirma')} className="mx-auto h-auto max-h-32 w-auto" />
             </div>
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                Firma de <strong>{firma.nombre}</strong> — {new Date(firma.fecha).toLocaleDateString('es-ES')}
+                {t('ajustes.firmaDe')} <strong>{firma.nombre}</strong> — {new Date(firma.fecha).toLocaleDateString('es-ES')}
               </p>
               <Button variant="ghost" size="sm" className="text-destructive gap-1" onClick={handleEliminar} disabled={eliminando} aria-label="Delete signature">
                 <Trash2 className="h-4 w-4" />
@@ -633,7 +633,7 @@ function SuscripcionTab() {
                 onClick={handleCheckout}
                 disabled={loading === 'checkout'}
               >
-                {loading === 'checkout' ? 'Redirigiendo...' : stripeOk ? 'Stripe' : t('ajustes.proximamente')}
+                {loading === 'checkout' ? t('ajustes.redirigiendo') : stripeOk ? 'Stripe' : t('ajustes.proximamente')}
               </Button>
             )}
             <Button variant="outline" className="flex-1" disabled>

@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Trash2, UserPlus, Users } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 type Persona = {
   perfilId: string
@@ -44,6 +45,7 @@ export function PersonasPageClient() {
   const [perfilAEliminar, setPerfilAEliminar] = useState<Persona | null>(null)
   const [invitationLink, setInvitationLink] = useState('')
   const [invitationSent, setInvitationSent] = useState(false)
+  const { t } = useLanguage()
 
   const cargarPersonas = useCallback(async () => {
     try {
@@ -72,7 +74,7 @@ export function PersonasPageClient() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || 'Error al asociar')
+        setError(data.error || t('personaSelector.errorAsociar'))
         return
       }
       if (data.emailSent) {
@@ -86,7 +88,7 @@ export function PersonasPageClient() {
         setInvitationSent(true)
       }
     } catch {
-      setError('Error de red')
+      setError(t('personaSelector.errorRed'))
     } finally {
       setGuardando(false)
     }
@@ -109,19 +111,19 @@ export function PersonasPageClient() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Personas asociadas</h1>
-        <p className="text-muted-foreground">Gestiona las personas cuyos asuntos fiscales gestionas</p>
+        <h1 className="text-3xl font-heading font-bold tracking-tight">{t('ajustes.personasAsociadas')}</h1>
+        <p className="text-muted-foreground">{t('ajustes.subtituloPersonas')}</p>
       </div>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <div>
-            <CardTitle>Personas</CardTitle>
-            <CardDescription>Lista de personas asociadas a tu cuenta</CardDescription>
+            <CardTitle>{t('personas.titulo')}</CardTitle>
+            <CardDescription>{t('personas.descripcion')}</CardDescription>
           </div>
           <Button size="sm" className="gap-2" onClick={() => setDialogOpen(true)}>
             <UserPlus className="h-4 w-4" />
-            Asociar persona
+            {t('ajustes.asociarPersona')}
           </Button>
         </CardHeader>
         <CardContent>
@@ -134,9 +136,9 @@ export function PersonasPageClient() {
           ) : personas.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <Users className="mb-4 h-12 w-12 text-muted-foreground/50" />
-              <p className="text-sm text-muted-foreground">No tienes personas asociadas</p>
+              <p className="text-sm text-muted-foreground">{t('personas.sinPersonas')}</p>
               <p className="text-xs text-muted-foreground/70 mt-1">
-                Asocia personas para gestionar sus asuntos fiscales
+                {t('personas.asociaGestionar')}
               </p>
             </div>
           ) : (
@@ -147,7 +149,7 @@ export function PersonasPageClient() {
                   className="flex items-center justify-between rounded-lg border p-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{p.nombre ?? 'Sin nombre'}</p>
+                    <p className="text-sm font-medium truncate">{p.nombre ?? t('personaSelector.sinNombre')}</p>
                     <p className="text-xs text-muted-foreground truncate">{p.email}</p>
                   </div>
                   <div className="ml-4 flex items-center gap-3">
@@ -175,9 +177,9 @@ export function PersonasPageClient() {
           {invitationSent && invitationLink ? (
             <>
               <DialogHeader>
-                <DialogTitle>Invitación creada</DialogTitle>
+                <DialogTitle>{t('personaSelector.invitacionCreada')}</DialogTitle>
                 <DialogDescription>
-                  Comparte este enlace con la persona para que acepte la invitación.
+                  {t('personaSelector.comparteEnlace')}
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
@@ -185,26 +187,26 @@ export function PersonasPageClient() {
                   {invitationLink}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Copia este enlace y envíalo por WhatsApp, SMS o el medio que prefieras.
+                  {t('personaSelector.copiaEnlace')}
                 </p>
               </div>
               <DialogFooter>
                 <Button onClick={() => { navigator.clipboard.writeText(invitationLink); setDialogOpen(false); setInvitationLink(''); setInvitationSent(false); setCargando(true); cargarPersonas(); }}>
-                  Copiar y cerrar
+                  {t('personaSelector.copiarCerrar')}
                 </Button>
               </DialogFooter>
             </>
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle>Asociar nueva persona</DialogTitle>
+                <DialogTitle>{t('personaSelector.asociarNueva')}</DialogTitle>
                 <DialogDescription>
-                  Introduce los datos de la persona cuyos asuntos fiscales quieres gestionar.
+                  {t('personaSelector.introduceDatos')}
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="asoc-nombre">Nombre</Label>
+                  <Label htmlFor="asoc-nombre">{t('personaSelector.nombre')}</Label>
                   <Input
                     id="asoc-nombre"
                     value={nuevoNombre}
@@ -213,7 +215,7 @@ export function PersonasPageClient() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="asoc-email">Email *</Label>
+                  <Label htmlFor="asoc-email">{t('personaSelector.email')}</Label>
                   <Input
                     id="asoc-email"
                     type="email"
@@ -227,10 +229,10 @@ export function PersonasPageClient() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                  Cancelar
+                  {t('common.cancelar')}
                 </Button>
                 <Button onClick={handleAsociar} disabled={guardando || !nuevoEmail}>
-                  {guardando ? 'Guardando...' : 'Asociar'}
+                  {guardando ? t('personaSelector.guardando') : t('personaSelector.asociar')}
                 </Button>
               </DialogFooter>
             </>
@@ -241,16 +243,16 @@ export function PersonasPageClient() {
       <AlertDialog open={!!perfilAEliminar} onOpenChange={(open) => !open && setPerfilAEliminar(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Eliminar persona</AlertDialogTitle>
+            <AlertDialogTitle>{t('personas.eliminarTitulo')}</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Estás seguro de que quieres eliminar a{' '}
-              <strong>{perfilAEliminar?.nombre ?? perfilAEliminar?.email}</strong> de tus personas
-              asociadas? Esta acción no se puede deshacer.
+              {t('personas.eliminarSeguro1')}{' '}
+              <strong>{perfilAEliminar?.nombre ?? perfilAEliminar?.email}</strong>{' '}
+              {t('personas.eliminarSeguro2')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleEliminar}>Eliminar</AlertDialogAction>
+            <AlertDialogCancel>{t('common.cancelar')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleEliminar}>{t('common.eliminar')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

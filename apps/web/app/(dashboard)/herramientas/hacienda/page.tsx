@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Landmark, Download, ExternalLink, FileSignature, Upload, CheckCircle, Clock, Send, Loader2, KeyRound } from 'lucide-react'
 import { exportarModelo303, exportarModelo111, exportarModelo130, exportarModelo100, abrirSedeElectronica, descargarModelo, type ModeloExportResult } from '@/lib/hacienda-export'
 import { firmarDatos, type CertificadoInfo } from '@/lib/hacienda-firma'
+import { useLanguage } from '@/contexts/language-context'
 
 type EstadoModelo = 'borrador' | 'listo' | 'firmado' | 'enviado' | 'presentado'
 
@@ -24,47 +25,49 @@ interface ModeloPreparado {
   tipo: 'a_pagar' | 'a_devolver' | 'cero'
 }
 
-const MODELOS_EJEMPLO: ModeloPreparado[] = [
-  {
-    id: '1',
-    modelo: '303',
-    nombre: 'IVA Trimestral',
-    ejercicio: 2026,
-    periodo: 'T2',
-    estado: 'listo',
-    fechaLimite: '2026-07-30',
-    importe: 4521.30,
-    tipo: 'a_pagar',
-  },
-  {
-    id: '2',
-    modelo: '111',
-    nombre: 'Retenciones Trimestral',
-    ejercicio: 2026,
-    periodo: 'T2',
-    estado: 'borrador',
-    fechaLimite: '2026-07-30',
-    importe: 1234.56,
-    tipo: 'a_pagar',
-  },
-  {
-    id: '3',
-    modelo: '130',
-    nombre: 'Pago Fraccionado IRPF',
-    ejercicio: 2026,
-    periodo: 'T2',
-    estado: 'borrador',
-    fechaLimite: '2026-07-30',
-    importe: -890.25,
-    tipo: 'a_devolver',
-  },
-]
+function modelosEjemplo(t: (k: string) => string): ModeloPreparado[] {
+  return [
+    {
+      id: '1',
+      modelo: '303',
+      nombre: t('hacienda.ejemploIva'),
+      ejercicio: 2026,
+      periodo: 'T2',
+      estado: 'listo',
+      fechaLimite: '2026-07-30',
+      importe: 4521.30,
+      tipo: 'a_pagar',
+    },
+    {
+      id: '2',
+      modelo: '111',
+      nombre: t('hacienda.ejemploRetenciones'),
+      ejercicio: 2026,
+      periodo: 'T2',
+      estado: 'borrador',
+      fechaLimite: '2026-07-30',
+      importe: 1234.56,
+      tipo: 'a_pagar',
+    },
+    {
+      id: '3',
+      modelo: '130',
+      nombre: t('hacienda.ejemploPagoFraccionado'),
+      ejercicio: 2026,
+      periodo: 'T2',
+      estado: 'borrador',
+      fechaLimite: '2026-07-30',
+      importe: -890.25,
+      tipo: 'a_devolver',
+    },
+  ]
+}
 
 function formatEuro(v: number): string {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v)
 }
 
-function estadoBadge(estado: EstadoModelo) {
+function estadoBadge(estado: EstadoModelo, t: (k: string) => string) {
   const styles: Record<EstadoModelo, string> = {
     borrador: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
     listo: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
@@ -73,11 +76,11 @@ function estadoBadge(estado: EstadoModelo) {
     presentado: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
   }
   const labels: Record<EstadoModelo, string> = {
-    borrador: 'Borrador',
-    listo: 'Listo',
-    firmado: 'Firmado',
-    enviado: 'Enviado',
-    presentado: 'Presentado',
+    borrador: t('hacienda.estadoBorrador'),
+    listo: t('hacienda.estadoListo'),
+    firmado: t('hacienda.estadoFirmado'),
+    enviado: t('hacienda.estadoEnviado'),
+    presentado: t('hacienda.estadoPresentado'),
   }
   return (
     <Badge className={styles[estado]}>
@@ -89,7 +92,8 @@ function estadoBadge(estado: EstadoModelo) {
 }
 
 export default function HaciendaPage() {
-  const [modelos, setModelos] = useState<ModeloPreparado[]>(MODELOS_EJEMPLO)
+  const { t } = useLanguage()
+  const [modelos, setModelos] = useState<ModeloPreparado[]>(() => modelosEjemplo(t))
   const [exportando, setExportando] = useState<string | null>(null)
   const [firmaModal, setFirmaModal] = useState<ModeloPreparado | null>(null)
   const [certFile, setCertFile] = useState<File | null>(null)
@@ -108,7 +112,7 @@ export default function HaciendaPage() {
         case '303':
           resultado = exportarModelo303({
             nif: '12345678A',
-            nombre: 'Autónomo Ejemplo',
+            nombre: t('hacienda.autonomoEjemplo'),
             ejercicio: modelo.ejercicio,
             trimestre: parseInt(modelo.periodo.replace('T', '')) as 1 | 2 | 3 | 4,
             base21: 1500000, base10: 0, base4: 0, base0: 0,
@@ -120,7 +124,7 @@ export default function HaciendaPage() {
         case '111':
           resultado = exportarModelo111({
             nif: '12345678A',
-            nombre: 'Autónomo Ejemplo',
+            nombre: t('hacienda.autonomoEjemplo'),
             ejercicio: modelo.ejercicio,
             trimestre: parseInt(modelo.periodo.replace('T', '')) as 1 | 2 | 3 | 4,
             retencionesTrabajo: 80000, retencionesActividades: 43456,
@@ -130,7 +134,7 @@ export default function HaciendaPage() {
         case '130':
           resultado = exportarModelo130({
             nif: '12345678A',
-            nombre: 'Autónomo Ejemplo',
+            nombre: t('hacienda.autonomoEjemplo'),
             ejercicio: modelo.ejercicio,
             trimestre: parseInt(modelo.periodo.replace('T', '')) as 1 | 2 | 3 | 4,
             ingresos: 2000000, gastos: 890000, resultado: 1110000,
@@ -140,24 +144,24 @@ export default function HaciendaPage() {
         case '100':
           resultado = exportarModelo100({
             nif: '12345678A',
-            nombre: 'Autónomo Ejemplo',
+            nombre: t('hacienda.autonomoEjemplo'),
             ejercicio: modelo.ejercicio,
             baseImponible: 3500000, cuotaIntegra: 1050000,
             retenciones: 980000, pagosFraccionados: 200000, resultado: -130000,
           })
           break
         default:
-          throw new Error(`Modelo ${modelo.modelo} no soportado`)
+          throw new Error(t('hacienda.modeloNoSoportado').replace('{modelo}', modelo.modelo))
       }
 
       descargarModelo(resultado)
       setModelos(prev => prev.map(m => m.id === modelo.id ? { ...m, estado: 'listo' } : m))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al exportar')
+      setError(e instanceof Error ? e.message : t('hacienda.errorExportar'))
     } finally {
       setExportando(null)
     }
-  }, [])
+  }, [t])
 
   const handleAbrirSede = useCallback((modelo: ModeloPreparado) => {
     abrirSedeElectronica(modelo.modelo, '12345678A', modelo.ejercicio)
@@ -186,11 +190,11 @@ export default function HaciendaPage() {
       setCertFile(null)
       setCertPassword('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al firmar')
+      setError(e instanceof Error ? e.message : t('hacienda.errorFirmar'))
     } finally {
       setFirmando(false)
     }
-  }, [certFile, certPassword, firmaModal])
+  }, [certFile, certPassword, firmaModal, t])
 
   const handleEnviar = useCallback((modelo: ModeloPreparado) => {
     setModelos(prev => prev.map(m =>
@@ -203,10 +207,10 @@ export default function HaciendaPage() {
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Landmark className="h-6 w-6" />
-          Hacienda — Presentación de Modelos
+          {t('hacienda.titulo')}
         </h1>
         <p className="text-muted-foreground">
-          Exporta, firma y presenta tus modelos fiscales a la Agencia Tributaria
+          {t('hacienda.subtitulo')}
         </p>
       </div>
 
@@ -214,7 +218,7 @@ export default function HaciendaPage() {
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm dark:bg-red-950 dark:border-red-800">
           <p className="text-red-700 dark:text-red-300">{error}</p>
           <Button variant="ghost" size="sm" className="mt-2" onClick={() => setError(null)}>
-            Cerrar
+            {t('common.cerrar')}
           </Button>
         </div>
       )}
@@ -226,19 +230,19 @@ export default function HaciendaPage() {
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold">Modelo {modelo.modelo}</span>
-                    {estadoBadge(modelo.estado)}
+                    <span className="text-lg font-bold">{t('hacienda.modelo')} {modelo.modelo}</span>
+                    {estadoBadge(modelo.estado, t)}
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {modelo.nombre} · {modelo.ejercicio} {modelo.periodo}
                   </p>
                   <p className="text-sm">
-                    Importe: <span className={`font-semibold ${modelo.tipo === 'a_devolver' ? 'text-green-600' : 'text-foreground'}`}>
+                    {t('hacienda.importe')} <span className={`font-semibold ${modelo.tipo === 'a_devolver' ? 'text-green-600' : 'text-foreground'}`}>
                       {modelo.tipo === 'a_devolver' ? '+' : ''}{formatEuro(modelo.importe)}
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Límite: {new Date(modelo.fechaLimite).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {t('hacienda.limite')} {new Date(modelo.fechaLimite).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
                 </div>
 
@@ -254,7 +258,7 @@ export default function HaciendaPage() {
                     ) : (
                       <Download className="mr-1.5 h-3.5 w-3.5" />
                     )}
-                    Exportar
+                    {t('common.exportar')}
                   </Button>
 
                   <Button
@@ -264,7 +268,7 @@ export default function HaciendaPage() {
                     disabled={modelo.estado === 'presentado'}
                   >
                     <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                    Sede Electrónica
+                    {t('hacienda.sedeElectronica')}
                   </Button>
 
                   {(modelo.estado === 'listo' || modelo.estado === 'borrador') && (
@@ -273,7 +277,7 @@ export default function HaciendaPage() {
                       onClick={() => setFirmaModal(modelo)}
                     >
                       <FileSignature className="mr-1.5 h-3.5 w-3.5" />
-                      Firmar y enviar
+                      {t('hacienda.firmarEnviar')}
                     </Button>
                   )}
 
@@ -284,7 +288,7 @@ export default function HaciendaPage() {
                       className="bg-green-600 hover:bg-green-700"
                     >
                       <Send className="mr-1.5 h-3.5 w-3.5" />
-                      Enviar
+                      {t('hacienda.enviar')}
                     </Button>
                   )}
 
@@ -297,7 +301,7 @@ export default function HaciendaPage() {
                       ))}
                     >
                       <CheckCircle className="mr-1.5 h-3.5 w-3.5" />
-                      Marcar presentado
+                      {t('hacienda.marcarPresentado')}
                     </Button>
                   )}
                 </div>
@@ -311,9 +315,9 @@ export default function HaciendaPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Landmark className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-lg font-medium">No hay modelos preparados</p>
+            <p className="text-lg font-medium">{t('hacienda.sinModelos')}</p>
             <p className="text-muted-foreground text-sm">
-              Los modelos fiscales aparecerán aquí cuando estén calculados
+              {t('hacienda.sinModelosDesc')}
             </p>
           </CardContent>
         </Card>
@@ -326,32 +330,32 @@ export default function HaciendaPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <KeyRound className="h-5 w-5" />
-                Firmar Modelo {firmaModal.modelo}
+                {t('hacienda.firmarTitulo')} {firmaModal.modelo}
               </CardTitle>
               <CardDescription>
-                Sube tu certificado digital para firmar la declaración
+                {t('hacienda.firmarDescripcion')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {certInfo && (
                 <div className="rounded-lg bg-green-50 p-3 text-sm dark:bg-green-950">
                   <p className="font-medium text-green-700 dark:text-green-300">
-                    Certificado cargado: {certInfo.alias}
+                    {t('hacienda.certificadoCargado')} {certInfo.alias}
                   </p>
                   <p className="text-xs text-green-600 dark:text-green-400">
-                    Válido hasta {new Date(certInfo.fechaFin).toLocaleDateString('es-ES')}
+                    {t('hacienda.validoHasta')} {new Date(certInfo.fechaFin).toLocaleDateString('es-ES')}
                   </p>
                 </div>
               )}
 
               <div className="space-y-2">
-                <Label>Certificado digital (PKCS#12 / PFX)</Label>
+                <Label>{t('hacienda.certificadoDigital')}</Label>
                 <div>
                   <label htmlFor="cert-upload">
                     <Button variant="outline" className="w-full" asChild>
                       <span>
                         <Upload className="mr-2 h-4 w-4" />
-                        {certFile ? certFile.name : 'Seleccionar archivo .pfx / .p12'}
+                        {certFile ? certFile.name : t('certificados.seleccionarArchivo')}
                       </span>
                     </Button>
                   </label>
@@ -369,20 +373,20 @@ export default function HaciendaPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="cert-password">Contraseña del certificado</Label>
+                <Label htmlFor="cert-password">{t('certificados.contrasenaLabel')}</Label>
                 <Input
                   id="cert-password"
                   type="password"
-                  placeholder="Introduce la contraseña"
+                  placeholder={t('certificados.contrasenaPlaceholder')}
                   value={certPassword}
                   onChange={e => setCertPassword(e.target.value)}
                 />
               </div>
 
               <div className="rounded-lg bg-muted/30 p-3 text-sm">
-                <p className="font-medium">Modelo: {firmaModal.modelo} {firmaModal.ejercicio} {firmaModal.periodo}</p>
+                <p className="font-medium">{t('hacienda.modelo')}: {firmaModal.modelo} {firmaModal.ejercicio} {firmaModal.periodo}</p>
                 <p className="text-muted-foreground">
-                  Importe: {formatEuro(firmaModal.importe)}
+                  {t('hacienda.importe')} {formatEuro(firmaModal.importe)}
                 </p>
               </div>
 
@@ -397,13 +401,13 @@ export default function HaciendaPage() {
                   ) : (
                     <FileSignature className="mr-2 h-4 w-4" />
                   )}
-                  {firmando ? 'Firmando...' : 'Firmar'}
+                  {firmando ? t('hacienda.firmando') : t('hacienda.firmar')}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => { setFirmaModal(null); setCertFile(null); setCertPassword(''); setCertInfo(null) }}
                 >
-                  Cancelar
+                  {t('common.cancelar')}
                 </Button>
               </div>
             </CardContent>

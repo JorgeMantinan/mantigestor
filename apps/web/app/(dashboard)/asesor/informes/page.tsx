@@ -13,9 +13,11 @@ import {
   type DatosInformeCliente,
 } from '@/lib/informe-cliente'
 import { SELECT_CLS } from '@/lib/ui-constants'
+import { useLanguage } from '@/contexts/language-context'
 
 export default function InformesClientesPage() {
   const { personas } = usePersonaActiva()
+  const { t } = useLanguage()
   const [clienteSeleccionado, setClienteSeleccionado] = useState<string>('')
   const [periodo, setPeriodo] = useState<'trimestre' | 'anual'>('anual')
   const [trimestre, setTrimestre] = useState(1)
@@ -76,28 +78,28 @@ export default function InformesClientesPage() {
       doc.rect(0, 0, ancho, 40, 'F')
       doc.setFontSize(20)
       doc.setTextColor(33, 33, 33)
-      doc.text('MantiGestor - Informe Fiscal', 14, y)
+      doc.text(t('informes.pdfTitulo'), 14, y)
       y += 10
       doc.setFontSize(11)
       doc.setTextColor(100, 100, 100)
-      doc.text(`Cliente: ${datos.nombre} | NIF: ${datos.nif ?? 'N/A'} | Periodo: ${datos.periodo}`, 14, y)
+      doc.text(`${t('informes.cliente')}: ${datos.nombre} | NIF: ${datos.nif ?? 'N/A'} | ${t('informes.periodoLabel')}: ${datos.periodo}`, 14, y)
       y += 8
-      doc.text(`Generado: ${datos.fechaGeneracion}`, 14, y)
+      doc.text(`${t('informes.generado')} ${datos.fechaGeneracion}`, 14, y)
       y += 15
 
       // Resumen
       doc.setFontSize(14)
       doc.setTextColor(33, 33, 33)
-      doc.text('Resumen Financiero', 14, y)
+      doc.text(t('informes.resumenFinanciero'), 14, y)
       y += 8
 
       const resumenItems: Array<[string, string]> = [
-        ['Ingresos totales', formatoMoneda(datos.resumen.ingresosTotales / 100, 'EUR')],
-        ['Gastos totales', formatoMoneda(datos.resumen.gastosTotales / 100, 'EUR')],
-        ['Beneficio neto', formatoMoneda(datos.resumen.beneficioNeto / 100, 'EUR')],
-        ['IVA devengado', formatoMoneda(datos.resumen.ivaDevengado / 100, 'EUR')],
-        ['IVA soportado', formatoMoneda(datos.resumen.ivaSoportado / 100, 'EUR')],
-        ['IVA liquidado', formatoMoneda(datos.resumen.ivaLiquidado / 100, 'EUR')],
+        [t('informes.ingresosTotales'), formatoMoneda(datos.resumen.ingresosTotales / 100, 'EUR')],
+        [t('informes.gastosTotales'), formatoMoneda(datos.resumen.gastosTotales / 100, 'EUR')],
+        [t('dashboard.beneficio'), formatoMoneda(datos.resumen.beneficioNeto / 100, 'EUR')],
+        [t('informes.ivaDevengado'), formatoMoneda(datos.resumen.ivaDevengado / 100, 'EUR')],
+        [t('informes.ivaSoportado'), formatoMoneda(datos.resumen.ivaSoportado / 100, 'EUR')],
+        [t('informes.ivaLiquidado'), formatoMoneda(datos.resumen.ivaLiquidado / 100, 'EUR')],
       ]
 
       doc.setFontSize(10)
@@ -114,14 +116,14 @@ export default function InformesClientesPage() {
       if (datos.modelosPendientes.length > 0) {
         doc.setFontSize(14)
         doc.setTextColor(33, 33, 33)
-        doc.text('Modelos Pendientes', 14, y)
+        doc.text(t('informes.modelosPendientes'), 14, y)
         y += 8
         doc.setFontSize(10)
         for (const m of datos.modelosPendientes) {
           doc.setTextColor(180, 60, 60)
-          doc.text(`Modelo ${m.modelo} - ${m.nombre}`, 14, y)
+          doc.text(`${t('informes.modelo')} ${m.modelo} - ${m.nombre}`, 14, y)
           doc.setTextColor(100, 100, 100)
-          doc.text(`Plazo: ${m.plazoMaximo}`, 120, y)
+          doc.text(`${t('informes.plazo')} ${m.plazoMaximo}`, 120, y)
           y += 6
         }
         y += 8
@@ -131,7 +133,7 @@ export default function InformesClientesPage() {
       if (datos.calendarioFiscal.length > 0) {
         doc.setFontSize(14)
         doc.setTextColor(33, 33, 33)
-        doc.text('Calendario Fiscal', 14, y)
+        doc.text(t('informes.calendarioFiscal'), 14, y)
         y += 8
         doc.setFontSize(10)
         for (const c of datos.calendarioFiscal) {
@@ -140,7 +142,7 @@ export default function InformesClientesPage() {
           doc.setTextColor(33, 33, 33)
           doc.text(c.descripcion, 50, y)
           doc.setTextColor(60, 130, 60)
-          doc.text(`${c.diasRestantes} días`, 160, y)
+          doc.text(`${c.diasRestantes} ${t('informes.dias')}`, 160, y)
           y += 6
         }
         y += 8
@@ -150,7 +152,7 @@ export default function InformesClientesPage() {
       if (datos.desgloseGastos.length > 0) {
         doc.setFontSize(14)
         doc.setTextColor(33, 33, 33)
-        doc.text('Desglose de Gastos', 14, y)
+        doc.text(t('informes.desgloseGastos'), 14, y)
         y += 8
         doc.setFontSize(10)
         for (const g of datos.desgloseGastos) {
@@ -168,7 +170,7 @@ export default function InformesClientesPage() {
       if (datos.recomendaciones.length > 0) {
         doc.setFontSize(14)
         doc.setTextColor(33, 33, 33)
-        doc.text('Recomendaciones', 14, y)
+        doc.text(t('informes.recomendaciones'), 14, y)
         y += 8
         doc.setFontSize(10)
         for (const r of datos.recomendaciones) {
@@ -185,7 +187,10 @@ export default function InformesClientesPage() {
         doc.setFontSize(8)
         doc.setTextColor(150, 150, 150)
         doc.text(
-          `MantiGestor — Informe generado el ${datos.fechaGeneracion} — Página ${i}/${pageCount}`,
+          t('informes.pdfPie')
+            .replace('{fecha}', datos.fechaGeneracion)
+            .replace('{i}', String(i))
+            .replace('{total}', String(pageCount)),
           ancho / 2,
           doc.internal.pageSize.getHeight() - 10,
           { align: 'center' }
@@ -205,8 +210,8 @@ export default function InformesClientesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Informes de Cliente</h1>
-        <p className="text-muted-foreground">Genera informes fiscales profesionales para tus clientes</p>
+        <h1 className="text-3xl font-heading font-bold tracking-tight">{t('informes.cliTitulo')}</h1>
+        <p className="text-muted-foreground">{t('informes.cliSubtitulo')}</p>
       </div>
 
       {clientesGestionados.length === 0 ? (
@@ -214,9 +219,9 @@ export default function InformesClientesPage() {
           <CardContent className="flex flex-col items-center gap-4 py-12">
             <FileText className="h-12 w-12 text-muted-foreground" />
             <div className="text-center">
-              <p className="font-medium">No tienes clientes para generar informes</p>
+              <p className="font-medium">{t('informes.sinClientes')}</p>
               <p className="text-sm text-muted-foreground">
-                Asocia personas desde Ajustes &gt; Personas para generar informes.
+                {t('informes.sinClientesDesc')}
               </p>
             </div>
           </CardContent>
@@ -227,17 +232,17 @@ export default function InformesClientesPage() {
           <div className="lg:col-span-1 space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Configurar informe</CardTitle>
+                <CardTitle className="text-sm">{t('informes.configurar')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Cliente</label>
+                  <label className="text-sm font-medium">{t('informes.cliente')}</label>
                   <select
                     value={clienteSeleccionado}
                     onChange={e => setClienteSeleccionado(e.target.value)}
                     className={SELECT_CLS}
                   >
-                    <option value="">Seleccionar cliente...</option>
+                    <option value="">{t('informes.seleccionarCliente')}</option>
                     {clientesGestionados.map(p => (
                       <option key={p.perfilId} value={p.perfilId}>
                         {p.nombre || p.email}
@@ -247,35 +252,35 @@ export default function InformesClientesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Periodo</label>
+                  <label className="text-sm font-medium">{t('informes.periodoLabel')}</label>
                   <select
                     value={periodo}
                     onChange={e => setPeriodo(e.target.value as 'trimestre' | 'anual')}
                     className={SELECT_CLS}
                   >
-                    <option value="anual">Anual</option>
-                    <option value="trimestre">Trimestral</option>
+                    <option value="anual">{t('informes.anual')}</option>
+                    <option value="trimestre">{t('informes.trimestral')}</option>
                   </select>
                 </div>
 
                 {periodo === 'trimestre' && (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Trimestre</label>
+                    <label className="text-sm font-medium">{t('informes.trimestreLabel')}</label>
                     <select
                       value={trimestre}
                       onChange={e => setTrimestre(Number(e.target.value))}
                       className={SELECT_CLS}
                     >
-                      <option value={1}>1er Trimestre (Ene-Mar)</option>
-                      <option value={2}>2º Trimestre (Abr-Jun)</option>
-                      <option value={3}>3er Trimestre (Jul-Sep)</option>
-                      <option value={4}>4º Trimestre (Oct-Dic)</option>
+                      <option value={1}>{t('informes.trimestre1')}</option>
+                      <option value={2}>{t('informes.trimestre2')}</option>
+                      <option value={3}>{t('informes.trimestre3')}</option>
+                      <option value={4}>{t('informes.trimestre4')}</option>
                     </select>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Año</label>
+                  <label className="text-sm font-medium">{t('informes.anoLabel')}</label>
                   <select
                     value={anyo}
                     onChange={e => setAnyo(Number(e.target.value))}
@@ -306,7 +311,7 @@ export default function InformesClientesPage() {
                       disabled={generando}
                     >
                       <Download className="h-4 w-4 mr-1" aria-hidden="true" />
-                      {generando ? 'Generando...' : 'PDF'}
+                      {generando ? t('informes.generando') : 'PDF'}
                     </Button>
                   </div>
                 )}
@@ -319,13 +324,13 @@ export default function InformesClientesPage() {
             {!clienteSeleccionado ? (
               <Card>
                 <CardContent className="py-12 text-center text-muted-foreground">
-                  Selecciona un cliente para generar el informe.
+                  {t('informes.seleccionaCliente')}
                 </CardContent>
               </Card>
             ) : loading ? (
               <Card>
                 <CardContent className="py-12 text-center text-muted-foreground">
-                  Generando informe...
+                  {t('informes.generandoInforme')}
                 </CardContent>
               </Card>
             ) : datos ? (
@@ -336,10 +341,10 @@ export default function InformesClientesPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <CardTitle className="text-lg">
-                          Informe Fiscal — {datos.nombre}
+                          {t('informes.informeFiscal')} — {datos.nombre}
                         </CardTitle>
                         <CardDescription>
-                          NIF: {datos.nif ?? 'N/A'} · {datos.periodo} · Generado: {datos.fechaGeneracion}
+                          NIF: {datos.nif ?? 'N/A'} · {datos.periodo} · {t('informes.generado')} {datos.fechaGeneracion}
                         </CardDescription>
                       </div>
                       <Badge variant="outline">
@@ -353,38 +358,38 @@ export default function InformesClientesPage() {
                 {/* Resumen financiero */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">Resumen Financiero</CardTitle>
+                    <CardTitle className="text-sm">{t('informes.resumenFinanciero')}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                       <div>
-                        <p className="text-xs text-muted-foreground">Ingresos</p>
+                        <p className="text-xs text-muted-foreground">{t('informes.ingresos')}</p>
                         <p className="text-lg font-bold text-green-600">
                           {formatoMoneda(datos.resumen.ingresosTotales / 100, 'EUR')}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Gastos</p>
+                        <p className="text-xs text-muted-foreground">{t('informes.gastos')}</p>
                         <p className="text-lg font-bold text-red-600">
                           {formatoMoneda(datos.resumen.gastosTotales / 100, 'EUR')}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Beneficio neto</p>
+                        <p className="text-xs text-muted-foreground">{t('dashboard.beneficio')}</p>
                         <p className={`text-lg font-bold ${datos.resumen.beneficioNeto >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                           {formatoMoneda(datos.resumen.beneficioNeto / 100, 'EUR')}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">IVA devengado</p>
+                        <p className="text-xs text-muted-foreground">{t('informes.ivaDevengado')}</p>
                         <p className="text-sm font-medium">{formatoMoneda(datos.resumen.ivaDevengado / 100, 'EUR')}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">IVA soportado</p>
+                        <p className="text-xs text-muted-foreground">{t('informes.ivaSoportado')}</p>
                         <p className="text-sm font-medium">{formatoMoneda(datos.resumen.ivaSoportado / 100, 'EUR')}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">IVA a liquidar</p>
+                        <p className="text-xs text-muted-foreground">{t('informes.ivaALiquidar')}</p>
                         <p className={`text-sm font-bold ${datos.resumen.ivaLiquidado >= 0 ? 'text-red-600' : 'text-green-600'}`}>
                           {formatoMoneda(datos.resumen.ivaLiquidado / 100, 'EUR')}
                         </p>
@@ -399,21 +404,21 @@ export default function InformesClientesPage() {
                     <CardHeader>
                       <CardTitle className="text-sm flex items-center gap-2">
                         <AlertTriangle className="h-4 w-4 text-yellow-600" aria-hidden="true" />
-                        Modelos Pendientes ({datos.modelosPendientes.length})
+                        {t('informes.modelosPendientes')} ({datos.modelosPendientes.length})
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
                       {datos.modelosPendientes.map(m => (
                         <div key={m.modelo} className="flex items-center justify-between rounded border p-2 text-sm">
                           <div>
-                            <span className="font-mono font-bold">Modelo {m.modelo}</span>
+                            <span className="font-mono font-bold">{t('informes.modelo')} {m.modelo}</span>
                             <span className="ml-2 text-muted-foreground">{m.nombre}</span>
                           </div>
                           <div className="text-right">
                             <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
                               {m.estado}
                             </Badge>
-                            <p className="text-xs text-muted-foreground mt-0.5">Plazo: {m.plazoMaximo}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{t('informes.plazo')} {m.plazoMaximo}</p>
                           </div>
                         </div>
                       ))}
@@ -425,7 +430,7 @@ export default function InformesClientesPage() {
                 {datos.calendarioFiscal.length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm">Calendario Fiscal</CardTitle>
+                      <CardTitle className="text-sm">{t('informes.calendarioFiscal')}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
                       {datos.calendarioFiscal.map((c, i) => (
@@ -440,7 +445,7 @@ export default function InformesClientesPage() {
                               variant="outline"
                               className={`ml-2 text-xs ${c.diasRestantes <= 30 ? 'text-yellow-600' : 'text-green-600'}`}
                             >
-                              {c.diasRestantes} días
+                              {c.diasRestantes} {t('informes.dias')}
                             </Badge>
                           </div>
                         </div>
@@ -455,7 +460,7 @@ export default function InformesClientesPage() {
                     <CardHeader>
                       <CardTitle className="text-sm flex items-center gap-2">
                         <BarChart3 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                        Desglose de Gastos
+                        {t('informes.desgloseGastos')}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
@@ -484,7 +489,7 @@ export default function InformesClientesPage() {
                     <CardHeader>
                       <CardTitle className="text-sm flex items-center gap-2">
                         <CheckCircle className="h-4 w-4 text-green-600" aria-hidden="true" />
-                        Recomendaciones
+                        {t('informes.recomendaciones')}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
