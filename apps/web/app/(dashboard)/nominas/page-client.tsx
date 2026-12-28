@@ -219,7 +219,7 @@ export default function NominasPage() {
             </p>
             {soloLectura && (
               <span className="inline-block mt-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-                Solo lectura
+                {t('facturas.soloLectura')}
               </span>
             )}
           </div>

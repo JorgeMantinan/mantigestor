@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Check, Tag, X } from 'lucide-react'
 import { CATEGORIAS_GASTO } from '@mantigestor/utils'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/contexts/language-context'
 
 interface CategoriaGastoPickerProps {
   value: string | null
@@ -14,6 +15,7 @@ interface CategoriaGastoPickerProps {
 }
 
 export function CategoriaGastoPicker({ value, onChange, className }: CategoriaGastoPickerProps) {
+  const { t } = useLanguage()
   const [abierto, setAbierto] = useState(false)
   const seleccionada = CATEGORIAS_GASTO.find(c => c.id === value)
 
@@ -28,7 +30,7 @@ export function CategoriaGastoPicker({ value, onChange, className }: CategoriaGa
         ) : (
           <>
             <Tag className="h-3 w-3" />
-            Seleccionar categoría
+            {t('categoriaGasto.seleccionar')}
           </>
         )}
         {value && (
@@ -62,8 +64,9 @@ export function CategoriaGastoPicker({ value, onChange, className }: CategoriaGa
 }
 
 export function CategoriaBadge({ categoriaId, className }: { categoriaId: string | null; className?: string }) {
+  const { t } = useLanguage()
   const cat = CATEGORIAS_GASTO.find(c => c.id === categoriaId)
-  if (!cat) return <Badge variant="outline" className={className}>Sin categoría</Badge>
+  if (!cat) return <Badge variant="outline" className={className}>{t('categoriaGasto.sinCategoria')}</Badge>
   return (
     <Badge variant="outline" className={cn('gap-1', className)}>
       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cat.color }} />

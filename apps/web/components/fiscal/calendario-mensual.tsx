@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { FechaFiscal } from '@mantigestor/utils'
 import Link from 'next/link'
+import { useLanguage } from '@/contexts/language-context'
+import { type Idioma } from '@/lib/i18n'
 
 const COLORES_CATEGORIA: Record<string, string> = {
   iva: 'bg-blue-500/10 text-blue-700 border-blue-200',
@@ -14,7 +16,20 @@ const COLORES_CATEGORIA: Record<string, string> = {
   otros: 'bg-gray-500/10 text-gray-700 border-gray-200',
 }
 
-const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+const CLAVES_CATEGORIA: Record<string, string> = {
+  retenciones: 'calendarioFiscal.catRetenciones',
+  renta: 'calendarioFiscal.catRenta',
+  otros: 'calendarioFiscal.catOtros',
+}
+
+/** Locale de fechas según el idioma activo (evita pintar meses en español) */
+const LOCALES_FECHA: Record<Idioma, string> = {
+  es: 'es-ES',
+  en: 'en-GB',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
 
 interface VencimientoDia {
   modelo: string
@@ -41,8 +56,22 @@ export function CalendarioMensual({
   diaSeleccionado,
   onDiaClick,
 }: CalendarioMensualProps) {
-  const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+  const { t } = useLanguage()
+  const diasSemana = useMemo(() => [
+    t('calendario.dia_lun'), t('calendario.dia_mar'), t('calendario.dia_mie'),
+    t('calendario.dia_jue'), t('calendario.dia_vie'), t('calendario.dia_sab'),
+    t('calendario.dia_dom'),
+  ], [t])
+  const meses = useMemo(() => [
+    t('calendario.mes_enero'), t('calendario.mes_febrero'), t('calendario.mes_marzo'), t('calendario.mes_abril'),
+    t('calendario.mes_mayo'), t('calendario.mes_junio'), t('calendario.mes_julio'), t('calendario.mes_agosto'),
+    t('calendario.mes_septiembre'), t('calendario.mes_octubre'), t('calendario.mes_noviembre'), t('calendario.mes_diciembre'),
+  ], [t])
+  const etiquetaCategoria = (cat: string) => {
+    const clave = CLAVES_CATEGORIA[cat]
+    if (clave) return t(clave)
+    return cat.toUpperCase()
+  }
 
   const hoy = useMemo(() => new Date(), [])
   const diaActual = hoy.getDate()
@@ -103,7 +132,7 @@ export function CalendarioMensual({
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <h3 className="text-lg font-heading font-semibold">
-          {MESES[mes]} {anyo}
+          {meses[mes]} {anyo}
         </h3>
         <Button variant="outline" size="sm" onClick={mesSiguiente}>
           <ChevronRight className="h-4 w-4" />
@@ -112,7 +141,7 @@ export function CalendarioMensual({
 
       {/* Cabecera días */}
       <div className="grid grid-cols-7 gap-1">
-        {DIAS_SEMANA.map(d => (
+        {diasSemana.map(d => (
           <div key={d} className="py-1 text-center text-xs font-medium text-muted-foreground">
             {d}
           </div>
@@ -189,7 +218,7 @@ export function CalendarioMensual({
                   : cat === 'retenciones' ? 'bg-orange-500'
                     : 'bg-red-500'
             }`} />
-            <span className="capitalize">{cat}</span>
+            <span>{etiquetaCategoria(cat)}</span>
           </div>
         ))}
       </div>
@@ -205,10 +234,11 @@ interface PanelDiaProps {
 }
 
 export function PanelDia({ dia, anyo, mes, vencimientos }: PanelDiaProps) {
+  const { t, idioma } = useLanguage()
   if (dia === null) {
     return (
       <div className="rounded-lg border bg-muted/30 p-4 text-center text-sm text-muted-foreground">
-        Selecciona un día para ver los vencimientos
+        {t('calendarioMensual.seleccionaDia')}
       </div>
     )
   }
@@ -229,7 +259,7 @@ export function PanelDia({ dia, anyo, mes, vencimientos }: PanelDiaProps) {
     })
     .sort((a, b) => a.diasRestantes - b.diasRestantes)
 
-  const fechaTexto = fechaSeleccionada.toLocaleDateString('es-ES', {
+  const fechaTexto = fechaSeleccionada.toLocaleDateString(LOCALES_FECHA[idioma], {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   })
 
@@ -237,7 +267,7 @@ export function PanelDia({ dia, anyo, mes, vencimientos }: PanelDiaProps) {
     <div className="space-y-3">
       <h4 className="font-heading font-semibold capitalize">{fechaTexto}</h4>
       {vencimientosDia.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Sin vencimientos este día</p>
+        <p className="text-sm text-muted-foreground">{t('calendarioMensual.sinVencimientosDia')}</p>
       ) : (
         <ul className="space-y-2">
           {vencimientosDia.map(v => {
@@ -257,17 +287,17 @@ export function PanelDia({ dia, anyo, mes, vencimientos }: PanelDiaProps) {
                     <p className="text-sm font-medium">{v.descripcion}</p>
                     <p className="text-xs text-muted-foreground">
                       {v.diasRestantes === 0 ? (
-                        <span className="text-destructive font-medium">Vence hoy</span>
+                        <span className="text-destructive font-medium">{t('calendarioMensual.venceHoy')}</span>
                       ) : v.diasRestantes === 1 ? (
-                        <span className="text-yellow-600 font-medium">Vence mañana</span>
+                        <span className="text-yellow-600 font-medium">{t('calendarioMensual.venceManana')}</span>
                       ) : (
-                        `${v.diasRestantes} días restantes`
+                        t('calendarioMensual.diasRestantes').replace('{n}', String(v.diasRestantes))
                       )}
                     </p>
                   </div>
                 </div>
                 <Link href={`/fiscal?seccion=modelo${numeroModelo}`}>
-                  <Button variant="ghost" size="sm" className="shrink-0">Abrir</Button>
+                  <Button variant="ghost" size="sm" className="shrink-0">{t('calendarioMensual.abrir')}</Button>
                 </Link>
               </li>
             )

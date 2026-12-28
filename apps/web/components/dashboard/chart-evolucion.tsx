@@ -91,6 +91,7 @@ export function ChartEvolucion({ facturas, nominas }: Props) {
               <Area
                 type="monotone"
                 dataKey="Beneficio"
+                name={t('chartEvolucion.beneficio')}
                 stroke="hsl(160, 84%, 39%)"
                 fill="url(#gradBeneficio)"
                 strokeWidth={2}

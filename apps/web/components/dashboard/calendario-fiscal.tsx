@@ -8,6 +8,16 @@ import { Calendar, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { getCalendarioFiscal } from '@mantigestor/utils'
 import { cn } from '@/lib/utils'
 import { useLanguage } from '@/contexts/language-context'
+import { type Idioma } from '@/lib/i18n'
+
+/** Locale de fechas según el idioma activo (evita pintar meses en español) */
+const LOCALES_FECHA: Record<Idioma, string> = {
+  es: 'es-ES',
+  en: 'en-GB',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
 
 const CAT_COLORS: Record<string, string> = {
   iva: 'bg-blue-500',
@@ -20,13 +30,16 @@ const CAT_COLORS: Record<string, string> = {
 const CAT_LABELS: Record<string, string> = {
   iva: 'IVA',
   irpf: 'IRPF',
-  retenciones: 'Retenciones',
-  renta: 'Renta',
-  otros: 'Otros',
+}
+
+const CAT_LABEL_KEYS: Record<string, string> = {
+  retenciones: 'calendarioFiscal.catRetenciones',
+  renta: 'calendarioFiscal.catRenta',
+  otros: 'calendarioFiscal.catOtros',
 }
 
 export function CalendarioFiscal() {
-  const { t } = useLanguage()
+  const { t, idioma } = useLanguage()
   const now = new Date()
   const [year, setYear] = useState(now.getFullYear())
 
@@ -43,6 +56,12 @@ export function CalendarioFiscal() {
   const diasHasta = (fecha: Date) => {
     const diff = Math.ceil((fecha.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
     return diff
+  }
+
+  const etiquetaCategoria = (cat: string) => {
+    const clave = CAT_LABEL_KEYS[cat]
+    if (clave) return t(clave)
+    return CAT_LABELS[cat] ?? cat
   }
 
   return (
@@ -84,9 +103,9 @@ export function CalendarioFiscal() {
                       {isUrgente && !isHoy && <Badge variant="secondary" className="text-[10px] px-1 py-0">{dias}d</Badge>}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <span>{f.fechaLimite.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span>
+                      <span>{f.fechaLimite.toLocaleDateString(LOCALES_FECHA[idioma], { day: 'numeric', month: 'short' })}</span>
                       <span>·</span>
-                      <Badge variant="outline" className="text-[10px] px-1 py-0">{CAT_LABELS[f.categoria]}</Badge>
+                      <Badge variant="outline" className="text-[10px] px-1 py-0">{etiquetaCategoria(f.categoria)}</Badge>
                     </div>
                   </div>
                   <a href={f.url} target="_blank" rel="noopener noreferrer"

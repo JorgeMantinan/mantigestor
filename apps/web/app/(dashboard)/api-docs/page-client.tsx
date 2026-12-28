@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useLanguage } from '@/contexts/language-context'
 
 /**
  * Swagger UI auto-hospedado: los assets viven en /public/swagger (copiados de
@@ -8,6 +9,7 @@ import { useEffect, useRef } from 'react'
  * y requería abrir la CSP a ese dominio.
  */
 export default function ApiDocsPageClient() {
+  const { t } = useLanguage()
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export default function ApiDocsPageClient() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <h1 className="text-3xl font-heading font-bold tracking-tight">API Docs</h1>
-        <p className="text-muted-foreground">Documentación interactiva de la API de MantiGestor</p>
+        <p className="text-muted-foreground">{t('apiDocs.descripcion')}</p>
       </div>
       <div ref={ref} />
     </div>

@@ -11,6 +11,23 @@ import { BarChart3, Download, FileCheck, Printer } from 'lucide-react'
 import { resultadosIvaAnuales, pagosFraccionados130 } from '@mantigestor/utils'
 import type { ResultadoModelo303, PagoFraccionadoTrimestre } from '@mantigestor/utils'
 import type { ModeloGeneradoFila } from '@/lib/fiscal/modelos-generados'
+import { type Idioma } from '@/lib/i18n'
+
+/** Locale de fechas según el idioma activo (evita pintar meses en español) */
+const LOCALES_FECHA: Record<Idioma, string> = {
+  es: 'es-ES',
+  en: 'en-GB',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
+
+function etiquetaEstadoModelo(t: (clave: string) => string, estado: string): string {
+  if (estado === 'borrador') return t('hacienda.estadoBorrador')
+  if (estado === 'pendiente') return t('reporteAsesoria.pendiente')
+  if (estado === 'presentado') return t('reporteAsesoria.presentado')
+  return estado
+}
 
 const trimestres = [
   { label: 'Q1 (Ene-Mar)', value: 1 },
@@ -45,7 +62,7 @@ function indiceTrimestre(fechaEmision: string): number {
 }
 
 export default function TrimestresPage() {
-  const { t } = useLanguage()
+  const { t, idioma } = useLanguage()
   const { perfilActivoId } = usePersonaActiva()
   const anhoActual = new Date().getFullYear()
   const [anho, setAnho] = useState(anhoActual)
@@ -388,7 +405,7 @@ export default function TrimestresPage() {
                       Modelo {m.modelo} — {m.titulo}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {t('trimestres.modelosActualizado')}: {new Date(m.generadoEn).toLocaleDateString('es-ES')} · {m.estado}
+                      {t('trimestres.modelosActualizado')}: {new Date(m.generadoEn).toLocaleDateString(LOCALES_FECHA[idioma])} · {etiquetaEstadoModelo(t, m.estado)}
                     </p>
                   </div>
                   <span className="whitespace-nowrap text-sm font-semibold" title={t('trimestres.modelosImporte')}>

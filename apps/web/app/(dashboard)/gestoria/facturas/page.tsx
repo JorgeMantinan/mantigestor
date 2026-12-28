@@ -511,7 +511,7 @@ export default function FacturasPage() {
                 const total = visibles.reduce((s, v) => s + v.total, 0)
                 await generarReporteGastosPDF({
                   titulo: t('facturas.listadoTitulo'),
-                  periodo: `${fechaDesde || 'Inicio'} — ${fechaHasta || 'Fin'}`,
+                  periodo: `${fechaDesde || t('informes.inicio')} — ${fechaHasta || t('informes.fin')}`,
                   lineas: visibles.map(v => ({
                     fecha: v.fechaEmision,
                     numero: v.numero,

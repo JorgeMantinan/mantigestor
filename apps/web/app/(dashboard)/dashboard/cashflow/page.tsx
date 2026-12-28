@@ -301,9 +301,9 @@ export default function CashflowPage() {
                     strokeDasharray="4 4"
                     label={{ value: t('cashflow.hoy'), position: 'insideTopRight', fontSize: 10, fill: 'hsl(var(--primary))' }}
                   />
-                  <Area type="monotone" dataKey="Ingresos" stroke="hsl(160, 84%, 39%)" fill="url(#gradCashIn)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="Gastos" stroke="hsl(0, 84%, 60%)" fill="url(#gradCashOut)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="Acumulado" stroke="hsl(221, 83%, 53%)" fill="none" strokeWidth={2} strokeDasharray="6 3" />
+                  <Area type="monotone" dataKey="Ingresos" name={t('cashflow.serieIngresos')} stroke="hsl(160, 84%, 39%)" fill="url(#gradCashIn)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="Gastos" name={t('cashflow.serieGastos')} stroke="hsl(0, 84%, 60%)" fill="url(#gradCashOut)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="Acumulado" name={t('cashflow.serieAcumulado')} stroke="hsl(221, 83%, 53%)" fill="none" strokeWidth={2} strokeDasharray="6 3" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>

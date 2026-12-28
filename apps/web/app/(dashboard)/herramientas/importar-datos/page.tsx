@@ -22,6 +22,16 @@ function formatMoney(cents: number): string {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
 }
 
+function etiquetaEstadoFactura(t: (clave: string) => string, estado: string): string {
+  if (estado === 'pendiente') return t('facturas.pendiente')
+  if (estado === 'pagada') return t('facturas.pagada')
+  if (estado === 'vencida') return t('facturas.vencida')
+  if (estado === 'en_proceso') return t('kanban.enProceso')
+  if (estado === 'parcial') return t('kanban.cobradoParcial')
+  if (estado === 'cobrado') return t('kanban.cobrado')
+  return estado
+}
+
 export default function ImportarDatosPage() {
   const [file, setFile] = useState<File | null>(null)
   const [origen, setOrigen] = useState<OrigenSeleccion>('auto')
@@ -254,7 +264,7 @@ export default function ImportarDatosPage() {
                         <td className="px-3 py-2 text-right">{formatMoney(f.baseImponible)}</td>
                         <td className="px-3 py-2 text-right">{f.iva}%</td>
                         <td className="px-3 py-2 text-right font-medium">{formatMoney(f.total)}</td>
-                        <td className="px-3 py-2">{f.estado}</td>
+                        <td className="px-3 py-2">{etiquetaEstadoFactura(t, f.estado)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -457,7 +457,7 @@ export default function DashboardPage() {
             </Link>
             <Link href="/dashboard/cashflow">
               <Button variant="outline" size="sm">
-                <Wallet className="mr-1.5 h-4 w-4" /> Flujo de caja
+                <Wallet className="mr-1.5 h-4 w-4" /> {t('dashboard.flujoCaja')}
               </Button>
             </Link>
             <Link href="/fiscal">

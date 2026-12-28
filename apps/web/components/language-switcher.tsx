@@ -5,7 +5,13 @@ import { Globe } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 
 const LABELS: Record<string, string> = { es: 'ES', en: 'EN' }
-const NAMES: Record<string, string> = { es: 'Español', en: 'English' }
+const NAME_KEYS: Record<string, string> = {
+  es: 'languageSwitcher.nombreEs',
+  en: 'languageSwitcher.nombreEn',
+  ca: 'languageSwitcher.nombreCa',
+  gl: 'languageSwitcher.nombreGl',
+  eu: 'languageSwitcher.nombreEu',
+}
 const ORDER: string[] = ['es', 'en']
 
 export function LanguageSwitcher() {
@@ -43,7 +49,7 @@ export function LanguageSwitcher() {
               }`}
             >
               <span className="text-xs font-mono text-muted-foreground">{LABELS[code]}</span>
-              <span>{NAMES[code]}</span>
+              <span>{t(NAME_KEYS[code] ?? code)}</span>
             </button>
           ))}
         </div>

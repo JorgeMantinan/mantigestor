@@ -15,6 +15,13 @@ import {
 import { SELECT_CLS } from '@/lib/ui-constants'
 import { useLanguage } from '@/contexts/language-context'
 
+function etiquetaEstadoModelo(t: (clave: string) => string, estado: string): string {
+  if (estado === 'borrador') return t('hacienda.estadoBorrador')
+  if (estado === 'pendiente') return t('reporteAsesoria.pendiente')
+  if (estado === 'presentado') return t('reporteAsesoria.presentado')
+  return estado
+}
+
 export default function InformesClientesPage() {
   const { personas } = usePersonaActiva()
   const { t } = useLanguage()
@@ -416,7 +423,7 @@ export default function InformesClientesPage() {
                           </div>
                           <div className="text-right">
                             <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-                              {m.estado}
+                              {etiquetaEstadoModelo(t, m.estado)}
                             </Badge>
                             <p className="text-xs text-muted-foreground mt-0.5">{t('informes.plazo')} {m.plazoMaximo}</p>
                           </div>

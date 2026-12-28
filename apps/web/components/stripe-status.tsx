@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { CreditCard } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 export function StripeStatus() {
+  const { t } = useLanguage()
   const [configured, setConfigured] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export function StripeStatus() {
       className="gap-1 text-xs"
     >
       <CreditCard className="h-3 w-3" aria-hidden="true" />
-      {configured ? 'Stripe conectado' : 'Stripe no configurado'}
+      {configured ? t('stripeStatus.conectado') : t('stripeStatus.noConfigurado')}
     </Badge>
   )
 }

@@ -7,8 +7,26 @@ import { Calendar, Users } from 'lucide-react'
 import { getCalendarioFiscal } from '@mantigestor/utils'
 import { CalendarioMensual, PanelDia } from '@/components/fiscal/calendario-mensual'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
+import { type Idioma } from '@/lib/i18n'
+
+/** Locale de fechas según el idioma activo (evita pintar meses en español) */
+const LOCALES_FECHA: Record<Idioma, string> = {
+  es: 'es-ES',
+  en: 'en-GB',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
+
+const CLAVES_CATEGORIA: Record<string, string> = {
+  retenciones: 'calendarioFiscal.catRetenciones',
+  renta: 'calendarioFiscal.catRenta',
+  otros: 'calendarioFiscal.catOtros',
+}
 
 export function AgendaPageClient() {
+  const { t, idioma } = useLanguage()
   const { personas, esPropio } = usePersonaActiva()
   const ahora = new Date()
   const [anyo, setAnyo] = useState(ahora.getFullYear())
@@ -16,6 +34,12 @@ export function AgendaPageClient() {
   const [diaSeleccionado, setDiaSeleccionado] = useState<number | null>(null)
 
   const calendario = getCalendarioFiscal(anyo)
+
+  const etiquetaCategoria = (cat: string) => {
+    const clave = CLAVES_CATEGORIA[cat]
+    if (clave) return t(clave)
+    return cat.toUpperCase()
+  }
 
   const handleMesCambio = useCallback((nuevoAnyo: number, nuevoMes: number) => {
     setAnyo(nuevoAnyo)
@@ -37,17 +61,17 @@ export function AgendaPageClient() {
             <Calendar className="h-7 w-7 text-primary" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-3xl font-heading font-bold tracking-tight">Agenda del gestor</h1>
+            <h1 className="text-3xl font-heading font-bold tracking-tight">{t('agenda.titulo')}</h1>
             <p className="text-muted-foreground">
-              Calendario de vencimientos fiscales
-              {!esPropio && ' · Gestionando otra persona'}
+              {t('agenda.subtitulo')}
+              {!esPropio && ` · ${t('agenda.gestionando')}`}
             </p>
           </div>
         </div>
         {personas.length > 0 && (
           <Badge variant="outline" className="flex items-center gap-1.5">
             <Users className="h-3 w-3" aria-hidden="true" />
-            {personas.length + 1} perfiles
+            {t('agenda.perfiles').replace('{n}', String(personas.length + 1))}
           </Badge>
         )}
       </div>
@@ -73,11 +97,13 @@ export function AgendaPageClient() {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Detalle del día</CardTitle>
+              <CardTitle className="text-lg">{t('agenda.detalleDia')}</CardTitle>
               <CardDescription>
                 {diaSeleccionado
-                  ? `${diaSeleccionado} de ${new Date(anyo, mes).toLocaleDateString('es-ES', { month: 'long' })}`
-                  : 'Selecciona un día en el calendario'}
+                  ? t('agenda.fechaDia')
+                      .replace('{dia}', String(diaSeleccionado))
+                      .replace('{mes}', new Date(anyo, mes).toLocaleDateString(LOCALES_FECHA[idioma], { month: 'long' }))
+                  : t('agenda.seleccionaDia')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -93,11 +119,11 @@ export function AgendaPageClient() {
           {/* Resumen del mes */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Resumen del mes</CardTitle>
+              <CardTitle className="text-lg">{t('agenda.resumenMes')}</CardTitle>
             </CardHeader>
             <CardContent>
               {vencimientosMes.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sin vencimientos este mes</p>
+                <p className="text-sm text-muted-foreground">{t('agenda.sinVencimientosMes')}</p>
               ) : (
                 <div className="space-y-2">
                   {Object.entries(
@@ -107,8 +133,12 @@ export function AgendaPageClient() {
                     }, {} as Record<string, number>)
                   ).map(([cat, count]) => (
                     <div key={cat} className="flex items-center justify-between rounded-lg border p-2">
-                      <span className="text-sm capitalize">{cat}</span>
-                      <Badge variant="secondary">{count} {count === 1 ? 'vencimiento' : 'vencimientos'}</Badge>
+                      <span className="text-sm">{etiquetaCategoria(cat)}</span>
+                      <Badge variant="secondary">
+                        {count === 1
+                          ? t('agenda.vencimientoUnico').replace('{n}', String(count))
+                          : t('agenda.vencimientosPlural').replace('{n}', String(count))}
+                      </Badge>
                     </div>
                   ))}
                 </div>

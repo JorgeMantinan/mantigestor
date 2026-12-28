@@ -4,14 +4,13 @@ import { useMemo } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { TrendingUp, TrendingDown } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 interface Factura {
   tipo: string
   total: number
   fechaEmision: string
 }
-
-const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
 const formatEuros = (v: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v / 100)
@@ -21,6 +20,12 @@ interface Props {
 }
 
 export function ChartIngresosGastos({ facturas }: Props) {
+  const { t } = useLanguage()
+  const meses = useMemo(() => [
+    t('mesesCortos.ene'), t('mesesCortos.feb'), t('mesesCortos.mar'), t('mesesCortos.abr'),
+    t('mesesCortos.may'), t('mesesCortos.jun'), t('mesesCortos.jul'), t('mesesCortos.ago'),
+    t('mesesCortos.sep'), t('mesesCortos.oct'), t('mesesCortos.nov'), t('mesesCortos.dic'),
+  ], [t])
   const datos = useMemo(() => {
     const mapa = new Map<number, { ingresos: number; gastos: number }>()
     for (let m = 0; m < 12; m++) mapa.set(m, { ingresos: 0, gastos: 0 })
@@ -35,11 +40,11 @@ export function ChartIngresosGastos({ facturas }: Props) {
     }
 
     return Array.from(mapa.entries()).map(([mes, vals]) => ({
-      name: MESES_CORTOS[mes],
+      name: meses[mes],
       Ingresos: vals.ingresos / 100,
       Gastos: vals.gastos / 100,
     }))
-  }, [facturas])
+  }, [facturas, meses])
 
   const totalIngresos = facturas.filter(f => f.tipo === 'ingreso').reduce((s, f) => s + f.total, 0) / 100
   const totalGastos = facturas.filter(f => f.tipo !== 'ingreso').reduce((s, f) => s + f.total, 0) / 100
@@ -47,7 +52,7 @@ export function ChartIngresosGastos({ facturas }: Props) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">Ingresos vs Gastos mensuales</CardTitle>
+        <CardTitle className="text-sm font-medium">{t('chartIngresosGastos.titulo')}</CardTitle>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><TrendingUp className="h-3 w-3 text-emerald-600" aria-hidden="true" />{formatEuros(totalIngresos * 100)}</span>
           <span className="flex items-center gap-1"><TrendingDown className="h-3 w-3 text-red-500" aria-hidden="true" />{formatEuros(totalGastos * 100)}</span>
@@ -64,8 +69,8 @@ export function ChartIngresosGastos({ facturas }: Props) {
                 contentStyle={{ borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
               />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="Ingresos" fill="hsl(160, 84%, 39%)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Gastos" fill="hsl(0, 84%, 60%)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Ingresos" name={t('chartIngresosGastos.ingresos')} fill="hsl(160, 84%, 39%)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Gastos" name={t('chartIngresosGastos.gastos')} fill="hsl(0, 84%, 60%)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

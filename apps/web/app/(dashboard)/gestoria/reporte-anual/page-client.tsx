@@ -27,6 +27,16 @@ const formatPct = (v: number) =>
 export function ReporteAnualPageClient() {
   const { perfilActivoId } = usePersonaActiva()
   const { t } = useLanguage()
+  const mesesCortos = [
+    t('mesesCortos.ene'), t('mesesCortos.feb'), t('mesesCortos.mar'), t('mesesCortos.abr'),
+    t('mesesCortos.may'), t('mesesCortos.jun'), t('mesesCortos.jul'), t('mesesCortos.ago'),
+    t('mesesCortos.sep'), t('mesesCortos.oct'), t('mesesCortos.nov'), t('mesesCortos.dic'),
+  ]
+  const mesesLargos = [
+    t('calendario.mes_enero'), t('calendario.mes_febrero'), t('calendario.mes_marzo'), t('calendario.mes_abril'),
+    t('calendario.mes_mayo'), t('calendario.mes_junio'), t('calendario.mes_julio'), t('calendario.mes_agosto'),
+    t('calendario.mes_septiembre'), t('calendario.mes_octubre'), t('calendario.mes_noviembre'), t('calendario.mes_diciembre'),
+  ]
   const [reporte, setReporte] = useState<ReporteAnual | null>(null)
   const [anyo, setAnyo] = useState(new Date().getFullYear())
   const [cargando, setCargando] = useState(true)
@@ -137,7 +147,7 @@ export function ReporteAnualPageClient() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-green-600">{formatMoney(reporte.resumen.totalIngresos)}</div>
-                <p className="text-xs text-muted-foreground">{reporte.resumen.facturasIngresos} facturas emitidas</p>
+                <p className="text-xs text-muted-foreground">{t('reporteAnual.facturasEmitidas').replace('{n}', String(reporte.resumen.facturasIngresos))}</p>
               </CardContent>
             </Card>
             <Card>
@@ -147,24 +157,24 @@ export function ReporteAnualPageClient() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-red-600">{formatMoney(reporte.resumen.totalGastos)}</div>
-                <p className="text-xs text-muted-foreground">{reporte.resumen.facturasGastos} facturas recibidas</p>
+                <p className="text-xs text-muted-foreground">{t('reporteAnual.facturasRecibidas').replace('{n}', String(reporte.resumen.facturasGastos))}</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">IVA neto anual</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('reporteAnual.ivaNetoAnual')}</CardTitle>
                 <Receipt className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
               <CardContent>
                 <div className={`text-2xl font-bold ${reporte.resumen.ivaNeto >= 0 ? 'text-red-600' : 'text-green-600'}`}>
                   {formatMoney(Math.abs(reporte.resumen.ivaNeto))}
                 </div>
-                <p className="text-xs text-muted-foreground">{reporte.resumen.ivaNeto >= 0 ? 'A ingresar' : 'A compensar'}</p>
+                <p className="text-xs text-muted-foreground">{reporte.resumen.ivaNeto >= 0 ? t('reporteAnual.aIngresar') : t('reporteAnual.aCompensar')}</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Beneficio neto</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('reporteAnual.beneficio')}</CardTitle>
                 <PiggyBank className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
               <CardContent>
@@ -172,7 +182,7 @@ export function ReporteAnualPageClient() {
                   {formatMoney(reporte.resumen.beneficio)}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Retenciones IRPF est.: {formatMoney(reporte.retenciones)}
+                  {t('reporteAnual.retencionesIrpfEst')} {formatMoney(reporte.retenciones)}
                 </p>
               </CardContent>
             </Card>
@@ -183,14 +193,14 @@ export function ReporteAnualPageClient() {
             {/* BarChart: Ingresos vs Gastos mensuales */}
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Ingresos vs Gastos mensuales</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('reporteAnual.ingresosGastosMensuales')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="h-[280px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={reporte.meses.filter(m => m.numFacturas > 0).map(m => ({
-                        name: m.nombre.slice(0, 3),
+                        name: mesesCortos[m.mes] ?? m.nombre.slice(0, 3),
                         Ingresos: m.ingresos / 100,
                         Gastos: m.gastos / 100,
                       }))}
@@ -204,8 +214,8 @@ export function ReporteAnualPageClient() {
                         contentStyle={{ borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
                       />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar dataKey="Ingresos" fill="hsl(160, 84%, 39%)" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="Gastos" fill="hsl(0, 84%, 60%)" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="Ingresos" name={t('reporteAnual.ingresos')} fill="hsl(160, 84%, 39%)" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="Gastos" name={t('reporteAnual.gastos')} fill="hsl(0, 84%, 60%)" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -215,12 +225,12 @@ export function ReporteAnualPageClient() {
             {/* PieChart: Categorías de gasto */}
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Distribución de gastos por categoría</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('reporteAnual.distribucionGastos')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="h-[280px]">
                   {reporte.categorias.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-12">No hay gastos registrados</p>
+                    <p className="text-sm text-muted-foreground text-center py-12">{t('reporteAnual.sinGastos')}</p>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -257,14 +267,14 @@ export function ReporteAnualPageClient() {
           {/* LineChart: Evolución del beneficio */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Evolución mensual del beneficio</CardTitle>
+              <CardTitle className="text-sm font-medium">{t('reporteAnual.evolucionBeneficio')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-[260px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={reporte.meses.filter(m => m.numFacturas > 0).map(m => ({
-                      name: m.nombre.slice(0, 3),
+                      name: mesesCortos[m.mes] ?? m.nombre.slice(0, 3),
                       Beneficio: m.beneficio / 100,
                     }))}
                     margin={{ top: 5, right: 10, left: -10, bottom: 0 }}
@@ -276,7 +286,7 @@ export function ReporteAnualPageClient() {
                       formatter={(value: number) => formatMoney(value * 100)}
                       contentStyle={{ borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
                     />
-                    <Line type="monotone" dataKey="Beneficio" stroke="hsl(47, 95%, 50%)" strokeWidth={2} dot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="Beneficio" name={t('reporteAnual.beneficio')} stroke="hsl(47, 95%, 50%)" strokeWidth={2} dot={{ r: 4 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -293,14 +303,18 @@ export function ReporteAnualPageClient() {
                 <div className="rounded-lg border p-4">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAnual.totalFacturas')}</p>
                   <p className="text-2xl font-bold mt-1">{reporte.resumen.totalFacturas}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{reporte.resumen.facturasIngresos} emitidas · {reporte.resumen.facturasGastos} recibidas</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {t('reporteAnual.emitidasRecibidas')
+                      .replace('{emitidas}', String(reporte.resumen.facturasIngresos))
+                      .replace('{recibidas}', String(reporte.resumen.facturasGastos))}
+                  </p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">IVA repercutido</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAnual.ivaRepercutido')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.resumen.ivaRepercutido)}</p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">IVA soportado</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAnual.ivaSoportado')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.resumen.ivaSoportado)}</p>
                 </div>
               </div>
@@ -317,19 +331,19 @@ export function ReporteAnualPageClient() {
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 text-left">Mes</th>
-                      <th className="px-3 py-2 text-right">Ingresos</th>
-                      <th className="px-3 py-2 text-right">Gastos</th>
-                      <th className="px-3 py-2 text-right">Beneficio</th>
-                      <th className="px-3 py-2 text-right">IVA Repercutido</th>
-                      <th className="px-3 py-2 text-right">IVA Soportado</th>
-                      <th className="px-3 py-2 text-center">Facturas</th>
+                      <th className="px-3 py-2 text-left">{t('reporteAnual.mes')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAnual.ingresos')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAnual.gastos')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAnual.beneficioCol')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAnual.ivaRepercutido')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAnual.ivaSoportado')}</th>
+                      <th className="px-3 py-2 text-center">{t('reporteAnual.facturas')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {reporte.meses.filter(m => m.numFacturas > 0).map(m => (
                       <tr key={m.mes} className="border-t">
-                        <td className="px-3 py-2 font-medium">{m.nombre}</td>
+                        <td className="px-3 py-2 font-medium">{mesesLargos[m.mes] ?? m.nombre}</td>
                         <td className="px-3 py-2 text-right text-green-600">{formatMoney(m.ingresos)}</td>
                         <td className="px-3 py-2 text-right text-red-600">{formatMoney(m.gastos)}</td>
                         <td className={`px-3 py-2 text-right font-medium ${m.beneficio >= 0 ? 'text-green-600' : 'text-red-600'}`}>
@@ -341,7 +355,7 @@ export function ReporteAnualPageClient() {
                       </tr>
                     ))}
                     <tr className="border-t-2 bg-muted/50 font-medium">
-                      <td className="px-3 py-2">TOTAL</td>
+                      <td className="px-3 py-2">{t('reporteAnual.total')}</td>
                       <td className="px-3 py-2 text-right text-green-600">{formatMoney(reporte.resumen.totalIngresos)}</td>
                       <td className="px-3 py-2 text-right text-red-600">{formatMoney(reporte.resumen.totalGastos)}</td>
                       <td className={`px-3 py-2 text-right ${reporte.resumen.beneficio >= 0 ? 'text-green-600' : 'text-red-600'}`}>
@@ -364,16 +378,16 @@ export function ReporteAnualPageClient() {
             </CardHeader>
             <CardContent>
               {reporte.categorias.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No hay gastos registrados este año</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t('reporteAnual.sinGastosAnio')}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted text-xs text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2 text-left">#</th>
-                        <th className="px-3 py-2 text-left">Categoría</th>
-                        <th className="px-3 py-2 text-right">Importe</th>
-                        <th className="px-3 py-2 text-right">% del total</th>
+                        <th className="px-3 py-2 text-left">{t('reporteAnual.categoria')}</th>
+                        <th className="px-3 py-2 text-right">{t('reporteAnual.importe')}</th>
+                        <th className="px-3 py-2 text-right">{t('reporteAnual.pctTotal')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -399,16 +413,16 @@ export function ReporteAnualPageClient() {
             </CardHeader>
             <CardContent>
               {reporte.clientes.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No hay ingresos registrados este año</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t('reporteAnual.sinIngresosAnio')}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted text-xs text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2 text-left">#</th>
-                        <th className="px-3 py-2 text-left">Cliente</th>
-                        <th className="px-3 py-2 text-right">Total facturado</th>
-                        <th className="px-3 py-2 text-center">Nº facturas</th>
+                        <th className="px-3 py-2 text-left">{t('reporteAnual.cliente')}</th>
+                        <th className="px-3 py-2 text-right">{t('reporteAnual.totalFacturado')}</th>
+                        <th className="px-3 py-2 text-center">{t('reporteAnual.numFacturas')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -437,25 +451,25 @@ export function ReporteAnualPageClient() {
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 text-left">Trimestre</th>
-                      <th className="px-3 py-2 text-right">IVA Repercutido</th>
-                      <th className="px-3 py-2 text-right">IVA Soportado</th>
-                      <th className="px-3 py-2 text-right">IVA Neto</th>
+                      <th className="px-3 py-2 text-left">{t('reporteAnual.trimestre')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAnual.ivaRepercutido')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAnual.ivaSoportado')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAnual.ivaNetoCol')}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {reporte.ivaPorTrimestre.map(t => (
-                      <tr key={t.trimestre} className="border-t">
-                        <td className="px-3 py-2 font-medium">T{t.trimestre}</td>
-                        <td className="px-3 py-2 text-right">{formatMoney(t.ivaRepercutido)}</td>
-                        <td className="px-3 py-2 text-right">{formatMoney(t.ivaSoportado)}</td>
-                        <td className={`px-3 py-2 text-right font-medium ${t.neto >= 0 ? 'text-red-600' : 'text-green-600'}`}>
-                          {formatMoney(t.neto)}
+                    {reporte.ivaPorTrimestre.map(tr => (
+                      <tr key={tr.trimestre} className="border-t">
+                        <td className="px-3 py-2 font-medium">T{tr.trimestre}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(tr.ivaRepercutido)}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(tr.ivaSoportado)}</td>
+                        <td className={`px-3 py-2 text-right font-medium ${tr.neto >= 0 ? 'text-red-600' : 'text-green-600'}`}>
+                          {formatMoney(tr.neto)}
                         </td>
                       </tr>
                     ))}
                     <tr className="border-t-2 bg-muted/50 font-medium">
-                      <td className="px-3 py-2">TOTAL</td>
+                      <td className="px-3 py-2">{t('reporteAnual.total')}</td>
                       <td className="px-3 py-2 text-right">{formatMoney(reporte.resumen.ivaRepercutido)}</td>
                       <td className="px-3 py-2 text-right">{formatMoney(reporte.resumen.ivaSoportado)}</td>
                       <td className={`px-3 py-2 text-right ${reporte.resumen.ivaNeto >= 0 ? 'text-red-600' : 'text-green-600'}`}>
@@ -476,25 +490,29 @@ export function ReporteAnualPageClient() {
             <CardContent>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Margen bruto</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAnual.margenBruto')}</p>
                   <p className="text-2xl font-bold mt-1">{formatPct(reporte.ratios.margenBruto)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">(Ingresos − Gastos) / Ingresos</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t('reporteAnual.formulaMargen')}</p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Beneficio neto</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAnual.beneficio')}</p>
                   <p className={`text-2xl font-bold mt-1 ${reporte.resumen.beneficio >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     {formatMoney(reporte.resumen.beneficio)}
                   </p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Gastos fijos</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAnual.gastosFijos')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.ratios.gastosFijos)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{formatPct(reporte.ratios.gastosFijosPorcentaje)} del total · Alquiler, suministros, nóminas, cuota autónomo</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {t('reporteAnual.gastosFijosDetalle').replace('{pct}', formatPct(reporte.ratios.gastosFijosPorcentaje))}
+                  </p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Gastos variables</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAnual.gastosVariables')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.ratios.gastosVariables)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{formatPct(10000 - reporte.ratios.gastosFijosPorcentaje)} del total · Marketing, material, transporte, otros</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {t('reporteAnual.gastosVariablesDetalle').replace('{pct}', formatPct(10000 - reporte.ratios.gastosFijosPorcentaje))}
+                  </p>
                 </div>
               </div>
             </CardContent>

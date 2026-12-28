@@ -3,6 +3,17 @@
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
+import { type Idioma } from '@/lib/i18n'
+
+/** Locale de fechas según el idioma activo (evita pintar meses en español) */
+const LOCALES_FECHA: Record<Idioma, string> = {
+  es: 'es-ES',
+  en: 'en-GB',
+  ca: 'ca-ES',
+  gl: 'gl-ES',
+  eu: 'eu-ES',
+}
 
 interface Factura {
   total: number
@@ -17,6 +28,7 @@ interface ChartInteranualProps {
 const formatEuro = (cents: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
 
 export function ChartInteranual({ facturas }: ChartInteranualProps) {
+  const { t, idioma } = useLanguage()
   const datos = useMemo(() => {
     const ahora = new Date()
     const mesActual = ahora.getMonth()
@@ -29,7 +41,7 @@ export function ChartInteranual({ facturas }: ChartInteranualProps) {
       })
 
     const meses = Array.from({ length: 12 }, (_, i) => ({
-      nombre: new Date(2024, i).toLocaleDateString('es-ES', { month: 'short' }),
+      nombre: new Date(2024, i).toLocaleDateString(LOCALES_FECHA[idioma], { month: 'short' }),
       actual: filtrar(i, anyoActual).filter(f => f.tipo === 'ingreso').reduce((s, f) => s + f.total, 0),
       anterior: filtrar(i, anyoActual - 1).filter(f => f.tipo === 'ingreso').reduce((s, f) => s + f.total, 0),
     }))
@@ -44,7 +56,7 @@ export function ChartInteranual({ facturas }: ChartInteranualProps) {
       totalAnterior,
       cambio: totalAnterior > 0 ? Math.round(((totalActual - totalAnterior) / totalAnterior) * 100) : 0,
     }
-  }, [facturas])
+  }, [facturas, idioma])
 
   const CambioBadge = ({ cambio }: { cambio: number }) => {
     if (cambio === 0) return <Minus className="h-3 w-3 text-muted-foreground" />
@@ -61,17 +73,17 @@ export function ChartInteranual({ facturas }: ChartInteranualProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm font-medium">Comparativa interanual</CardTitle>
+        <CardTitle className="text-sm font-medium">{t('chartInteranual.titulo')}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between mb-3">
           <div>
-            <p className="text-xs text-muted-foreground">Ingresos {new Date().getFullYear()}</p>
+            <p className="text-xs text-muted-foreground">{t('chartInteranual.ingresos')} {new Date().getFullYear()}</p>
             <p className="text-lg font-bold">{formatEuro(datos.totalActual)}</p>
           </div>
           <CambioBadge cambio={datos.cambio} />
           <div className="text-right">
-            <p className="text-xs text-muted-foreground">Ingresos {new Date().getFullYear() - 1}</p>
+            <p className="text-xs text-muted-foreground">{t('chartInteranual.ingresos')} {new Date().getFullYear() - 1}</p>
             <p className="text-lg font-bold text-muted-foreground">{formatEuro(datos.totalAnterior)}</p>
           </div>
         </div>

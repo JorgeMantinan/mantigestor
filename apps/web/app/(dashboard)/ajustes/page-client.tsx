@@ -328,8 +328,8 @@ function PerfilTab() {
                 onChange={(e) => setIdiomaFactura(e.target.value as 'es' | 'en')}
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                <option value="es">Español (ES)</option>
-                <option value="en">English (EN)</option>
+                <option value="es">{t('languageSwitcher.nombreEs')} (ES)</option>
+                <option value="en">{t('languageSwitcher.nombreEn')} (EN)</option>
               </select>
             </div>
             <Separator />

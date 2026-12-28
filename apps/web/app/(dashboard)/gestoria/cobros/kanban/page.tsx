@@ -224,10 +224,11 @@ export default function KanbanCobrosPage() {
       if (error) {
         toast.error(t('kanban.errorCambioEstado'))
       } else {
-        await logAccion('cambio_estado', 'factura', facturaId, t('kanban.logEstado').replace('{estado}', nuevoEstado))
-        setFacturas(prev => prev.map(f => f.id === facturaId ? { ...f, estado: nuevoEstado } : f))
         const colDest = COLUMNAS.find(c => c.id === colDestino)
-        toast.success(t('kanban.facturaMovida').replace('{columna}', colDest ? t(colDest.tituloKey) : ''))
+        const etiqueta = colDest ? t(colDest.tituloKey) : nuevoEstado
+        await logAccion('cambio_estado', 'factura', facturaId, t('kanban.logEstado').replace('{estado}', etiqueta))
+        setFacturas(prev => prev.map(f => f.id === facturaId ? { ...f, estado: nuevoEstado } : f))
+        toast.success(t('kanban.facturaMovida').replace('{columna}', etiqueta))
       }
     }
     setDragId(null)

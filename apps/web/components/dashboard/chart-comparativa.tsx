@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 interface Factura {
   total: number
@@ -17,6 +18,7 @@ interface ChartComparativaProps {
 const formatEuro = (cents: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
 
 export function ChartComparativa({ facturas }: ChartComparativaProps) {
+  const { t } = useLanguage()
   const datos = useMemo(() => {
     const ahora = new Date()
     const mesActual = ahora.getMonth()
@@ -67,25 +69,25 @@ export function ChartComparativa({ facturas }: ChartComparativaProps) {
   }
 
   const filas = [
-    { label: 'Ingresos', ...datos.ingresos, color: 'text-green-600' },
-    { label: 'Gastos', ...datos.gastos, color: 'text-red-600' },
-    { label: 'Beneficio', ...datos.beneficio, color: datos.beneficio.actual >= 0 ? 'text-green-600' : 'text-red-600' },
+    { clave: 'ingresos', ...datos.ingresos, color: 'text-green-600' },
+    { clave: 'gastos', ...datos.gastos, color: 'text-red-600' },
+    { clave: 'beneficio', ...datos.beneficio, color: datos.beneficio.actual >= 0 ? 'text-green-600' : 'text-red-600' },
   ]
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm font-medium">Comparativa mensual</CardTitle>
+        <CardTitle className="text-sm font-medium">{t('chartComparativa.titulo')}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-3 gap-2 text-center text-xs text-muted-foreground mb-3">
           <div className="capitalize">{datos.mesActual}</div>
           <div className="capitalize">{datos.mesAnterior}</div>
-          <div>Cambio</div>
+          <div>{t('chartComparativa.cambio')}</div>
         </div>
         <div className="space-y-3">
           {filas.map(f => (
-            <div key={f.label} className="grid grid-cols-3 gap-2 items-center text-sm">
+            <div key={f.clave} className="grid grid-cols-3 gap-2 items-center text-sm">
               <div className={`text-right font-medium ${f.color}`}>{formatEuro(f.actual)}</div>
               <div className="text-right text-muted-foreground">{formatEuro(f.anterior)}</div>
               <div className="flex justify-center"><CambioBadge actual={f.actual} anterior={f.anterior} /></div>
@@ -95,7 +97,7 @@ export function ChartComparativa({ facturas }: ChartComparativaProps) {
         <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-medium text-muted-foreground border-t pt-2">
           <div className="text-center capitalize">{datos.mesActual}</div>
           <div className="text-center capitalize">{datos.mesAnterior}</div>
-          <div className="text-center">Cambio</div>
+          <div className="text-center">{t('chartComparativa.cambio')}</div>
         </div>
       </CardContent>
     </Card>

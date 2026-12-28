@@ -89,7 +89,11 @@ export default function InformeTrimestralPage() {
   const resumen = trimestres[trimestreActivo]!
   const formatEuro = (cents: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
 
-  const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+  const MESES_CORTOS = [
+    t('mesesCortos.ene'), t('mesesCortos.feb'), t('mesesCortos.mar'), t('mesesCortos.abr'),
+    t('mesesCortos.may'), t('mesesCortos.jun'), t('mesesCortos.jul'), t('mesesCortos.ago'),
+    t('mesesCortos.sep'), t('mesesCortos.oct'), t('mesesCortos.nov'), t('mesesCortos.dic'),
+  ]
 
   const datosMensuales = [0, 1, 2].map(m => {
     const mesIdx = trimestreActivo * 3 + m
@@ -219,7 +223,7 @@ export default function InformeTrimestralPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-medium">Desglose mensual del trimestre</CardTitle>
+              <CardTitle className="text-sm font-medium">{t('informeTrimestral.desgloseMensual')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-[260px]">
@@ -233,8 +237,8 @@ export default function InformeTrimestralPage() {
                       contentStyle={{ borderRadius: 8, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
                     />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="Ingresos" fill="hsl(160, 84%, 39%)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Gastos" fill="hsl(0, 84%, 60%)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Ingresos" name={t('informeTrimestral.ingresos')} fill="hsl(160, 84%, 39%)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Gastos" name={t('informeTrimestral.gastos')} fill="hsl(0, 84%, 60%)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

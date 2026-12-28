@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, type ReactNode } from 'react'
 import { GripVertical } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 interface DragDropListProps<T> {
   items: T[]
@@ -11,6 +12,7 @@ interface DragDropListProps<T> {
 }
 
 export function DragDropList<T>({ items, onReorder, renderItem, keyExtractor }: DragDropListProps<T>) {
+  const { t } = useLanguage()
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
   const dragItemRef = useRef<number | null>(null)
@@ -61,7 +63,7 @@ export function DragDropList<T>({ items, onReorder, renderItem, keyExtractor }: 
   const dragHandle = (
     <button
       className="cursor-grab active:cursor-grabbing rounded p-1 text-muted-foreground hover:text-foreground transition-colors"
-      aria-label="Arrastrar para reordenar"
+      aria-label={t('dragDrop.arrastrar')}
       tabIndex={-1}
     >
       <GripVertical className="h-4 w-4" aria-hidden="true" />

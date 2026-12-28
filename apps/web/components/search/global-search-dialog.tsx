@@ -38,7 +38,7 @@ function paginas(t: (clave: string) => string): SearchPage[] {
     { label: t('commandPalette.asistenteIA'), href: '/ai', keywords: ['ia', 'asistente', 'chat', 'claude'] },
     { label: t('nav.conversiones'), href: '/conversiones', keywords: ['convertir', 'divisa', 'moneda'] },
     { label: t('nav.ajustes'), href: '/ajustes', keywords: ['configuracion', 'ajustes', 'settings'] },
-    { label: 'Benchmarking', href: '/herramientas/benchmarking', keywords: ['benchmark', 'comparar'] },
+    { label: t('benchmarking.titulo'), href: '/herramientas/benchmarking', keywords: ['benchmark', 'comparar'] },
     { label: t('primerTrimestre.titulo'), href: '/herramientas/primer-trimestre', keywords: ['trimestre', 'primera vez'] },
     { label: t('nav.escanearTicket'), href: '/herramientas/escanear-ticket', keywords: ['escanear', 'ticket', 'foto'] },
   ]

@@ -300,7 +300,7 @@ export function FacturaForm({
                   type="button"
                   onClick={() => onTagsChange(tagsSeleccionados.filter(t => t !== tagId))}
                   className="ml-0.5 rounded-full hover:bg-white/20 h-3.5 w-3.5 flex items-center justify-center"
-                  aria-label={`Quitar ${obtenerNombreTag(tagId)}`}
+                  aria-label={`${t('common.eliminar')} ${obtenerNombreTag(tagId)}`}
                 >
                   ×
                 </button>

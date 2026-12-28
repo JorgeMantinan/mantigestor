@@ -4,14 +4,13 @@ import { useMemo } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BarChart3 } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 interface Factura {
   tipo: string
   total: number
   fechaEmision: string
 }
-
-const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
 const formatEuros = (v: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v)
@@ -21,6 +20,20 @@ interface Props {
 }
 
 export function ChartWaterfall({ facturas }: Props) {
+  const { t } = useLanguage()
+  const meses = useMemo(() => [
+    t('mesesCortos.ene'), t('mesesCortos.feb'), t('mesesCortos.mar'), t('mesesCortos.abr'),
+    t('mesesCortos.may'), t('mesesCortos.jun'), t('mesesCortos.jul'), t('mesesCortos.ago'),
+    t('mesesCortos.sep'), t('mesesCortos.oct'), t('mesesCortos.nov'), t('mesesCortos.dic'),
+  ], [t])
+  const nombreNeto = t('chartWaterfall.neto')
+  const nombresSeries: Record<string, string> = {
+    base: '',
+    ingresos: t('chartWaterfall.ingresos'),
+    gastos: t('chartWaterfall.gastos'),
+    beneficio: t('chartWaterfall.beneficio'),
+  }
+
   const datos = useMemo(() => {
     const mapa = new Map<number, { ingresos: number; gastos: number }>()
     for (let m = 0; m < 12; m++) mapa.set(m, { ingresos: 0, gastos: 0 })
@@ -49,7 +62,7 @@ export function ChartWaterfall({ facturas }: Props) {
 
       if (m === 0) {
         rows.push({
-          name: MESES_CORTOS[m] ?? '',
+          name: meses[m] ?? '',
           base: 0,
           ingresos: ingEur,
           gastos: 0,
@@ -62,7 +75,7 @@ export function ChartWaterfall({ facturas }: Props) {
 
         if (gasEur > 0) {
           rows.push({
-            name: MESES_CORTOS[m] ?? '',
+            name: meses[m] ?? '',
             base: prevTop + ingEur - gasEur,
             ingresos: 0,
             gastos: gasEur,
@@ -71,7 +84,7 @@ export function ChartWaterfall({ facturas }: Props) {
           })
         } else if (ingEur > 0) {
           rows.push({
-            name: MESES_CORTOS[m] ?? '',
+            name: meses[m] ?? '',
             base: prevTop,
             ingresos: ingEur,
             gastos: 0,
@@ -80,7 +93,7 @@ export function ChartWaterfall({ facturas }: Props) {
           })
         } else {
           rows.push({
-            name: MESES_CORTOS[m] ?? '',
+            name: meses[m] ?? '',
             base: prevTop,
             ingresos: 0,
             gastos: 0,
@@ -97,7 +110,7 @@ export function ChartWaterfall({ facturas }: Props) {
       : 0
 
     rows.push({
-      name: 'Neto',
+      name: nombreNeto,
       base: 0,
       ingresos: 0,
       gastos: 0,
@@ -106,17 +119,18 @@ export function ChartWaterfall({ facturas }: Props) {
     })
 
     return rows
-  }, [facturas])
+  }, [facturas, meses, nombreNeto])
 
   const tooltipFormatter = (value: number, name: string) => {
     if (value === 0) return [null, null]
-    return [formatEuros(value), name === 'base' ? '' : name]
+    const etiqueta = nombresSeries[name] ?? name
+    return [formatEuros(value), etiqueta]
   }
 
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">Cascada ingresos → gastos → neto</CardTitle>
+        <CardTitle className="text-sm font-medium">{t('chartWaterfall.titulo')}</CardTitle>
         <BarChart3 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       </CardHeader>
       <CardContent>
@@ -143,7 +157,7 @@ export function ChartWaterfall({ facturas }: Props) {
               </Bar>
               <Bar dataKey="beneficio" stackId="a" radius={[4, 4, 0, 0]}>
                 {datos.map((entry, i) => (
-                  <Cell key={i} fill={entry.name === 'Neto' ? 'hsl(220, 90%, 56%)' : 'transparent'} />
+                  <Cell key={i} fill={entry.tipo === 'beneficio' ? 'hsl(220, 90%, 56%)' : 'transparent'} />
                 ))}
               </Bar>
             </BarChart>

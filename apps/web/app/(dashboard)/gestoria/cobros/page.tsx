@@ -26,6 +26,18 @@ interface Factura {
   estado: string
 }
 
+const CLAVES_ESTADO: Record<string, string> = {
+  pendiente: 'kanban.pendiente',
+  en_proceso: 'kanban.enProceso',
+  parcial: 'kanban.cobradoParcial',
+  cobrado: 'kanban.cobrado',
+}
+
+function etiquetaEstado(t: (clave: string) => string, estado: string): string {
+  const clave = CLAVES_ESTADO[estado]
+  return clave ? t(clave) : estado
+}
+
 export default function CobrosPage() {
   const { t } = useLanguage()
   const { perfilActivoId } = usePersonaActiva()
@@ -92,11 +104,11 @@ export default function CobrosPage() {
       toast.error(t('cobros.errorEstado'))
       return
     }
-    await logAccion('cambio_estado', 'factura', facturaId, `Estado → ${nuevoEstado}`)
+    await logAccion('cambio_estado', 'factura', facturaId, t('kanban.logEstado').replace('{estado}', etiquetaEstado(t, nuevoEstado)))
     setFacturas(prev => prev.map(f =>
       f.id === facturaId ? { ...f, estado: nuevoEstado } : f
     ))
-    toast.success(t('cobros.facturaMarcada').replace('{estado}', nuevoEstado))
+    toast.success(t('cobros.facturaMarcada').replace('{estado}', etiquetaEstado(t, nuevoEstado)))
   }, [t])
 
   const formatMoney = (cents: number) => formatoMoneda(cents / 100, 'EUR')

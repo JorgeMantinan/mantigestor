@@ -111,7 +111,7 @@ export function OcrBatchResults({ resultados }: OcrBatchResultsProps) {
                       </td>
                       <td className="px-3 py-2 text-center">
                         {tieneErrores ? (
-                          <Badge variant="destructive">Error</Badge>
+                          <Badge variant="destructive">{t('common.error')}</Badge>
                         ) : tieneAdvertencias ? (
                           <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
                             <AlertTriangle className="h-3 w-3 mr-1" />
@@ -149,7 +149,7 @@ export function OcrBatchResults({ resultados }: OcrBatchResultsProps) {
                         {r.error}
                       </td>
                       <td className="px-3 py-2 text-center">
-                        <Badge variant="destructive">Error</Badge>
+                        <Badge variant="destructive">{t('common.error')}</Badge>
                       </td>
                       <td className="px-3 py-2 text-center">-</td>
                     </>
