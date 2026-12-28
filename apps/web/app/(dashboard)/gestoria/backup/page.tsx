@@ -24,18 +24,17 @@ interface TableCounts {
 interface TableConfig {
   key: keyof Omit<TableCounts, 'perfil'>
   tabla: string
-  nombre: string
   icon: React.ReactNode
   campos: string[]
 }
 
 const TABLES: TableConfig[] = [
-  { key: 'facturas', tabla: 'facturas', nombre: 'Facturas', icon: <Receipt className="h-4 w-4" aria-hidden="true" />, campos: ['numero', 'tipo', 'emisorReceptor', 'nifContraparte', 'fechaEmision', 'baseImponible', 'iva', 'total', 'estado', 'categoriaGasto'] },
-  { key: 'nominas', tabla: 'nominas', nombre: 'Nóminas', icon: <FileText className="h-4 w-4" aria-hidden="true" />, campos: ['nombre', 'nif', 'bruto', 'irpf', 'seguridadSocial', 'neto', 'fecha'] },
-  { key: 'propiedadesAlquiler', tabla: 'propiedades_alquiler', nombre: 'Alquiler', icon: <Building2 className="h-4 w-4" aria-hidden="true" />, campos: ['nombre', 'direccion', 'alquilerMensual', 'gastosMensuales'] },
-  { key: 'documentos', tabla: 'documentos', nombre: 'Documentos', icon: <FileText className="h-4 w-4" aria-hidden="true" />, campos: ['nombre', 'tipo', 'url', 'subidoEn'] },
-  { key: 'auditLog', tabla: 'audit_log', nombre: 'Actividad', icon: <Shield className="h-4 w-4" aria-hidden="true" />, campos: ['accion', 'entidad', 'entidadId', 'detalle', 'creadoEn'] },
-  { key: 'notificaciones', tabla: 'notificaciones', nombre: 'Notificaciones', icon: <Bell className="h-4 w-4" aria-hidden="true" />, campos: ['tipo', 'leido', 'contenido', 'creadoEn'] },
+  { key: 'facturas', tabla: 'facturas', icon: <Receipt className="h-4 w-4" aria-hidden="true" />, campos: ['numero', 'tipo', 'emisorReceptor', 'nifContraparte', 'fechaEmision', 'baseImponible', 'iva', 'total', 'estado', 'categoriaGasto'] },
+  { key: 'nominas', tabla: 'nominas', icon: <FileText className="h-4 w-4" aria-hidden="true" />, campos: ['nombre', 'nif', 'bruto', 'irpf', 'seguridadSocial', 'neto', 'fecha'] },
+  { key: 'propiedadesAlquiler', tabla: 'propiedades_alquiler', icon: <Building2 className="h-4 w-4" aria-hidden="true" />, campos: ['nombre', 'direccion', 'alquilerMensual', 'gastosMensuales'] },
+  { key: 'documentos', tabla: 'documentos', icon: <FileText className="h-4 w-4" aria-hidden="true" />, campos: ['nombre', 'tipo', 'url', 'subidoEn'] },
+  { key: 'auditLog', tabla: 'audit_log', icon: <Shield className="h-4 w-4" aria-hidden="true" />, campos: ['accion', 'entidad', 'entidadId', 'detalle', 'creadoEn'] },
+  { key: 'notificaciones', tabla: 'notificaciones', icon: <Bell className="h-4 w-4" aria-hidden="true" />, campos: ['tipo', 'leido', 'contenido', 'creadoEn'] },
 ]
 
 export default function BackupPage() {
@@ -49,6 +48,16 @@ export default function BackupPage() {
   const [cargando, setCargando] = useState(true)
   const [exportando, setExportando] = useState<string | null>(null)
   const getSupabase = useCallback(() => createClient(), [])
+
+  // Nombre visible de cada tabla en el idioma activo (el texto vive en i18n)
+  const nombresTablas: Record<string, string> = {
+    facturas: t('backup.tablaFacturas'),
+    nominas: t('backup.tablaNominas'),
+    propiedadesAlquiler: t('backup.tablaAlquiler'),
+    documentos: t('backup.tablaDocumentos'),
+    auditLog: t('backup.tablaActividad'),
+    notificaciones: t('backup.tablaNotificaciones'),
+  }
 
   const cargarConteos = useCallback(async () => {
     setCargando(true)
@@ -113,17 +122,18 @@ export default function BackupPage() {
   const exportarCSV = async (tabla: TableConfig) => {
     setExportando(tabla.key)
     try {
+      const nombre = nombresTablas[tabla.key] ?? tabla.key
       const data = await fetchTabla(tabla)
       if (data.length === 0) {
-        toast.warning(`No hay datos en ${tabla.nombre}`)
+        toast.warning(t('backup.sinDatosTabla').replace('{tabla}', nombre))
         setExportando(null)
         return
       }
       const filas = [tabla.campos, ...data.map(row => tabla.campos.map(c => String(row[c] ?? '')))]
-      descargarCsv(filas, `${tabla.nombre}-${new Date().toISOString().slice(0, 10)}.csv`)
-      toast.success(`${tabla.nombre} exportado (${data.length} registros)`)
+      descargarCsv(filas, `${nombre}-${new Date().toISOString().slice(0, 10)}.csv`)
+      toast.success(t('backup.exportado').replace('{tabla}', nombre).replace('{n}', String(data.length)))
     } catch {
-      toast.error(`Error al exportar ${tabla.nombre}`)
+      toast.error(t('backup.errorExportarTabla').replace('{tabla}', nombresTablas[tabla.key] ?? tabla.key))
     }
     setExportando(null)
   }
@@ -228,7 +238,7 @@ export default function BackupPage() {
                 <div key={tabla.key} className="flex items-center gap-2 rounded-lg border p-3">
                   <span className="text-muted-foreground">{tabla.icon}</span>
                   <div>
-                    <p className="text-sm font-medium">{tabla.nombre}</p>
+                    <p className="text-sm font-medium">{nombresTablas[tabla.key] ?? tabla.key}</p>
                     <p className="text-xs text-muted-foreground">{counts[tabla.key]} {t('backup.registros')}</p>
                   </div>
                 </div>
@@ -264,7 +274,7 @@ export default function BackupPage() {
             <CardHeader>
               <CardTitle className="text-sm flex items-center gap-2">
                 {tabla.icon}
-                {tabla.nombre}
+                {nombresTablas[tabla.key] ?? tabla.key}
               </CardTitle>
               <CardDescription>{counts[tabla.key]} {t('backup.registros')}</CardDescription>
             </CardHeader>

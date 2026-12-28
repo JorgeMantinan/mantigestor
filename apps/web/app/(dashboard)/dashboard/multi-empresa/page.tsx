@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Users, ArrowLeft, Building2 } from 'lucide-react'
@@ -34,6 +35,7 @@ interface PerfilConsolidado {
 
 export default function MultiEmpresaPage() {
   const { personas } = usePersonaActiva()
+  const { t } = useLanguage()
   const [datosPersonas, setDatosPersonas] = useState<PerfilConsolidado[]>([])
   const [datosEmpresas, setDatosEmpresas] = useState<EmpresaStats[]>([])
   const [cargando, setCargando] = useState(true)
@@ -69,23 +71,23 @@ export default function MultiEmpresaPage() {
         const porEmpresa = new Map<string, { ingresos: number; gastos: number; count: number }>()
         for (const f of facturas ?? []) {
           if (!f.empresaId) continue
-          let t = porEmpresa.get(f.empresaId)
-          if (!t) {
-            t = { ingresos: 0, gastos: 0, count: 0 }
-            porEmpresa.set(f.empresaId, t)
+          let acc = porEmpresa.get(f.empresaId)
+          if (!acc) {
+            acc = { ingresos: 0, gastos: 0, count: 0 }
+            porEmpresa.set(f.empresaId, acc)
           }
-          t.count++
-          if (f.tipo === 'ingreso') t.ingresos += f.total
-          if (f.tipo === 'gasto') t.gastos += f.total
+          acc.count++
+          if (f.tipo === 'ingreso') acc.ingresos += f.total
+          if (f.tipo === 'gasto') acc.gastos += f.total
         }
 
         setDatosEmpresas(empresas.map(emp => {
-          const t = porEmpresa.get(emp.id)
+          const acc = porEmpresa.get(emp.id)
           return {
             empresa: emp,
-            ingresos: t?.ingresos ?? 0,
-            gastos: t?.gastos ?? 0,
-            facturasCount: t?.count ?? 0,
+            ingresos: acc?.ingresos ?? 0,
+            gastos: acc?.gastos ?? 0,
+            facturasCount: acc?.count ?? 0,
           }
         }))
       }
@@ -102,25 +104,25 @@ export default function MultiEmpresaPage() {
 
       const porPerfil = new Map<string, { ingresos: number; gastos: number; count: number }>()
       for (const f of facturasPersonas ?? []) {
-        let t = porPerfil.get(f.perfilId)
-        if (!t) {
-          t = { ingresos: 0, gastos: 0, count: 0 }
-          porPerfil.set(f.perfilId, t)
+        let acc = porPerfil.get(f.perfilId)
+        if (!acc) {
+          acc = { ingresos: 0, gastos: 0, count: 0 }
+          porPerfil.set(f.perfilId, acc)
         }
-        t.count++
-        if (f.tipo === 'ingreso') t.ingresos += f.total
-        if (f.tipo === 'gasto') t.gastos += f.total
+        acc.count++
+        if (f.tipo === 'ingreso') acc.ingresos += f.total
+        if (f.tipo === 'gasto') acc.gastos += f.total
       }
 
       const perfilesConsolidados: PerfilConsolidado[] = perfilesGestionados.map(p => {
-        const t = porPerfil.get(p.perfilId)
+        const acc = porPerfil.get(p.perfilId)
         return {
           perfilId: p.perfilId,
           nombre: p.nombre,
           email: p.email,
-          ingresos: t?.ingresos ?? 0,
-          gastos: t?.gastos ?? 0,
-          facturasCount: t?.count ?? 0,
+          ingresos: acc?.ingresos ?? 0,
+          gastos: acc?.gastos ?? 0,
+          facturasCount: acc?.count ?? 0,
         }
       })
 
@@ -150,15 +152,15 @@ export default function MultiEmpresaPage() {
           <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Vista consolidada multi-empresa</h1>
-          <p className="text-muted-foreground">Resumen de todas las empresas y personas que gestionas ({anyo})</p>
+          <h1 className="text-2xl font-bold">{t('multiEmpresa.titulo')}</h1>
+          <p className="text-muted-foreground">{t('multiEmpresa.subtitulo').replace('{anyo}', String(anyo))}</p>
         </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ingresos totales</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('multiEmpresa.ingresosTotales')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-500">{formatEur(totales.ingresosEmpresas + totales.ingresosPersonas)}</div>
@@ -166,7 +168,7 @@ export default function MultiEmpresaPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Gastos totales</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('multiEmpresa.gastosTotales')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-500">{formatEur(totales.gastosEmpresas + totales.gastosPersonas)}</div>
@@ -174,7 +176,7 @@ export default function MultiEmpresaPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Beneficio neto</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('multiEmpresa.beneficioNeto')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className={`text-2xl font-bold ${(totales.ingresosEmpresas + totales.ingresosPersonas) - (totales.gastosEmpresas + totales.gastosPersonas) >= 0 ? 'text-green-500' : 'text-red-500'}`}>
@@ -192,9 +194,9 @@ export default function MultiEmpresaPage() {
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             <Users className="mx-auto h-12 w-12 mb-4 opacity-50" />
-            <p>No tienes empresas ni personas asociadas para ver una vista consolidada.</p>
+            <p>{t('multiEmpresa.sinDatos')}</p>
             <Link href="/ajustes/personas">
-              <Button variant="outline" className="mt-4">Asociar persona</Button>
+              <Button variant="outline" className="mt-4">{t('multiEmpresa.asociarPersona')}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -204,7 +206,7 @@ export default function MultiEmpresaPage() {
             <div className="space-y-3">
               <h2 className="text-lg font-semibold flex items-center gap-2">
                 <Building2 className="h-5 w-5" aria-hidden="true" />
-                Mis empresas
+                {t('multiEmpresa.misEmpresas')}
               </h2>
               {datosEmpresas.map(d => (
                 <Card key={d.empresa.id}>
@@ -212,19 +214,19 @@ export default function MultiEmpresaPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium">{d.empresa.nombre}</p>
-                        <p className="text-sm text-muted-foreground">{d.empresa.nif} · {d.empresa.direccion || 'Sin dirección'}</p>
+                        <p className="text-sm text-muted-foreground">{d.empresa.nif} · {d.empresa.direccion || t('multiEmpresa.sinDireccion')}</p>
                       </div>
                       <div className="text-right grid grid-cols-3 gap-6">
                         <div>
-                          <p className="text-xs text-muted-foreground">Ingresos</p>
+                          <p className="text-xs text-muted-foreground">{t('multiEmpresa.ingresos')}</p>
                           <p className="font-medium text-green-500">{formatEur(d.ingresos)}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Gastos</p>
+                          <p className="text-xs text-muted-foreground">{t('multiEmpresa.gastos')}</p>
                           <p className="font-medium text-red-500">{formatEur(d.gastos)}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Facturas</p>
+                          <p className="text-xs text-muted-foreground">{t('multiEmpresa.facturas')}</p>
                           <p className="font-medium">{d.facturasCount}</p>
                         </div>
                       </div>
@@ -239,27 +241,27 @@ export default function MultiEmpresaPage() {
             <div className="space-y-3">
               <h2 className="text-lg font-semibold flex items-center gap-2">
                 <Users className="h-5 w-5" aria-hidden="true" />
-                Personas gestionadas
+                {t('multiEmpresa.personasGestionadas')}
               </h2>
               {datosPersonas.map(d => (
                 <Card key={d.perfilId}>
                   <CardContent className="py-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="font-medium">{d.nombre || 'Sin nombre'}</p>
+                        <p className="font-medium">{d.nombre || t('multiEmpresa.sinNombre')}</p>
                         <p className="text-sm text-muted-foreground">{d.email}</p>
                       </div>
                       <div className="text-right grid grid-cols-3 gap-6">
                         <div>
-                          <p className="text-xs text-muted-foreground">Ingresos</p>
+                          <p className="text-xs text-muted-foreground">{t('multiEmpresa.ingresos')}</p>
                           <p className="font-medium text-green-500">{formatEur(d.ingresos)}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Gastos</p>
+                          <p className="text-xs text-muted-foreground">{t('multiEmpresa.gastos')}</p>
                           <p className="font-medium text-red-500">{formatEur(d.gastos)}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Facturas</p>
+                          <p className="text-xs text-muted-foreground">{t('multiEmpresa.facturas')}</p>
                           <p className="font-medium">{d.facturasCount}</p>
                         </div>
                       </div>

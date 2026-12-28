@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { TrendingUp, TrendingDown, ArrowRight, Minus } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 
 interface Factura {
   fechaEmision: string
@@ -55,6 +56,7 @@ function porcentajeCambio(actual: number, anterior: number): number {
 }
 
 export default function ComparativaTrimestralPage() {
+  const { t } = useLanguage()
   const [facturas, setFacturas] = useState<Factura[]>([])
   const [anyoActual, setAnyoActual] = useState(new Date().getFullYear())
   const [trimestre, setTrimestre] = useState(Math.floor(new Date().getMonth() / 3))
@@ -98,17 +100,17 @@ export default function ComparativaTrimestralPage() {
 
   const chartData = [
     {
-      name: 'Ingresos',
+      name: t('comparativaTrimestral.ingresos'),
       [TRIMESTRES[trimestre] + ' ' + (anyoActual - 1)]: resumenAnterior.ingresos / 100,
       [TRIMESTRES[trimestre] + ' ' + anyoActual]: resumenActual.ingresos / 100,
     },
     {
-      name: 'Gastos',
+      name: t('comparativaTrimestral.gastos'),
       [TRIMESTRES[trimestre] + ' ' + (anyoActual - 1)]: resumenAnterior.gastos / 100,
       [TRIMESTRES[trimestre] + ' ' + anyoActual]: resumenActual.gastos / 100,
     },
     {
-      name: 'Beneficio',
+      name: t('comparativaTrimestral.beneficio'),
       [TRIMESTRES[trimestre] + ' ' + (anyoActual - 1)]: resumenAnterior.beneficio / 100,
       [TRIMESTRES[trimestre] + ' ' + anyoActual]: resumenActual.beneficio / 100,
     },
@@ -121,8 +123,8 @@ export default function ComparativaTrimestralPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Comparativa trimestral</h1>
-          <p className="text-muted-foreground">Compara el trimestre actual con el mismo trimestre del año anterior</p>
+          <h1 className="text-2xl font-bold">{t('comparativaTrimestral.titulo')}</h1>
+          <p className="text-muted-foreground">{t('comparativaTrimestral.subtitulo')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setAnyoActual(y => y - 1)}>{anyoActual - 1}</Button>
@@ -141,7 +143,7 @@ export default function ComparativaTrimestralPage() {
       </div>
 
       {cargando ? (
-        <p className="text-sm text-muted-foreground">Cargando datos...</p>
+        <p className="text-sm text-muted-foreground">{t('comparativaTrimestral.cargando')}</p>
       ) : (
         <>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -153,7 +155,7 @@ export default function ComparativaTrimestralPage() {
           <div className="grid gap-4 md:grid-cols-4">
             <Card>
               <CardContent className="pt-6">
-                <p className="text-xs text-muted-foreground mb-1">Ingresos</p>
+                <p className="text-xs text-muted-foreground mb-1">{t('comparativaTrimestral.ingresos')}</p>
                 <p className="text-xl font-bold text-green-600">{formatEuro(resumenActual.ingresos)}</p>
                 <div className="mt-1">
                   <PctBadge valor={porcentajeCambio(resumenActual.ingresos, resumenAnterior.ingresos)} />
@@ -163,7 +165,7 @@ export default function ComparativaTrimestralPage() {
             </Card>
             <Card>
               <CardContent className="pt-6">
-                <p className="text-xs text-muted-foreground mb-1">Gastos</p>
+                <p className="text-xs text-muted-foreground mb-1">{t('comparativaTrimestral.gastos')}</p>
                 <p className="text-xl font-bold text-red-600">{formatEuro(resumenActual.gastos)}</p>
                 <div className="mt-1">
                   <PctBadge valor={porcentajeCambio(resumenActual.gastos, resumenAnterior.gastos)} />
@@ -173,7 +175,7 @@ export default function ComparativaTrimestralPage() {
             </Card>
             <Card>
               <CardContent className="pt-6">
-                <p className="text-xs text-muted-foreground mb-1">IVA neto</p>
+                <p className="text-xs text-muted-foreground mb-1">{t('comparativaTrimestral.ivaNeto')}</p>
                 <p className="text-xl font-bold text-blue-600">{formatEuro(resumenActual.ivaIngresos - resumenActual.ivaGastos)}</p>
                 <div className="mt-1">
                   <PctBadge valor={porcentajeCambio(resumenActual.ivaIngresos - resumenActual.ivaGastos, resumenAnterior.ivaIngresos - resumenAnterior.ivaGastos)} />
@@ -183,7 +185,7 @@ export default function ComparativaTrimestralPage() {
             </Card>
             <Card>
               <CardContent className="pt-6">
-                <p className="text-xs text-muted-foreground mb-1">Beneficio</p>
+                <p className="text-xs text-muted-foreground mb-1">{t('comparativaTrimestral.beneficio')}</p>
                 <p className={`text-xl font-bold ${resumenActual.beneficio >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatEuro(resumenActual.beneficio)}</p>
                 <div className="mt-1">
                   <PctBadge valor={porcentajeCambio(resumenActual.beneficio, resumenAnterior.beneficio)} />
@@ -195,7 +197,11 @@ export default function ComparativaTrimestralPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-medium">Comparación {TRIMESTRES[trimestre]} {anyoActual - 1} vs {TRIMESTRES[trimestre]} {anyoActual}</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                {t('comparativaTrimestral.comparacion')
+                  .replace('{anterior}', `${TRIMESTRES[trimestre]} ${anyoActual - 1}`)
+                  .replace('{actual}', `${TRIMESTRES[trimestre]} ${anyoActual}`)}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-[300px]">

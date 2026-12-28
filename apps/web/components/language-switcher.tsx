@@ -9,7 +9,7 @@ const NAMES: Record<string, string> = { es: 'Español', en: 'English' }
 const ORDER: string[] = ['es', 'en']
 
 export function LanguageSwitcher() {
-  const { idioma, setIdioma } = useLanguage()
+  const { idioma, setIdioma, t } = useLanguage()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -26,7 +26,7 @@ export function LanguageSwitcher() {
       <button
         onClick={() => setOpen(!open)}
         className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-        aria-label="Cambiar idioma"
+        aria-label={t('common.cambiarIdioma')}
         aria-expanded={open}
       >
         <Globe className="h-4 w-4" aria-hidden="true" />

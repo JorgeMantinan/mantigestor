@@ -7,10 +7,15 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { CheckCircle, AlertCircle, TrendingUp, TrendingDown, Loader2, ArrowRight } from 'lucide-react'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 import { clasificarGastos, clasificarGasto, type NivelDeducibilidad } from '@/lib/fiscal/clasificar-gastos'
 import Link from 'next/link'
 
-const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+// Claves de traducción de los meses (el texto vive en i18n, bloque `calendario`)
+const MESES_KEYS = [
+  'mes_enero', 'mes_febrero', 'mes_marzo', 'mes_abril', 'mes_mayo', 'mes_junio',
+  'mes_julio', 'mes_agosto', 'mes_septiembre', 'mes_octubre', 'mes_noviembre', 'mes_diciembre',
+] as const
 
 function formatEuro(v: number): string {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v / 100)
@@ -36,6 +41,7 @@ interface StatsMes {
 
 export default function DeduccionesMesPage() {
   const { perfilActivoId } = usePersonaActiva()
+  const { t } = useLanguage()
   const [facturas, setFacturas] = useState<FacturaMes[]>([])
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
@@ -44,6 +50,8 @@ export default function DeduccionesMesPage() {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
   const [statsMeses, setStatsMeses] = useState<StatsMes[]>([])
+
+  const MESES = useMemo(() => MESES_KEYS.map(clave => t(`calendario.${clave}`)), [t])
 
   const cargarFacturas = useCallback(async (perfilId: string, mes: string) => {
     const [anio, mesNum] = mes.split('-').map(Number) as [number, number]
@@ -97,7 +105,7 @@ export default function DeduccionesMesPage() {
       setStatsMeses(stats)
     }
     cargarStats()
-  }, [perfilActivoId, cargarFacturas])
+  }, [perfilActivoId, cargarFacturas, MESES])
 
   const clasificacion = useMemo(() => {
     return clasificarGastos(facturas.map(f => ({
@@ -142,7 +150,7 @@ export default function DeduccionesMesPage() {
       case 'total':
         return <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-xs">100%</Badge>
       case 'parcial':
-        return <Badge variant="secondary" className="text-xs">Parcial</Badge>
+        return <Badge variant="secondary" className="text-xs">{t('deduccionesMes.parcial')}</Badge>
       case 'no_deducible':
         return <Badge variant="destructive" className="text-xs">0%</Badge>
     }
@@ -162,8 +170,8 @@ export default function DeduccionesMesPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">¿Qué puedo deducir este mes?</h1>
-          <p className="text-muted-foreground">Analiza tus gastos y descubre cuáles son deducibles fiscalmente</p>
+          <h1 className="text-2xl font-bold">{t('deduccionesMes.titulo')}</h1>
+          <p className="text-muted-foreground">{t('deduccionesMes.subtitulo')}</p>
         </div>
       </div>
 
@@ -197,7 +205,7 @@ export default function DeduccionesMesPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription>Total gastado</CardDescription>
+                <CardDescription>{t('deduccionesMes.totalGastado')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <span className="text-2xl font-bold">{formatEuro(clasificacion.totalGastado)}</span>
@@ -205,7 +213,7 @@ export default function DeduccionesMesPage() {
             </Card>
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription>Deducible</CardDescription>
+                <CardDescription>{t('deduccionesMes.deducible')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-2">
@@ -216,7 +224,7 @@ export default function DeduccionesMesPage() {
             </Card>
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription>No deducible</CardDescription>
+                <CardDescription>{t('deduccionesMes.noDeducible')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-2">
@@ -233,10 +241,10 @@ export default function DeduccionesMesPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 text-orange-500" />
-                  {facturasSinClasificar.length} factura(s) sin clasificar
+                  {t('deduccionesMes.facturasSinClasificar').replace('{n}', String(facturasSinClasificar.length))}
                 </CardTitle>
                 <CardDescription>
-                  Estas facturas necesitan que les asignes el campo deducible
+                  {t('deduccionesMes.necesitanClasificar')}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -246,7 +254,7 @@ export default function DeduccionesMesPage() {
                   ) : (
                     <CheckCircle className="mr-2 h-4 w-4" />
                   )}
-                  {guardando ? 'Guardando...' : 'Clasificar automáticamente'}
+                  {guardando ? t('deduccionesMes.guardando') : t('deduccionesMes.clasificarAutomatico')}
                 </Button>
               </CardContent>
             </Card>
@@ -255,11 +263,11 @@ export default function DeduccionesMesPage() {
           {/* Desglose por categoría */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-medium">Desglose por categoría</CardTitle>
+              <CardTitle className="text-sm font-medium">{t('deduccionesMes.desgloseCategoria')}</CardTitle>
             </CardHeader>
             <CardContent>
               {clasificacion.desglose.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No hay gastos este mes</p>
+                <p className="text-sm text-muted-foreground">{t('deduccionesMes.sinGastos')}</p>
               ) : (
                 <div className="space-y-2">
                   {clasificacion.desglose.map((item, i) => (
@@ -269,7 +277,7 @@ export default function DeduccionesMesPage() {
                         <div>
                           <p className="text-sm font-medium">{item.clasificacion.categoriaGasto}</p>
                           <p className="text-xs text-muted-foreground">
-                            {item.clasificacion.porcentajeDeducible}% deducible
+                            {t('deduccionesMes.porcentajeDeducible').replace('{pct}', String(item.clasificacion.porcentajeDeducible))}
                             {item.clasificacion.notas && ` — ${item.clasificacion.notas}`}
                           </p>
                         </div>
@@ -287,7 +295,7 @@ export default function DeduccionesMesPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4" /> Comparativa últimos 6 meses
+                  <TrendingUp className="h-4 w-4" /> {t('deduccionesMes.comparativa6Meses')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -333,15 +341,15 @@ export default function DeduccionesMesPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                    ¿Necesitas ver la lista completa de gastos deducibles?
+                    {t('deduccionesMes.ctaTitulo')}
                   </p>
                   <p className="text-xs text-blue-600 dark:text-blue-300">
-                    Consulta nuestra guía completa de deducciones para autónomos
+                    {t('deduccionesMes.ctaTexto')}
                   </p>
                 </div>
                 <Button variant="outline" size="sm" asChild className="shrink-0">
                   <Link href="/herramientas/gastos-deducibles">
-                    Ver guía <ArrowRight className="ml-1 h-3 w-3" aria-hidden="true" />
+                    {t('deduccionesMes.verGuia')} <ArrowRight className="ml-1 h-3 w-3" aria-hidden="true" />
                   </Link>
                 </Button>
               </div>

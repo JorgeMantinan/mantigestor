@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -21,6 +22,7 @@ const formatPct = (v: number) =>
 
 export function ReporteAsesoriaPageClient() {
   const { perfilActivoId } = usePersonaActiva()
+  const { t } = useLanguage()
   const [reporte, setReporte] = useState<ReporteAsesoria | null>(null)
   const [anyo, setAnyo] = useState(new Date().getFullYear())
   const [cargando, setCargando] = useState(true)
@@ -101,20 +103,27 @@ export function ReporteAsesoriaPageClient() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
-      const asunto = `Informe de asesoría fiscal ${reporte.anyo} — ${reporte.cliente.nombre ?? reporte.cliente.nif ?? ''}`
-      const cuerpo = `Adjunto el informe de asesoría fiscal del ejercicio ${reporte.anyo}.
+      const modelosPresentados = reporte.modelosPresentados.filter(m => m.presentado).map(m => m.modelo).join(', ')
+      const modelosPendientes = reporte.modelosPresentados.filter(m => !m.presentado).map(m => m.modelo).join(', ') || t('reporteAsesoria.ninguno')
 
-Resumen:
-- Ingresos totales: ${formatMoney(reporte.resumenFiscal.totalIngresos)}
-- Gastos totales: ${formatMoney(reporte.resumenFiscal.totalGastos)}
-- Beneficio neto: ${formatMoney(reporte.resumenFiscal.beneficioNeto)}
-- IVA neto anual: ${formatMoney(reporte.resumenFiscal.ivaNetoAnual)}
-- Retenciones soportadas: ${formatMoney(reporte.resumenFiscal.retencionesSoportadas)}
-
-Modelos presentados: ${reporte.modelosPresentados.filter(m => m.presentado).map(m => m.modelo).join(', ')}
-Modelos pendientes: ${reporte.modelosPresentados.filter(m => !m.presentado).map(m => m.modelo).join(', ') || 'Ninguno'}
-
-Generado por MantiGestor`
+      const asunto = t('reporteAsesoria.asunto')
+        .replace('{anyo}', String(reporte.anyo))
+        .replace('{cliente}', reporte.cliente.nombre ?? reporte.cliente.nif ?? '')
+      const cuerpo = [
+        t('reporteAsesoria.cuerpoIntro').replace('{anyo}', String(reporte.anyo)),
+        '',
+        t('reporteAsesoria.cuerpoResumen'),
+        `- ${t('reporteAsesoria.cuerpoIngresos')}: ${formatMoney(reporte.resumenFiscal.totalIngresos)}`,
+        `- ${t('reporteAsesoria.cuerpoGastos')}: ${formatMoney(reporte.resumenFiscal.totalGastos)}`,
+        `- ${t('reporteAsesoria.cuerpoBeneficio')}: ${formatMoney(reporte.resumenFiscal.beneficioNeto)}`,
+        `- ${t('reporteAsesoria.cuerpoIvaNeto')}: ${formatMoney(reporte.resumenFiscal.ivaNetoAnual)}`,
+        `- ${t('reporteAsesoria.cuerpoRetenciones')}: ${formatMoney(reporte.resumenFiscal.retencionesSoportadas)}`,
+        '',
+        t('reporteAsesoria.cuerpoPresentados').replace('{modelos}', modelosPresentados),
+        t('reporteAsesoria.cuerpoPendientes').replace('{modelos}', modelosPendientes),
+        '',
+        t('reporteAsesoria.cuerpoPie'),
+      ].join('\n')
 
       const mailtoLink = `mailto:?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`
       window.open(mailtoLink, '_blank')
@@ -123,8 +132,8 @@ Generado por MantiGestor`
     }
   }
 
-  const modelosPresentados = reporte?.modelosPresentados.filter(m => m.presentado).length ?? 0
-  const modelosPendientes = reporte?.modelosPresentados.filter(m => !m.presentado).length ?? 0
+  const numPresentados = reporte?.modelosPresentados.filter(m => m.presentado).length ?? 0
+  const numPendientes = reporte?.modelosPresentados.filter(m => !m.presentado).length ?? 0
 
   return (
     <div className="space-y-6">
@@ -134,9 +143,9 @@ Generado por MantiGestor`
             <FileText className="h-7 w-7 text-primary" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-3xl font-heading font-bold tracking-tight">Informe de asesoría</h1>
+            <h1 className="text-3xl font-heading font-bold tracking-tight">{t('reporteAsesoria.titulo')}</h1>
             <p className="text-muted-foreground">
-              Informe fiscal completo para asesoría — Ejercicio {anyo}
+              {t('reporteAsesoria.subtitulo').replace('{anyo}', String(anyo))}
             </p>
           </div>
         </div>
@@ -152,11 +161,11 @@ Generado por MantiGestor`
             <>
               <Button size="sm" onClick={() => void handleExportPDF()} disabled={exportando}>
                 <Download className="mr-1.5 h-4 w-4" />
-                {exportando ? 'Generando...' : 'Descargar PDF'}
+                {exportando ? t('reporteAsesoria.generando') : t('reporteAsesoria.descargarPdf')}
               </Button>
               <Button size="sm" variant="outline" onClick={() => void handleEnviarEmail()} disabled={enviando}>
                 <Mail className="mr-1.5 h-4 w-4" />
-                {enviando ? 'Abriendo...' : 'Enviar por email'}
+                {enviando ? t('reporteAsesoria.abriendo') : t('reporteAsesoria.enviarEmail')}
               </Button>
             </>
           )}
@@ -170,7 +179,7 @@ Generado por MantiGestor`
           <Skeleton className="h-32 w-full" />
         </div>
       ) : !reporte ? (
-        <p className="text-sm text-muted-foreground text-center py-6">No hay datos disponibles</p>
+        <p className="text-sm text-muted-foreground text-center py-6">{t('reporteAsesoria.sinDatos')}</p>
       ) : (
         <>
           {/* Datos del cliente */}
@@ -178,25 +187,25 @@ Generado por MantiGestor`
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
-                Datos del cliente
+                {t('reporteAsesoria.datosCliente')}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Nombre</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.nombre')}</p>
                   <p className="text-sm font-medium mt-1">{reporte.cliente.nombre ?? '—'}</p>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">NIF/CIF</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.nif')}</p>
                   <p className="text-sm font-medium mt-1">{reporte.cliente.nif ?? '—'}</p>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Dirección</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.direccion')}</p>
                   <p className="text-sm font-medium mt-1">{reporte.cliente.direccion ?? '—'}</p>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Email</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.email')}</p>
                   <p className="text-sm font-medium mt-1">{reporte.cliente.email ?? '—'}</p>
                 </div>
               </div>
@@ -207,50 +216,50 @@ Generado por MantiGestor`
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Ingresos totales</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('reporteAsesoria.ingresosTotales')}</CardTitle>
                 <PiggyBank className="h-4 w-4 text-green-600" aria-hidden="true" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-green-600">{formatMoney(reporte.resumenFiscal.totalIngresos)}</div>
-                <p className="text-xs text-muted-foreground">{reporte.resumenFiscal.totalFacturasEmitidas} facturas emitidas</p>
+                <p className="text-xs text-muted-foreground">{t('reporteAsesoria.facturasEmitidas').replace('{n}', String(reporte.resumenFiscal.totalFacturasEmitidas))}</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Gastos totales</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('reporteAsesoria.gastosTotales')}</CardTitle>
                 <Receipt className="h-4 w-4 text-red-600" aria-hidden="true" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-red-600">{formatMoney(reporte.resumenFiscal.totalGastos)}</div>
-                <p className="text-xs text-muted-foreground">{reporte.resumenFiscal.totalFacturasRecibidas} facturas recibidas</p>
+                <p className="text-xs text-muted-foreground">{t('reporteAsesoria.facturasRecibidas').replace('{n}', String(reporte.resumenFiscal.totalFacturasRecibidas))}</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">IVA neto anual</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('reporteAsesoria.ivaNetoAnual')}</CardTitle>
                 <Landmark className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
               <CardContent>
                 <div className={`text-2xl font-bold ${reporte.resumenFiscal.ivaNetoAnual >= 0 ? 'text-red-600' : 'text-green-600'}`}>
                   {formatMoney(Math.abs(reporte.resumenFiscal.ivaNetoAnual))}
                 </div>
-                <p className="text-xs text-muted-foreground">{reporte.resumenFiscal.ivaNetoAnual >= 0 ? 'A ingresar' : 'A compensar'}</p>
+                <p className="text-xs text-muted-foreground">{reporte.resumenFiscal.ivaNetoAnual >= 0 ? t('reporteAsesoria.aIngresar') : t('reporteAsesoria.aCompensar')}</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Modelos</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('reporteAsesoria.modelos')}</CardTitle>
                 <CheckCircle2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </CardHeader>
               <CardContent>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-green-600">{modelosPresentados}</span>
-                  <span className="text-sm text-muted-foreground">presentados</span>
-                  {modelosPendientes > 0 && (
-                    <Badge variant="destructive" className="text-xs">{modelosPendientes} pend.</Badge>
+                  <span className="text-2xl font-bold text-green-600">{numPresentados}</span>
+                  <span className="text-sm text-muted-foreground">{t('reporteAsesoria.presentados')}</span>
+                  {numPendientes > 0 && (
+                    <Badge variant="destructive" className="text-xs">{t('reporteAsesoria.pendientesBadge').replace('{n}', String(numPendientes))}</Badge>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">de {reporte.modelosPresentados.length} modelos</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('reporteAsesoria.deModelos').replace('{n}', String(reporte.modelosPresentados.length))}</p>
               </CardContent>
             </Card>
           </div>
@@ -258,36 +267,36 @@ Generado por MantiGestor`
           {/* Resumen fiscal */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Resumen fiscal del año</CardTitle>
+              <CardTitle className="text-lg">{t('reporteAsesoria.resumenFiscal')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Beneficio neto</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.beneficioNeto')}</p>
                   <p className={`text-2xl font-bold mt-1 ${reporte.resumenFiscal.beneficioNeto >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     {formatMoney(reporte.resumenFiscal.beneficioNeto)}
                   </p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">IVA repercutido total</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.ivaRepercutidoTotal')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.resumenFiscal.ivaRepercutidoTotal)}</p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">IVA soportado total</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.ivaSoportadoTotal')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.resumenFiscal.ivaSoportadoTotal)}</p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Retenciones soportadas</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.retencionesSoportadas')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.resumenFiscal.retencionesSoportadas)}</p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">IRPF retenciones</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.irpfRetenciones')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.resumenFiscal.irpfRetenciones)}</p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Total facturas</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.totalFacturas')}</p>
                   <p className="text-2xl font-bold mt-1">{reporte.resumenFiscal.totalFacturasEmitidas + reporte.resumenFiscal.totalFacturasRecibidas}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{reporte.resumenFiscal.totalFacturasEmitidas} emitidas · {reporte.resumenFiscal.totalFacturasRecibidas} recibidas</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t('reporteAsesoria.emitidasRecibidas').replace('{emitidas}', String(reporte.resumenFiscal.totalFacturasEmitidas)).replace('{recibidas}', String(reporte.resumenFiscal.totalFacturasRecibidas))}</p>
                 </div>
               </div>
             </CardContent>
@@ -296,38 +305,38 @@ Generado por MantiGestor`
           {/* IVA por trimestre */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">IVA repercutido vs soportado por trimestre</CardTitle>
+              <CardTitle className="text-lg">{t('reporteAsesoria.ivaTrimestre')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 text-left">Trimestre</th>
-                      <th className="px-3 py-2 text-right">Base Emitidas</th>
-                      <th className="px-3 py-2 text-right">Base Recibidas</th>
-                      <th className="px-3 py-2 text-right">IVA Repercutido</th>
-                      <th className="px-3 py-2 text-right">IVA Soportado</th>
-                      <th className="px-3 py-2 text-right">IVA Neto</th>
+                      <th className="px-3 py-2 text-left">{t('reporteAsesoria.trimestre')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAsesoria.baseEmitidas')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAsesoria.baseRecibidas')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAsesoria.ivaRepercutido')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAsesoria.ivaSoportado')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAsesoria.ivaNeto')}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {reporte.ivaPorTrimestre.map(t => (
-                      <tr key={t.trimestre} className="border-t">
-                        <td className="px-3 py-2 font-medium">T{t.trimestre}</td>
-                        <td className="px-3 py-2 text-right">{formatMoney(t.baseImponibleEmitidas)}</td>
-                        <td className="px-3 py-2 text-right">{formatMoney(t.baseImponibleRecibidas)}</td>
-                        <td className="px-3 py-2 text-right text-green-600">{formatMoney(t.ivaRepercutido)}</td>
-                        <td className="px-3 py-2 text-right text-red-600">{formatMoney(t.ivaSoportado)}</td>
-                        <td className={`px-3 py-2 text-right font-medium ${t.neto >= 0 ? 'text-red-600' : 'text-green-600'}`}>
-                          {formatMoney(t.neto)}
+                    {reporte.ivaPorTrimestre.map(trim => (
+                      <tr key={trim.trimestre} className="border-t">
+                        <td className="px-3 py-2 font-medium">T{trim.trimestre}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(trim.baseImponibleEmitidas)}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(trim.baseImponibleRecibidas)}</td>
+                        <td className="px-3 py-2 text-right text-green-600">{formatMoney(trim.ivaRepercutido)}</td>
+                        <td className="px-3 py-2 text-right text-red-600">{formatMoney(trim.ivaSoportado)}</td>
+                        <td className={`px-3 py-2 text-right font-medium ${trim.neto >= 0 ? 'text-red-600' : 'text-green-600'}`}>
+                          {formatMoney(trim.neto)}
                         </td>
                       </tr>
                     ))}
                     <tr className="border-t-2 bg-muted/50 font-medium">
                       <td className="px-3 py-2">TOTAL</td>
-                      <td className="px-3 py-2 text-right">{formatMoney(reporte.ivaPorTrimestre.reduce((s, t) => s + t.baseImponibleEmitidas, 0))}</td>
-                      <td className="px-3 py-2 text-right">{formatMoney(reporte.ivaPorTrimestre.reduce((s, t) => s + t.baseImponibleRecibidas, 0))}</td>
+                      <td className="px-3 py-2 text-right">{formatMoney(reporte.ivaPorTrimestre.reduce((s, trim) => s + trim.baseImponibleEmitidas, 0))}</td>
+                      <td className="px-3 py-2 text-right">{formatMoney(reporte.ivaPorTrimestre.reduce((s, trim) => s + trim.baseImponibleRecibidas, 0))}</td>
                       <td className="px-3 py-2 text-right text-green-600">{formatMoney(reporte.resumenFiscal.ivaRepercutidoTotal)}</td>
                       <td className="px-3 py-2 text-right text-red-600">{formatMoney(reporte.resumenFiscal.ivaSoportadoTotal)}</td>
                       <td className={`px-3 py-2 text-right ${reporte.resumenFiscal.ivaNetoAnual >= 0 ? 'text-red-600' : 'text-green-600'}`}>
@@ -343,21 +352,21 @@ Generado por MantiGestor`
           {/* Retenciones soportadas */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Retenciones soportadas</CardTitle>
+              <CardTitle className="text-lg">{t('reporteAsesoria.retencionesSoportadas')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Total retenciones</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.totalRetenciones')}</p>
                   <p className="text-2xl font-bold mt-1">{formatMoney(reporte.retencionesSoportadas.totalRetenciones)}</p>
                 </div>
                 <div className="rounded-lg border p-4">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Facturas con retención</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.facturasConRetencion')}</p>
                   <p className="text-2xl font-bold mt-1">{reporte.retencionesSoportadas.numFacturasConRetencion}</p>
                 </div>
                 {reporte.retencionesSoportadas.detallePorTrimestre.map(d => (
                   <div key={d.trimestre} className="rounded-lg border p-4">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Retenciones T{d.trimestre}</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('reporteAsesoria.retencionesT').replace('{n}', String(d.trimestre))}</p>
                     <p className="text-lg font-bold mt-1">{formatMoney(d.importe)}</p>
                   </div>
                 ))}
@@ -368,17 +377,17 @@ Generado por MantiGestor`
           {/* Modelos presentados */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Modelos fiscales presentados</CardTitle>
+              <CardTitle className="text-lg">{t('reporteAsesoria.modelosPresentados')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 text-left">Modelo</th>
-                      <th className="px-3 py-2 text-left">Nombre</th>
-                      <th className="px-3 py-2 text-left">Plazo</th>
-                      <th className="px-3 py-2 text-center">Estado</th>
+                      <th className="px-3 py-2 text-left">{t('reporteAsesoria.modeloCol')}</th>
+                      <th className="px-3 py-2 text-left">{t('reporteAsesoria.nombreCol')}</th>
+                      <th className="px-3 py-2 text-left">{t('reporteAsesoria.plazo')}</th>
+                      <th className="px-3 py-2 text-center">{t('reporteAsesoria.estado')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -390,11 +399,11 @@ Generado por MantiGestor`
                         <td className="px-3 py-2 text-center">
                           {m.presentado ? (
                             <Badge variant="default" className="bg-green-100 text-green-800 border-green-200">
-                              <CheckCircle2 className="mr-1 h-3 w-3" /> Presentado
+                              <CheckCircle2 className="mr-1 h-3 w-3" /> {t('reporteAsesoria.presentado')}
                             </Badge>
                           ) : (
                             <Badge variant="destructive">
-                              <XCircle className="mr-1 h-3 w-3" /> Pendiente
+                              <XCircle className="mr-1 h-3 w-3" /> {t('reporteAsesoria.pendiente')}
                             </Badge>
                           )}
                         </td>
@@ -409,17 +418,17 @@ Generado por MantiGestor`
           {/* Pagos fraccionados IRPF */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Pagos fraccionados IRPF (Modelo 130)</CardTitle>
+              <CardTitle className="text-lg">{t('reporteAsesoria.pagosFraccionados')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2 text-left">Trimestre</th>
-                      <th className="px-3 py-2 text-right">Base imponible</th>
-                      <th className="px-3 py-2 text-right">Cuota (20%)</th>
-                      <th className="px-3 py-2 text-center">Estado</th>
+                      <th className="px-3 py-2 text-left">{t('reporteAsesoria.trimestre')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAsesoria.baseImponible')}</th>
+                      <th className="px-3 py-2 text-right">{t('reporteAsesoria.cuota')}</th>
+                      <th className="px-3 py-2 text-center">{t('reporteAsesoria.estado')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -430,9 +439,9 @@ Generado por MantiGestor`
                         <td className="px-3 py-2 text-right font-bold">{formatMoney(p.cuota)}</td>
                         <td className="px-3 py-2 text-center">
                           {p.pagado ? (
-                            <Badge variant="default" className="bg-green-100 text-green-800 border-green-200">Pagado</Badge>
+                            <Badge variant="default" className="bg-green-100 text-green-800 border-green-200">{t('reporteAsesoria.pagado')}</Badge>
                           ) : (
-                            <Badge variant="destructive">Pendiente</Badge>
+                            <Badge variant="destructive">{t('reporteAsesoria.pendiente')}</Badge>
                           )}
                         </td>
                       </tr>
@@ -452,21 +461,21 @@ Generado por MantiGestor`
           {/* Anexo A: Top gastos */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Anexo A: Top gastos por categoría</CardTitle>
+              <CardTitle className="text-lg">{t('reporteAsesoria.anexoA')}</CardTitle>
             </CardHeader>
             <CardContent>
               {reporte.anexos.topGastos.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No hay gastos registrados</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t('reporteAsesoria.sinGastos')}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted text-xs text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2 text-left">#</th>
-                        <th className="px-3 py-2 text-left">Categoría</th>
-                        <th className="px-3 py-2 text-right">Total</th>
-                        <th className="px-3 py-2 text-right">% del total</th>
-                        <th className="px-3 py-2 text-center">Facturas</th>
+                        <th className="px-3 py-2 text-left">{t('reporteAsesoria.categoria')}</th>
+                        <th className="px-3 py-2 text-right">{t('reporteAsesoria.totalCol')}</th>
+                        <th className="px-3 py-2 text-right">{t('reporteAsesoria.pctTotal')}</th>
+                        <th className="px-3 py-2 text-center">{t('reporteAsesoria.facturasCol')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -489,21 +498,21 @@ Generado por MantiGestor`
           {/* Anexo B: Top clientes */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Anexo B: Top clientes por facturación</CardTitle>
+              <CardTitle className="text-lg">{t('reporteAsesoria.anexoB')}</CardTitle>
             </CardHeader>
             <CardContent>
               {reporte.anexos.topClientes.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No hay ingresos registrados</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t('reporteAsesoria.sinIngresos')}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted text-xs text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2 text-left">#</th>
-                        <th className="px-3 py-2 text-left">Cliente</th>
+                        <th className="px-3 py-2 text-left">{t('reporteAsesoria.cliente')}</th>
                         <th className="px-3 py-2 text-left">NIF</th>
-                        <th className="px-3 py-2 text-right">Total facturado</th>
-                        <th className="px-3 py-2 text-center">Facturas</th>
+                        <th className="px-3 py-2 text-right">{t('reporteAsesoria.totalFacturado')}</th>
+                        <th className="px-3 py-2 text-center">{t('reporteAsesoria.facturasCol')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -525,7 +534,7 @@ Generado por MantiGestor`
 
           {/* Footer */}
           <div className="text-center text-xs text-muted-foreground py-4 border-t">
-            <p>Documento generado automáticamente por MantiGestor — Revisar antes de presentar a asesoría</p>
+            <p>{t('reporteAsesoria.pie')}</p>
           </div>
         </>
       )}

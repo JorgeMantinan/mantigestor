@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Plus, Trash2, Users, Calculator } from 'lucide-react'
 import { dividirGasto, dividirIgual } from '@mantigestor/utils'
+import { useLanguage } from '@/contexts/language-context'
 
 interface Participante {
   nombre: string
@@ -14,10 +15,11 @@ interface Participante {
 }
 
 export default function DividirGastoPage() {
+  const { t } = useLanguage()
   const [total, setTotal] = useState('')
   const [participantes, setParticipantes] = useState<Participante[]>([
-    { nombre: 'Persona 1', porcentaje: 50 },
-    { nombre: 'Persona 2', porcentaje: 50 },
+    { nombre: t('dividirGasto.personaN').replace('{n}', '1'), porcentaje: 50 },
+    { nombre: t('dividirGasto.personaN').replace('{n}', '2'), porcentaje: 50 },
   ])
   const [resultado, setResultado] = useState<ReturnType<typeof dividirGasto> | null>(null)
 
@@ -28,7 +30,7 @@ export default function DividirGastoPage() {
     const nuevoPorcentaje = Math.round(100 / n)
     setParticipantes(prev => [
       ...prev.map(p => ({ ...p, porcentaje: Math.round(100 / n) })),
-      { nombre: `Persona ${n}`, porcentaje: 100 - nuevoPorcentaje * (n - 1) }
+      { nombre: t('dividirGasto.personaN').replace('{n}', String(n)), porcentaje: 100 - nuevoPorcentaje * (n - 1) }
     ])
   }
 
@@ -60,17 +62,17 @@ export default function DividirGastoPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-3xl font-heading font-bold tracking-tight">Dividir gasto</h1>
-        <p className="text-muted-foreground">Divide un gasto entre varias personas</p>
+        <h1 className="text-3xl font-heading font-bold tracking-tight">{t('dividirGasto.titulo')}</h1>
+        <p className="text-muted-foreground">{t('dividirGasto.subtitulo')}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Datos del gasto</CardTitle>
+          <CardTitle className="text-lg">{t('dividirGasto.datosGasto')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="total">Importe total (€)</Label>
+            <Label htmlFor="total">{t('dividirGasto.importeTotal')}</Label>
             <Input
               id="total"
               type="number"
@@ -89,24 +91,26 @@ export default function DividirGastoPage() {
           <div>
             <CardTitle className="text-lg flex items-center gap-2">
               <Users className="h-4 w-4" aria-hidden="true" />
-              Participantes
+              {t('dividirGasto.participantes')}
             </CardTitle>
             <CardDescription>
-              {participantes.length} personas · {totalPorcentaje}% total
+              {t('dividirGasto.descripcionParticipantes')
+                .replace('{n}', String(participantes.length))
+                .replace('{pct}', String(totalPorcentaje))}
               {totalPorcentaje !== 100 && (
-                <span className="text-destructive ml-1">(debe sumar 100%)</span>
+                <span className="text-destructive ml-1">{t('dividirGasto.debeSumar100')}</span>
               )}
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={agregarParticipante}>
-            <Plus className="mr-1 h-3 w-3" /> Añadir
+            <Plus className="mr-1 h-3 w-3" /> {t('dividirGasto.anadir')}
           </Button>
         </CardHeader>
         <CardContent className="space-y-3">
           {participantes.map((p, idx) => (
             <div key={idx} className="flex items-center gap-3">
               <Input
-                placeholder="Nombre"
+                placeholder={t('dividirGasto.placeholderNombre')}
                 value={p.nombre}
                 onChange={e => actualizarNombre(idx, e.target.value)}
                 className="flex-1"
@@ -128,7 +132,7 @@ export default function DividirGastoPage() {
                 className="h-8 w-8 text-muted-foreground hover:text-destructive"
                 onClick={() => eliminarParticipante(idx)}
                 disabled={participantes.length <= 2}
-                aria-label={`Eliminar ${p.nombre}`}
+                aria-label={t('dividirGasto.eliminarParticipante').replace('{nombre}', p.nombre)}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -139,17 +143,17 @@ export default function DividirGastoPage() {
 
       <div className="flex gap-2">
         <Button onClick={calcular} disabled={totalNum <= 0 || totalPorcentaje !== 100} className="flex-1">
-          <Calculator className="mr-2 h-4 w-4" /> Calcular por porcentaje
+          <Calculator className="mr-2 h-4 w-4" /> {t('dividirGasto.calcularPorcentaje')}
         </Button>
         <Button variant="outline" onClick={calcularIgual} disabled={totalNum <= 0} className="flex-1">
-          <Users className="mr-2 h-4 w-4" /> Dividir igual
+          <Users className="mr-2 h-4 w-4" /> {t('dividirGasto.dividirIgual')}
         </Button>
       </div>
 
       {resultado && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Resultado</CardTitle>
+            <CardTitle className="text-lg">{t('dividirGasto.resultado')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
@@ -163,7 +167,7 @@ export default function DividirGastoPage() {
                 </div>
               ))}
               <div className="flex items-center justify-between rounded-lg border p-3 bg-muted/50 font-bold">
-                <span>Total</span>
+                <span>{t('dividirGasto.total')}</span>
                 <span>{resultado.reduce((s, r) => s + r.importe, 0).toFixed(2)} €</span>
               </div>
             </div>

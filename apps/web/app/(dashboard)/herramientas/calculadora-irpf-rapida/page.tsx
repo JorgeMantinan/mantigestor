@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Calculator, TrendingUp, TrendingDown, Minus, Download } from 'lucide-react'
 import { generarPDF } from '@/lib/pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const TRAMOS_IRPF_2026 = [
   { min: 0, max: 12450, tipo: 19 },
@@ -19,11 +20,11 @@ const TRAMOS_IRPF_2026 = [
 ]
 
 const SALARIOS_COMPARATIVA = [
-  { salario: 18000, label: 'SMI 2026' },
-  { salario: 24000, label: 'Júnior' },
-  { salario: 30000, label: 'Intermedio' },
-  { salario: 40000, label: 'Senior' },
-  { salario: 60000, label: 'Experto' },
+  { salario: 18000, clave: 'smi' },
+  { salario: 24000, clave: 'junior' },
+  { salario: 30000, clave: 'intermedio' },
+  { salario: 40000, clave: 'senior' },
+  { salario: 60000, clave: 'experto' },
 ]
 
 function formatEuro(v: number): string {
@@ -43,10 +44,19 @@ function calcularIRPF(base: number): number {
 }
 
 export default function CalculadoraIRPFRapidaPage() {
+  const { t } = useLanguage()
   const [salarioBruto, setSalarioBruto] = useState(30000)
   const [reduccionGeneral, setReduccionGeneral] = useState(2000)
   const [otrosGastosDeducibles, setOtrosGastosDeducibles] = useState(0)
   const [generando, setGenerando] = useState(false)
+
+  const etiquetasSalarios: Record<string, string> = {
+    smi: t('calculadoraIrpfRapida.salarioSmi'),
+    junior: t('calculadoraIrpfRapida.salarioJunior'),
+    intermedio: t('calculadoraIrpfRapida.salarioIntermedio'),
+    senior: t('calculadoraIrpfRapida.salarioSenior'),
+    experto: t('calculadoraIrpfRapida.salarioExperto'),
+  }
 
   const resultado = useMemo(() => {
     const ssTrabajador = Math.round(salarioBruto * 0.065)
@@ -109,12 +119,12 @@ export default function CalculadoraIRPFRapidaPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">¿Cuánto me toca de IRPF?</h1>
-          <p className="text-muted-foreground">Calcula tu IRPF por tramos con la escala 2026</p>
+          <h1 className="text-2xl font-bold">{t('calculadoraIrpfRapida.titulo')}</h1>
+          <p className="text-muted-foreground">{t('calculadoraIrpfRapida.subtitulo')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={generando}>
           <Download className="mr-1.5 h-3 w-3" />
-          {generando ? 'Generando...' : 'Exportar PDF'}
+          {generando ? t('calculadoraIrpfRapida.generando') : t('calculadoraIrpfRapida.exportarPdf')}
         </Button>
       </div>
 
@@ -122,12 +132,12 @@ export default function CalculadoraIRPFRapidaPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Calculator className="h-4 w-4" /> Datos de entrada
+              <Calculator className="h-4 w-4" /> {t('calculadoraIrpfRapida.datosEntrada')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="salario">Salario bruto anual (€)</Label>
+              <Label htmlFor="salario">{t('calculadoraIrpfRapida.salarioBruto')}</Label>
               <Input
                 id="salario"
                 type="number"
@@ -139,7 +149,7 @@ export default function CalculadoraIRPFRapidaPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="reduccion">Reducción general IRPF (€)</Label>
+              <Label htmlFor="reduccion">{t('calculadoraIrpfRapida.reduccionGeneral')}</Label>
               <Input
                 id="reduccion"
                 type="number"
@@ -150,7 +160,7 @@ export default function CalculadoraIRPFRapidaPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="otros-gastos">Otros gastos deducibles (€)</Label>
+              <Label htmlFor="otros-gastos">{t('calculadoraIrpfRapida.otrosGastos')}</Label>
               <Input
                 id="otros-gastos"
                 type="number"
@@ -165,44 +175,44 @@ export default function CalculadoraIRPFRapidaPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Resultado</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('calculadoraIrpfRapida.resultado')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
               <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">Salario bruto anual</span>
+                <span className="text-sm text-muted-foreground">{t('calculadoraIrpfRapida.salarioBrutoAnual')}</span>
                 <span className="text-sm font-bold">{formatEuro(resultado.salarioBruto)}</span>
               </div>
               <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">SS Trabajador (6.5%)</span>
+                <span className="text-sm text-muted-foreground">{t('calculadoraIrpfRapida.ssTrabajador')}</span>
                 <span className="text-sm text-red-600">-{formatEuro(resultado.ssTrabajador)}</span>
               </div>
               <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">Base imponible IRPF</span>
+                <span className="text-sm text-muted-foreground">{t('calculadoraIrpfRapida.baseImponible')}</span>
                 <span className="text-sm">{formatEuro(resultado.baseImponible)}</span>
               </div>
               <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">IRPF estimado</span>
+                <span className="text-sm text-muted-foreground">{t('calculadoraIrpfRapida.irpfEstimado')}</span>
                 <span className="text-sm text-red-600">-{formatEuro(resultado.irpf)}</span>
               </div>
               <div className="flex justify-between items-center py-2 border-b bg-muted/50 -mx-3 px-3 rounded">
-                <span className="text-sm font-bold">Neto anual</span>
+                <span className="text-sm font-bold">{t('calculadoraIrpfRapida.netoAnual')}</span>
                 <span className="text-lg font-bold text-green-600">{formatEuro(resultado.netoAnual)}</span>
               </div>
               <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">Neto mensual</span>
+                <span className="text-sm text-muted-foreground">{t('calculadoraIrpfRapida.netoMensual')}</span>
                 <span className="text-lg font-bold text-green-600">{formatEuro(resultado.netoMensual)}</span>
               </div>
               <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">SS Empresa (22.9%)</span>
+                <span className="text-sm text-muted-foreground">{t('calculadoraIrpfRapida.ssEmpresa')}</span>
                 <span className="text-sm text-muted-foreground">{formatEuro(resultado.cuotaSSEmpresa)}</span>
               </div>
               <div className="flex justify-between items-center py-2 border-b">
-                <span className="text-sm text-muted-foreground">Coste total empresa</span>
+                <span className="text-sm text-muted-foreground">{t('calculadoraIrpfRapida.costeEmpresa')}</span>
                 <span className="text-sm font-medium">{formatEuro(resultado.costeTotalEmpresa)}</span>
               </div>
               <div className="flex justify-between items-center py-3">
-                <span className="text-sm font-medium">Retención efectiva total</span>
+                <span className="text-sm font-medium">{t('calculadoraIrpfRapida.retencionEfectiva')}</span>
                 <Badge variant={resultado.porcentajeEfectivo > 30 ? 'destructive' : resultado.porcentajeEfectivo > 20 ? 'secondary' : 'outline'}>
                   {resultado.porcentajeEfectivo.toFixed(1)}%
                 </Badge>
@@ -214,7 +224,7 @@ export default function CalculadoraIRPFRapidaPage() {
 
       <Card id="resultado-irpf">
         <CardHeader>
-          <CardTitle className="text-sm font-medium">Comparativa con otros salarios</CardTitle>
+          <CardTitle className="text-sm font-medium">{t('calculadoraIrpfRapida.comparativa')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -228,14 +238,14 @@ export default function CalculadoraIRPFRapidaPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-xs font-medium text-muted-foreground w-20">{c.label}</span>
+                    <span className="text-xs font-medium text-muted-foreground w-20">{etiquetasSalarios[c.clave] ?? c.clave}</span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{formatEuro(c.salario)}</span>
-                        {isCurrent && <Badge variant="secondary" className="text-xs">Tú</Badge>}
+                        {isCurrent && <Badge variant="secondary" className="text-xs">{t('calculadoraIrpfRapida.tu')}</Badge>}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        IRPF: {formatEuro(c.irpf)} | SS: {formatEuro(c.ss)} | Neto: {formatEuro(c.netoMensual)}/mes
+                        IRPF: {formatEuro(c.irpf)} | SS: {formatEuro(c.ss)} | {t('calculadoraIrpfRapida.lineaNeto').replace('{importe}', formatEuro(c.netoMensual))}
                       </p>
                     </div>
                   </div>
@@ -265,12 +275,12 @@ export default function CalculadoraIRPFRapidaPage() {
       <Card>
         <CardContent className="pt-6">
           <div className="space-y-2">
-            <p className="text-sm font-medium">Escalas IRPF 2026</p>
+            <p className="text-sm font-medium">{t('calculadoraIrpfRapida.escalas')}</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-muted-foreground">
-              {TRAMOS_IRPF_2026.map(t => (
-                <div key={t.tipo} className="flex justify-between rounded bg-muted px-2 py-1">
-                  <span>{formatEuro(t.min)} - {t.max === Infinity ? '∞' : formatEuro(t.max)}</span>
-                  <span className="font-medium">{t.tipo}%</span>
+              {TRAMOS_IRPF_2026.map(tramo => (
+                <div key={tramo.tipo} className="flex justify-between rounded bg-muted px-2 py-1">
+                  <span>{formatEuro(tramo.min)} - {tramo.max === Infinity ? '∞' : formatEuro(tramo.max)}</span>
+                  <span className="font-medium">{tramo.tipo}%</span>
                 </div>
               ))}
             </div>

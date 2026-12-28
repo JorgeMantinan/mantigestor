@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Calculator, TrendingUp, TrendingDown, Minus, Briefcase, User } from 'lucide-react'
+import { useLanguage } from '@/contexts/language-context'
 
 const TRAMOS_IRPF_2026 = [
   { min: 0, max: 12450, tipo: 19 },
@@ -41,6 +42,7 @@ function formatEuro(v: number): string {
 }
 
 export default function CompensaAutonomoPage() {
+  const { t } = useLanguage()
   const [salarioBruto, setSalarioBruto] = useState('')
   const [gastosEstimados, setGastosEstimados] = useState('')
   const [cuotaSS, setCuotaSS] = useState('80')
@@ -92,12 +94,26 @@ export default function CompensaAutonomoPage() {
     }
   }, [salarioNum, gastosNum, cuotaSSNum, horasNum])
 
+  // Frase de conclusión con el importe resaltado en negrita (la traducción
+  // decide dónde va el importe y el porcentaje)
+  const fraseConImporte = (clave: string, importe: string, pct?: string) => {
+    const partes = t(clave).split('{importe}')
+    const aplicar = (s: string) => (pct !== undefined ? s.replace('{pct}', pct) : s)
+    return (
+      <>
+        {aplicar(partes[0] ?? '')}
+        <strong>{importe}</strong>
+        {aplicar(partes[1] ?? '')}
+      </>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">¿Me compensa ser autónomo?</h1>
+        <h1 className="text-2xl font-bold">{t('compensaAutonomo.titulo')}</h1>
         <p className="text-muted-foreground">
-          Compara tu neto como empleado vs. autónomo con los mismos ingresos brutos
+          {t('compensaAutonomo.subtitulo')}
         </p>
       </div>
 
@@ -105,12 +121,12 @@ export default function CompensaAutonomoPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Calculator className="h-4 w-4" /> Datos de entrada
+              <Calculator className="h-4 w-4" /> {t('compensaAutonomo.datosEntrada')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="salario-bruto">Salario bruto anual (cuenta ajena)</Label>
+              <Label htmlFor="salario-bruto">{t('compensaAutonomo.salarioBruto')}</Label>
               <Input
                 id="salario-bruto"
                 type="number"
@@ -122,7 +138,7 @@ export default function CompensaAutonomoPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="gastos">Gastos estimados como autónomo (€/año)</Label>
+              <Label htmlFor="gastos">{t('compensaAutonomo.gastosEstimados')}</Label>
               <Input
                 id="gastos"
                 type="number"
@@ -134,7 +150,7 @@ export default function CompensaAutonomoPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cuota-ss">Cuota SS autónomo (€/mes)</Label>
+              <Label htmlFor="cuota-ss">{t('compensaAutonomo.cuotaSS')}</Label>
               <Input
                 id="cuota-ss"
                 type="number"
@@ -145,7 +161,7 @@ export default function CompensaAutonomoPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="horas">Horas trabajadas semanales</Label>
+              <Label htmlFor="horas">{t('compensaAutonomo.horasSemanales')}</Label>
               <Input
                 id="horas"
                 type="number"
@@ -162,30 +178,30 @@ export default function CompensaAutonomoPage() {
           <>
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm font-medium">Comparativa</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('compensaAutonomo.comparativa')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex items-center justify-between py-2 border-b">
                   <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Briefcase className="h-4 w-4" /> Cuenta ajena (neto anual)
+                    <Briefcase className="h-4 w-4" /> {t('compensaAutonomo.cuentaAjenaAnual')}
                   </span>
                   <span className="text-lg font-bold text-blue-600">{formatEuro(resultado.netoAjea)}</span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b">
                   <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Briefcase className="h-4 w-4" /> Cuenta ajena (neto mensual)
+                    <Briefcase className="h-4 w-4" /> {t('compensaAutonomo.cuentaAjenaMensual')}
                   </span>
                   <span className="font-medium">{formatEuro(resultado.netoMensualAjea)}</span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b">
                   <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <User className="h-4 w-4" /> Autónomo (neto anual)
+                    <User className="h-4 w-4" /> {t('compensaAutonomo.autonomoAnual')}
                   </span>
                   <span className="text-lg font-bold text-green-600">{formatEuro(resultado.netoAutonomo)}</span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b">
                   <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <User className="h-4 w-4" /> Autónomo (neto mensual)
+                    <User className="h-4 w-4" /> {t('compensaAutonomo.autonomoMensual')}
                   </span>
                   <span className="font-medium">{formatEuro(resultado.netoMensualAutonomo)}</span>
                 </div>
@@ -193,7 +209,7 @@ export default function CompensaAutonomoPage() {
                   resultado.diferencia > 0 ? 'bg-green-50 dark:bg-green-950' :
                   resultado.diferencia < 0 ? 'bg-red-50 dark:bg-red-950' : 'bg-muted'
                 }`}>
-                  <span className="font-medium">Diferencia anual</span>
+                  <span className="font-medium">{t('compensaAutonomo.diferenciaAnual')}</span>
                   <div className="flex items-center gap-2">
                     {resultado.diferencia > 0 ? (
                       <TrendingUp className="h-5 w-5 text-green-600" />
@@ -216,35 +232,35 @@ export default function CompensaAutonomoPage() {
             <div className="md:col-span-2">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-sm font-medium">Desglose detallado</CardTitle>
+                  <CardTitle className="text-sm font-medium">{t('compensaAutonomo.desglose')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-6 md:grid-cols-2">
                     <div className="space-y-2">
                       <p className="text-sm font-medium text-blue-600 flex items-center gap-2">
-                        <Briefcase className="h-4 w-4" /> Cuenta ajena
+                        <Briefcase className="h-4 w-4" /> {t('compensaAutonomo.cuentaAjena')}
                       </p>
                       <div className="space-y-1 text-sm">
-                        <div className="flex justify-between"><span className="text-muted-foreground">Salario bruto</span><span>{formatEuro(salarioNum)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">SS trabajador (6.5%)</span><span className="text-red-600">-{formatEuro(resultado.ssTrabajador)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Base imponible IRPF</span><span>{formatEuro(resultado.baseImponibleAjea)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">IRPF estimado</span><span className="text-red-600">-{formatEuro(resultado.irpfAjea)}</span></div>
-                        <div className="flex justify-between font-bold border-t pt-1"><span>Neto anual</span><span className="text-blue-600">{formatEuro(resultado.netoAjea)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Neto por hora</span><span>{formatEuro(resultado.netoPorHoraAjea)}/h</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.salarioBrutoLabel')}</span><span>{formatEuro(salarioNum)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.ssTrabajador')}</span><span className="text-red-600">-{formatEuro(resultado.ssTrabajador)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.baseImponible')}</span><span>{formatEuro(resultado.baseImponibleAjea)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.irpfEstimado')}</span><span className="text-red-600">-{formatEuro(resultado.irpfAjea)}</span></div>
+                        <div className="flex justify-between font-bold border-t pt-1"><span>{t('compensaAutonomo.netoAnual')}</span><span className="text-blue-600">{formatEuro(resultado.netoAjea)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.netoPorHora')}</span><span>{formatEuro(resultado.netoPorHoraAjea)}/h</span></div>
                       </div>
                     </div>
                     <div className="space-y-2">
                       <p className="text-sm font-medium text-green-600 flex items-center gap-2">
-                        <User className="h-4 w-4" /> Autónomo
+                        <User className="h-4 w-4" /> {t('compensaAutonomo.autonomo')}
                       </p>
                       <div className="space-y-1 text-sm">
-                        <div className="flex justify-between"><span className="text-muted-foreground">Ingresos brutos</span><span>{formatEuro(salarioNum)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Gastos deducibles</span><span className="text-red-600">-{formatEuro(resultado.gastosDeducibles)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Cuota SS autónomo</span><span className="text-red-600">-{formatEuro(resultado.cuotaSSAnual)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Base imponible IRPF</span><span>{formatEuro(resultado.baseImponibleAutonomo)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">IRPF estimado</span><span className="text-red-600">-{formatEuro(resultado.irpfAutonomo)}</span></div>
-                        <div className="flex justify-between font-bold border-t pt-1"><span>Neto anual</span><span className="text-green-600">{formatEuro(resultado.netoAutonomo)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Neto por hora</span><span>{formatEuro(resultado.netoPorHoraAutonomo)}/h</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.ingresosBrutos')}</span><span>{formatEuro(salarioNum)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.gastosDeducibles')}</span><span className="text-red-600">-{formatEuro(resultado.gastosDeducibles)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.cuotaSSLabel')}</span><span className="text-red-600">-{formatEuro(resultado.cuotaSSAnual)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.baseImponible')}</span><span>{formatEuro(resultado.baseImponibleAutonomo)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.irpfEstimado')}</span><span className="text-red-600">-{formatEuro(resultado.irpfAutonomo)}</span></div>
+                        <div className="flex justify-between font-bold border-t pt-1"><span>{t('compensaAutonomo.netoAnual')}</span><span className="text-green-600">{formatEuro(resultado.netoAutonomo)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">{t('compensaAutonomo.netoPorHora')}</span><span>{formatEuro(resultado.netoPorHoraAutonomo)}/h</span></div>
                       </div>
                     </div>
                   </div>
@@ -263,16 +279,16 @@ export default function CompensaAutonomoPage() {
                 }`}>
                   <p className="font-medium">
                     {resultado.diferencia > 0 ? (
-                      <>Autónomo te compensa: ganarías <strong>{formatEuro(resultado.diferencia)}</strong> más al año ({resultado.porcentajeDiferencia.toFixed(1)}% más).</>
+                      fraseConImporte('compensaAutonomo.conclusionAutonomo', formatEuro(resultado.diferencia), resultado.porcentajeDiferencia.toFixed(1))
                     ) : resultado.diferencia < 0 ? (
-                      <>Cuenta ajena te compensa: ganarías <strong>{formatEuro(Math.abs(resultado.diferencia))}</strong> más al año como empleado.</>
+                      fraseConImporte('compensaAutonomo.conclusionAjena', formatEuro(Math.abs(resultado.diferencia)))
                     ) : (
-                      <>Ambas opciones dan el mismo neto.</>
+                      t('compensaAutonomo.conclusionIgual')
                     )}
                   </p>
                   {resultado.diferencia > 0 && (
                     <p className="text-sm text-muted-foreground mt-1">
-                      Considera también: vacaciones pagadas, baja por enfermedad, prestación por desempleo y estabilidad laboral.
+                      {t('compensaAutonomo.consideraTambien')}
                     </p>
                   )}
                 </div>
@@ -283,7 +299,7 @@ export default function CompensaAutonomoPage() {
           <Card className="flex items-center justify-center min-h-[300px]">
             <CardContent>
               <p className="text-muted-foreground text-center">
-                Introduce tu salario bruto anual para ver la comparativa
+                {t('compensaAutonomo.vacio')}
               </p>
             </CardContent>
           </Card>
