@@ -10,13 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import { calcularModelo190, type RendimientoRetencion190 } from '@mantigestor/utils'
 import { BotonPDF } from '@/components/boton-pdf'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
-
-const TIPOS = [
-  { value: 'trabajo', label: 'Trabajo (asalariado)' },
-  { value: 'profesional', label: 'Actividad profesional' },
-  { value: 'arrendamiento', label: 'Alquiler inmueble urbano' },
-  { value: 'otros', label: 'Otros rendimientos' },
-] as const
+import { useLanguage } from '@/contexts/language-context'
 
 const formatMoney = (cents: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
@@ -26,9 +20,17 @@ interface Props {
 }
 
 export function Calculadora190({ taxYear }: Props) {
+  const { t } = useLanguage()
   const [rendimientos, setRendimientos] = useState<RendimientoRetencion190[]>([])
   const [cargandoNominas, setCargandoNominas] = useState(false)
   const { perfilActivoId } = usePersonaActiva()
+
+  const TIPOS = [
+    { value: 'trabajo', label: t('calculadora190.tipoTrabajo') },
+    { value: 'profesional', label: t('calculadora190.tipoProfesional') },
+    { value: 'arrendamiento', label: t('calculadora190.tipoArrendamiento') },
+    { value: 'otros', label: t('calculadora190.tipoOtros') },
+  ] as const
 
   // New entry form
   const [nuevoTipo, setNuevoTipo] = useState<RendimientoRetencion190['tipo']>('trabajo')
@@ -66,7 +68,7 @@ export function Calculadora190({ taxYear }: Props) {
       if (nominasEmp && nominasEmp.length > 0) {
         const porEmpleada = new Map<string, { bruto: number; retenciones: number }>()
         for (const n of nominasEmp) {
-          const key = n.empleada || 'Empleador'
+          const key = n.empleada || t('calculadora190.empleador')
           const existente = porEmpleada.get(key) ?? { bruto: 0, retenciones: 0 }
           existente.bruto += n.salarioBruto
           existente.retenciones += Math.round(n.salarioBruto * (n.irpf / 100))
@@ -90,7 +92,7 @@ export function Calculadora190({ taxYear }: Props) {
       // silently fail
     }
     setCargandoNominas(false)
-  }, [getSupabase, taxYear, perfilActivoId])
+  }, [getSupabase, taxYear, perfilActivoId, t])
 
   const agregar = () => {
     if (!nuevaDescripcion || !nuevoBruto) return
@@ -121,7 +123,7 @@ export function Calculadora190({ taxYear }: Props) {
 
   const exportarCsv = () => {
     const filas: string[][] = [
-      ['Tipo', 'Pagador', 'NIF', 'Bruto', 'Retención %', 'Retención €'],
+      [t('calculadora190.cabTipo'), t('calculadora190.cabPagador'), 'NIF', t('calculadora190.cabBruto'), `${t('calculadora190.cabRetencion')} %`, `${t('calculadora190.cabRetencion')} €`],
       ...rendimientos.map(r => [
         r.tipo,
         r.descripcion,
@@ -131,10 +133,10 @@ export function Calculadora190({ taxYear }: Props) {
         formatMoney(r.retencionCents),
       ]),
       [],
-      ['RESUMEN ANUAL'],
-      ['Total bruto', formatMoney(resultado.totalBruto)],
-      ['Total retenciones', formatMoney(resultado.totalRetenciones)],
-      ['Total pagadores', String(resultado.totalPagadores)],
+      [t('calculadora190.csvResumen')],
+      [t('calculadora190.resTotalBruto'), formatMoney(resultado.totalBruto)],
+      [t('calculadora190.resTotalRetenciones'), formatMoney(resultado.totalRetenciones)],
+      [t('calculadora190.csvTotalPagadores'), String(resultado.totalPagadores)],
     ]
     const csv = '\uFEFF' + filas.map(f => f.map(c => `"${c}"`).join(';')).join('\r\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
@@ -152,15 +154,15 @@ export function Calculadora190({ taxYear }: Props) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Modelo 190 — Retenciones anuales {taxYear}</CardTitle>
+            <CardTitle>{t('calculadora190.titulo').replace('{year}', String(taxYear))}</CardTitle>
             <CardDescription>
-              Resumen anual de todas las retenciones. Presentación: enero del año siguiente.
+              {t('calculadora190.descripcion')}
             </CardDescription>
           </div>
           <div className="flex gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => void cargarNominas()} disabled={cargandoNominas}>
               <Loader2 className={`mr-1 h-3 w-3 ${cargandoNominas ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {cargandoNominas ? 'Cargando...' : 'Cargar nóminas'}
+              {cargandoNominas ? t('common.loading') : t('calculadora190.cargarNominas')}
             </Button>
             {rendimientos.length > 0 && (
               <Button type="button" size="sm" variant="outline" onClick={exportarCsv}>
@@ -176,19 +178,19 @@ export function Calculadora190({ taxYear }: Props) {
         {rendimientos.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Total bruto</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora190.resTotalBruto')}</p>
               <p className="text-lg font-bold">{formatMoney(resultado.totalBruto)}</p>
             </div>
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Total retenciones</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora190.resTotalRetenciones')}</p>
               <p className="text-lg font-bold text-red-600">{formatMoney(resultado.totalRetenciones)}</p>
             </div>
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Pagadores</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora190.resPagadores')}</p>
               <p className="text-lg font-bold">{resultado.totalPagadores}</p>
             </div>
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Neto recibido</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora190.resNetoRecibido')}</p>
               <p className="text-lg font-bold text-green-600">{formatMoney(resultado.totalBruto - resultado.totalRetenciones)}</p>
             </div>
           </div>
@@ -200,18 +202,18 @@ export function Calculadora190({ taxYear }: Props) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="px-3 py-2 text-left font-medium">Tipo</th>
-                  <th className="px-3 py-2 text-left font-medium">Pagador</th>
-                  <th className="px-3 py-2 text-right font-medium">Bruto</th>
-                  <th className="px-3 py-2 text-right font-medium">Retención</th>
-                  <th className="px-3 py-2 text-right font-medium">Neto</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora190.cabTipo')}</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora190.cabPagador')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora190.cabBruto')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora190.cabRetencion')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora190.cabNeto')}</th>
                   <th className="px-3 py-2 text-right font-medium"></th>
                 </tr>
               </thead>
               <tbody>
                 {rendimientos.map((r, i) => (
                   <tr key={i} className="border-b last:border-0">
-                    <td className="px-3 py-2 capitalize">{r.tipo}</td>
+                    <td className="px-3 py-2">{TIPOS.find(op => op.value === r.tipo)?.label ?? r.tipo}</td>
                     <td className="px-3 py-2">{r.descripcion}</td>
                     <td className="px-3 py-2 text-right">{formatMoney(r.brutoCents)}</td>
                     <td className="px-3 py-2 text-right text-red-600">
@@ -234,35 +236,35 @@ export function Calculadora190({ taxYear }: Props) {
 
         {/* Add entry form */}
         <div className="rounded-lg border p-4 space-y-3">
-          <p className="text-sm font-medium">Añadir rendimiento</p>
+          <p className="text-sm font-medium">{t('calculadora190.anadirRendimiento')}</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1">
-              <Label>Tipo</Label>
+              <Label>{t('calculadora190.cabTipo')}</Label>
               <select value={nuevoTipo} onChange={e => setNuevoTipo(e.target.value as RendimientoRetencion190['tipo'])}
                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm">
-                {TIPOS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {TIPOS.map(op => <option key={op.value} value={op.value}>{op.label}</option>)}
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Pagador / concepto</Label>
-              <Input value={nuevaDescripcion} onChange={e => setNuevaDescripcion(e.target.value)} placeholder="Nombre del pagador" />
+              <Label>{t('calculadora190.lblPagador')}</Label>
+              <Input value={nuevaDescripcion} onChange={e => setNuevaDescripcion(e.target.value)} placeholder={t('calculadora190.phPagador')} />
             </div>
             <div className="space-y-1">
-              <Label>NIF pagador</Label>
+              <Label>{t('calculadora190.lblNifPagador')}</Label>
               <Input value={nuevoNif} onChange={e => setNuevoNif(e.target.value)} placeholder="B12345678" />
             </div>
             <div className="space-y-1">
-              <Label>Bruto anual (€)</Label>
+              <Label>{t('calculadora190.lblBrutoAnual')}</Label>
               <Input type="number" step="0.01" value={nuevoBruto} onChange={e => setNuevoBruto(e.target.value)} placeholder="25000" />
             </div>
             <div className="space-y-1">
-              <Label>Retención (%)</Label>
+              <Label>{t('calculadora190.lblRetencion')}</Label>
               <Input type="number" step="0.01" value={nuevoTipoRetencion} onChange={e => setNuevoTipoRetencion(e.target.value)} placeholder="15" />
             </div>
             <div className="flex items-end">
               <Button type="button" size="sm" onClick={agregar} disabled={!nuevaDescripcion || !nuevoBruto}>
                 <Plus className="mr-1 h-3 w-3" />
-                Añadir
+                {t('calculadora190.anadir')}
               </Button>
             </div>
           </div>

@@ -11,6 +11,7 @@ import { BotonPDF } from '@/components/boton-pdf'
 import { GUIA_MODELO_189 } from '@/lib/fiscal/guia-fiscal'
 import { LabelConAyuda } from './label-con-ayuda'
 import { SELECT_CLS } from '@/lib/ui-constants'
+import { useLanguage } from '@/contexts/language-context'
 
 const TIPOS_RENTA: TipoRenta189[] = ['beca', 'seguro_vida', 'invalidez', 'pension', 'ayuda_publica', 'otra']
 
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function Calculadora189({ taxYear }: Props) {
+  const { t } = useLanguage()
   const [rentas, setRentas] = useState<RentaExenta189[]>([])
 
   const [nuevoBeneficiario, setNuevoBeneficiario] = useState('')
@@ -55,24 +57,24 @@ export function Calculadora189({ taxYear }: Props) {
       <BotonPDF elementId="pdf-modelo-189" filename="modelo-189" />
       <Card>
         <CardHeader>
-          <CardTitle>Modelo 189 — Valores, seguros y rentas {taxYear}</CardTitle>
+          <CardTitle>{t('calculadora189.titulo').replace('{year}', String(taxYear))}</CardTitle>
           <CardDescription>
-            Declaración informativa de rentas exentas del IRPF satisfechas por Administraciones Públicas y otros obligados.
+            {t('calculadora189.descripcion')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {rentas.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Total rentas exentas</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora189.resTotalRentasExentas')}</p>
                 <p className="text-lg font-bold">{eur(resultado.totalRentasExentasCents)}</p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Beneficiarios</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora189.resBeneficiarios')}</p>
                 <p className="text-lg font-bold">{resultado.numBeneficiarios}</p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Rentas</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora189.resRentas')}</p>
                 <p className="text-lg font-bold">{resultado.numRentas}</p>
               </div>
             </div>
@@ -83,10 +85,10 @@ export function Calculadora189({ taxYear }: Props) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-3 py-2 text-left font-medium">Tipo de renta</th>
-                    <th className="px-3 py-2 text-right font-medium">Beneficiarios</th>
-                    <th className="px-3 py-2 text-right font-medium">Rentas</th>
-                    <th className="px-3 py-2 text-right font-medium">Total importe</th>
+                    <th className="px-3 py-2 text-left font-medium">{t('calculadora189.cabTipoRenta')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora189.resBeneficiarios')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora189.resRentas')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora189.cabTotalImporte')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -108,11 +110,11 @@ export function Calculadora189({ taxYear }: Props) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50">
-                    <th className="px-3 py-2 text-left font-medium">Beneficiario</th>
+                    <th className="px-3 py-2 text-left font-medium">{t('calculadora189.cabBeneficiario')}</th>
                     <th className="px-3 py-2 text-left font-medium">NIF</th>
-                    <th className="px-3 py-2 text-left font-medium">Tipo</th>
-                    <th className="px-3 py-2 text-left font-medium">Descripción</th>
-                    <th className="px-3 py-2 text-right font-medium">Importe</th>
+                    <th className="px-3 py-2 text-left font-medium">{t('calculadora189.cabTipo')}</th>
+                    <th className="px-3 py-2 text-left font-medium">{t('calculadora189.cabDescripcion')}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t('calculadora189.cabImporte')}</th>
                     <th className="px-3 py-2 text-right font-medium"></th>
                   </tr>
                 </thead>
@@ -137,39 +139,39 @@ export function Calculadora189({ taxYear }: Props) {
           )}
 
           <div className="rounded-lg border p-4 space-y-3">
-            <p className="text-sm font-medium">Añadir renta exenta</p>
+            <p className="text-sm font-medium">{t('calculadora189.anadirRenta')}</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1">
-                <LabelConAyuda htmlFor="m189-beneficiario" ayuda={GUIA_MODELO_189.beneficiario}>Nombre del beneficiario</LabelConAyuda>
-                <Input id="m189-beneficiario" value={nuevoBeneficiario} onChange={e => setNuevoBeneficiario(e.target.value)} placeholder="Juan García" />
+                <LabelConAyuda htmlFor="m189-beneficiario" ayuda={GUIA_MODELO_189.beneficiario}>{t('calculadora189.lblBeneficiario')}</LabelConAyuda>
+                <Input id="m189-beneficiario" value={nuevoBeneficiario} onChange={e => setNuevoBeneficiario(e.target.value)} placeholder={t('calculadora189.phBeneficiario')} />
               </div>
               <div className="space-y-1">
-                <LabelConAyuda htmlFor="m189-nif" ayuda={GUIA_MODELO_189.nif}>NIF del beneficiario</LabelConAyuda>
+                <LabelConAyuda htmlFor="m189-nif" ayuda={GUIA_MODELO_189.nif}>{t('calculadora189.lblNif')}</LabelConAyuda>
                 <Input id="m189-nif" value={nuevoNif} onChange={e => setNuevoNif(e.target.value)} placeholder="12345678Z" />
               </div>
               <div className="space-y-1">
-                <LabelConAyuda htmlFor="m189-tipo" ayuda={GUIA_MODELO_189.tipoRenta}>Tipo de renta exenta</LabelConAyuda>
+                <LabelConAyuda htmlFor="m189-tipo" ayuda={GUIA_MODELO_189.tipoRenta}>{t('calculadora189.lblTipoRenta')}</LabelConAyuda>
                 <select
                   id="m189-tipo"
                   className={SELECT_CLS}
                   value={nuevoTipo}
                   onChange={e => setNuevoTipo(e.target.value as TipoRenta189)}
                 >
-                  {TIPOS_RENTA.map(t => <option key={t} value={t}>{etiquetaTipoRenta(t)}</option>)}
+                  {TIPOS_RENTA.map(tp => <option key={tp} value={tp}>{etiquetaTipoRenta(tp)}</option>)}
                 </select>
               </div>
               <div className="space-y-1">
-                <LabelConAyuda htmlFor="m189-importe" ayuda={GUIA_MODELO_189.importe}>Importe renta exenta (€)</LabelConAyuda>
+                <LabelConAyuda htmlFor="m189-importe" ayuda={GUIA_MODELO_189.importe}>{t('calculadora189.lblImporte')}</LabelConAyuda>
                 <Input id="m189-importe" type="number" step="0.01" value={nuevoImporte} onChange={e => setNuevoImporte(e.target.value)} placeholder="6000" />
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <LabelConAyuda htmlFor="m189-descripcion" ayuda={GUIA_MODELO_189.descripcion}>Descripción</LabelConAyuda>
-                <Input id="m189-descripcion" value={nuevaDescripcion} onChange={e => setNuevaDescripcion(e.target.value)} placeholder="Beca de estudios universitarios" />
+                <LabelConAyuda htmlFor="m189-descripcion" ayuda={GUIA_MODELO_189.descripcion}>{t('calculadora189.cabDescripcion')}</LabelConAyuda>
+                <Input id="m189-descripcion" value={nuevaDescripcion} onChange={e => setNuevaDescripcion(e.target.value)} placeholder={t('calculadora189.placeholderDescripcion')} />
               </div>
               <div className="flex items-end">
                 <Button type="button" size="sm" onClick={agregar} disabled={!nuevoBeneficiario || !nuevoImporte}>
                   <Plus className="mr-1 h-3 w-3" />
-                  Añadir
+                  {t('calculadora189.anadir')}
                 </Button>
               </div>
             </div>

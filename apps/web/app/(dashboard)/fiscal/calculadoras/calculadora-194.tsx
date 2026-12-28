@@ -8,12 +8,14 @@ import { eur, parseEuros } from './types'
 import { BotonPDF } from '@/components/boton-pdf'
 import { GUIA_MODELO_194 } from '@/lib/fiscal/guia-fiscal'
 import { LabelConAyuda } from './label-con-ayuda'
+import { useLanguage } from '@/contexts/language-context'
 
 interface Props {
   taxYear: number
 }
 
 export function Calculadora194({ taxYear }: Props) {
+  const { t } = useLanguage()
   const [base111, setBase111] = useState('')
   const [ret111, setRet111] = useState('')
   const [base115, setBase115] = useState('')
@@ -39,24 +41,24 @@ export function Calculadora194({ taxYear }: Props) {
       <BotonPDF elementId="pdf-modelo-194" filename="modelo-194" />
       <Card>
         <CardHeader>
-          <CardTitle>Modelo 194 — Resumen retenciones {taxYear}</CardTitle>
+          <CardTitle>{t('calculadora194.titulo').replace('{year}', String(taxYear))}</CardTitle>
           <CardDescription>
-            Resumen anual de retenciones e ingresos a cuenta (modelos 111, 115, 117, 123).
+            {t('calculadora194.descripcion')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {resultado.totalBasesCents > 0 && (
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Total bases</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora194.resTotalBases')}</p>
                 <p className="text-lg font-bold">{eur(resultado.totalBasesCents)}</p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Total retenciones</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora194.resTotalRetenciones')}</p>
                 <p className="text-lg font-bold text-red-600">{eur(resultado.totalRetencionesCents)}</p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Declaraciones con datos</p>
+                <p className="text-xs text-muted-foreground">{t('calculadora194.resDeclaraciones')}</p>
                 <p className="text-lg font-bold">{resultado.numDeclaraciones}</p>
               </div>
             </div>
@@ -66,10 +68,10 @@ export function Calculadora194({ taxYear }: Props) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="px-3 py-2 text-left font-medium">Modelo</th>
-                  <th className="px-3 py-2 text-right font-medium">Base imponible (€)</th>
-                  <th className="px-3 py-2 text-right font-medium">Retención (€)</th>
-                  <th className="px-3 py-2 text-right font-medium">Tipo %</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora194.cabModelo')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora194.cabBase')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora194.cabRetencion')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora194.cabTipoPct')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -89,60 +91,60 @@ export function Calculadora194({ taxYear }: Props) {
           </div>
 
           <div className="rounded-lg border p-4 space-y-4">
-            <p className="text-sm font-medium">Introducir datos por modelo</p>
+            <p className="text-sm font-medium">{t('calculadora194.titDatos')}</p>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">Modelo 111 — Rendimientos trabajo/profesionales</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('calculadora194.sub111')}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <LabelConAyuda htmlFor="m194-base111" ayuda={GUIA_MODELO_194.baseImponible111}>Base imponible (€)</LabelConAyuda>
+                    <LabelConAyuda htmlFor="m194-base111" ayuda={GUIA_MODELO_194.baseImponible111}>{t('calculadora194.lblBase')}</LabelConAyuda>
                     <Input id="m194-base111" type="number" step="0.01" value={base111} onChange={e => setBase111(e.target.value)} placeholder="0" />
                   </div>
                   <div className="space-y-1">
-                    <LabelConAyuda htmlFor="m194-ret111" ayuda={GUIA_MODELO_194.retencion111}>Retención (€)</LabelConAyuda>
+                    <LabelConAyuda htmlFor="m194-ret111" ayuda={GUIA_MODELO_194.retencion111}>{t('calculadora194.lblRetencion')}</LabelConAyuda>
                     <Input id="m194-ret111" type="number" step="0.01" value={ret111} onChange={e => setRet111(e.target.value)} placeholder="0" />
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">Modelo 115 — Arrendamiento inmuebles</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('calculadora194.sub115')}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <LabelConAyuda htmlFor="m194-base115" ayuda={GUIA_MODELO_194.baseImponible115}>Base imponible (€)</LabelConAyuda>
+                    <LabelConAyuda htmlFor="m194-base115" ayuda={GUIA_MODELO_194.baseImponible115}>{t('calculadora194.lblBase')}</LabelConAyuda>
                     <Input id="m194-base115" type="number" step="0.01" value={base115} onChange={e => setBase115(e.target.value)} placeholder="0" />
                   </div>
                   <div className="space-y-1">
-                    <LabelConAyuda htmlFor="m194-ret115" ayuda={GUIA_MODELO_194.retencion115}>Retención (€)</LabelConAyuda>
+                    <LabelConAyuda htmlFor="m194-ret115" ayuda={GUIA_MODELO_194.retencion115}>{t('calculadora194.lblRetencion')}</LabelConAyuda>
                     <Input id="m194-ret115" type="number" step="0.01" value={ret115} onChange={e => setRet115(e.target.value)} placeholder="0" />
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">Modelo 117 — Premios lotería/concursos</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('calculadora194.sub117')}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <LabelConAyuda htmlFor="m194-base117" ayuda={GUIA_MODELO_194.baseImponible117}>Base imponible (€)</LabelConAyuda>
+                    <LabelConAyuda htmlFor="m194-base117" ayuda={GUIA_MODELO_194.baseImponible117}>{t('calculadora194.lblBase')}</LabelConAyuda>
                     <Input id="m194-base117" type="number" step="0.01" value={base117} onChange={e => setBase117(e.target.value)} placeholder="0" />
                   </div>
                   <div className="space-y-1">
-                    <LabelConAyuda htmlFor="m194-ret117" ayuda={GUIA_MODELO_194.retencion117}>Retención (€)</LabelConAyuda>
+                    <LabelConAyuda htmlFor="m194-ret117" ayuda={GUIA_MODELO_194.retencion117}>{t('calculadora194.lblRetencion')}</LabelConAyuda>
                     <Input id="m194-ret117" type="number" step="0.01" value={ret117} onChange={e => setRet117(e.target.value)} placeholder="0" />
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">Modelo 123 — Capital mobiliario</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('calculadora194.sub123')}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <LabelConAyuda htmlFor="m194-base123" ayuda={GUIA_MODELO_194.baseImponible123}>Base imponible (€)</LabelConAyuda>
+                    <LabelConAyuda htmlFor="m194-base123" ayuda={GUIA_MODELO_194.baseImponible123}>{t('calculadora194.lblBase')}</LabelConAyuda>
                     <Input id="m194-base123" type="number" step="0.01" value={base123} onChange={e => setBase123(e.target.value)} placeholder="0" />
                   </div>
                   <div className="space-y-1">
-                    <LabelConAyuda htmlFor="m194-ret123" ayuda={GUIA_MODELO_194.retencion123}>Retención (€)</LabelConAyuda>
+                    <LabelConAyuda htmlFor="m194-ret123" ayuda={GUIA_MODELO_194.retencion123}>{t('calculadora194.lblRetencion')}</LabelConAyuda>
                     <Input id="m194-ret123" type="number" step="0.01" value={ret123} onChange={e => setRet123(e.target.value)} placeholder="0" />
                   </div>
                 </div>

@@ -9,8 +9,10 @@ import { eur, parseEuros } from './types'
 import { calcularModelo193 } from '@mantigestor/utils'
 import type { RetencionSeguro } from '@mantigestor/utils'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 export function CalculadoraModelo193({ taxYear }: { taxYear: number }) {
+  const { t } = useLanguage()
   const [retenciones, setRetenciones] = useState<RetencionSeguro[]>([])
   const [aseguradoNif, setAseguradoNif] = useState('')
   const [aseguradoNombre, setAseguradoNombre] = useState('')
@@ -49,50 +51,50 @@ export function CalculadoraModelo193({ taxYear }: { taxYear: number }) {
       <BotonPDF elementId="pdf-modelo-193" filename="modelo-193" />
       <Card>
       <CardHeader>
-        <CardTitle>Modelo 193 - Resumen anual capital mobiliario</CardTitle>
+        <CardTitle>{t('calculadora193.titulo')}</CardTitle>
         <CardDescription>
-          Retenciones e ingresos a cuenta sobre rendimientos del capital mobiliario derivados de operaciones de seguros
+          {t('calculadora193.descripcion')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>NIF del asegurado</Label>
+            <Label>{t('calculadora193.lblNifAsegurado')}</Label>
             <Input value={aseguradoNif} onChange={e => setAseguradoNif(e.target.value)} placeholder="12345678A" />
           </div>
           <div className="space-y-2">
-            <Label>Nombre del asegurado</Label>
-            <Input value={aseguradoNombre} onChange={e => setAseguradoNombre(e.target.value)} placeholder="Juan Pérez" />
+            <Label>{t('calculadora193.lblNombreAsegurado')}</Label>
+            <Input value={aseguradoNombre} onChange={e => setAseguradoNombre(e.target.value)} placeholder={t('calculadora193.phAsegurado')} />
           </div>
           <div className="space-y-2">
-            <Label>Tipo de rendimiento</Label>
+            <Label>{t('calculadora193.lblTipoRendimiento')}</Label>
             <select
               value={tipoRendimiento}
               onChange={e => setTipoRendimiento(e.target.value as RetencionSeguro['tipoRendimiento'])}
               className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
             >
-              <option value="intereses">Intereses</option>
-              <option value="dividendos">Dividendos</option>
-              <option value="otro">Otro</option>
+              <option value="intereses">{t('calculadora193.optIntereses')}</option>
+              <option value="dividendos">{t('calculadora193.optDividendos')}</option>
+              <option value="otro">{t('calculadora193.optOtro')}</option>
             </select>
           </div>
           <div className="space-y-2">
-            <Label>Base de retención (€)</Label>
+            <Label>{t('calculadora193.lblBaseRetencion')}</Label>
             <Input type="number" step="0.01" value={baseRetencion} onChange={e => setBaseRetencion(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <Label>Tipo de retención (%)</Label>
+            <Label>{t('calculadora193.lblTipoRetencion')}</Label>
             <Input type="number" step="0.01" value={tipoRetencion} onChange={e => setTipoRetencion(e.target.value)} placeholder="19" />
           </div>
         </div>
 
         <Button variant="outline" onClick={addRetencion} disabled={!aseguradoNif || !aseguradoNombre}>
-          Añadir retención
+          {t('calculadora193.anadirRetencion')}
         </Button>
 
         {retenciones.length > 0 && (
           <div className="space-y-3">
-            <h4 className="font-medium text-sm">Retenciones ({retenciones.length})</h4>
+            <h4 className="font-medium text-sm">{t('calculadora193.titRetenciones').replace('{n}', String(retenciones.length))}</h4>
             <div className="space-y-2">
               {retenciones.map((r, i) => (
                 <div key={i} className="flex items-center justify-between rounded-lg border p-3 text-sm">
@@ -100,7 +102,7 @@ export function CalculadoraModelo193({ taxYear }: { taxYear: number }) {
                     <span className="font-medium">{r.aseguradoNombre}</span>
                     <span className="text-muted-foreground ml-2">{r.aseguradoNif}</span>
                     <span className="text-muted-foreground ml-2">
-                      — Base: {eur(r.baseRetencion)} @ {r.tipoRetencion}%
+                      {t('calculadora193.filaBase')} {eur(r.baseRetencion)} @ {r.tipoRetencion}%
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -115,19 +117,19 @@ export function CalculadoraModelo193({ taxYear }: { taxYear: number }) {
 
         <dl className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Asegurados</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora193.resAsegurados')}</dt>
             <dd className="text-lg font-semibold">{resultado.numAsegurados}</dd>
           </div>
           <div className="rounded-lg border p-3">
-            <dt className="text-xs text-muted-foreground">Base total retención</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora193.resBaseTotal')}</dt>
             <dd className="text-lg font-semibold">{eur(resultado.totalBaseRetencion)}</dd>
           </div>
           <div className="rounded-lg border p-3 sm:col-span-2">
-            <dt className="text-xs text-muted-foreground">Total retenciones practicadas</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora193.resTotalRetenciones')}</dt>
             <dd className="text-lg font-semibold">{eur(resultado.totalRetenciones)}</dd>
           </div>
           <div className="rounded-lg border p-3 sm:col-span-2">
-            <dt className="text-xs text-muted-foreground">Resumen</dt>
+            <dt className="text-xs text-muted-foreground">{t('calculadora193.resResumen')}</dt>
             <dd className="font-bold">{resultado.resumen}</dd>
           </div>
         </dl>

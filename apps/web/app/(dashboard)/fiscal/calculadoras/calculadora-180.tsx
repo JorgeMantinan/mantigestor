@@ -11,6 +11,7 @@ import { BotonPDF } from '@/components/boton-pdf'
 import { generar180Automatico } from '@/lib/fiscal/auto-180'
 import { createClient } from '@/lib/supabase/client'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatMoney = (cents: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100)
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export function Calculadora180({ taxYear }: Props) {
+  const { t } = useLanguage()
   const [arrendamientos, setArrendamientos] = useState<RendimientoArrendamiento180[]>([])
   const [cargando, setCargando] = useState(false)
   const { perfilActivoId } = usePersonaActiva()
@@ -87,7 +89,7 @@ export function Calculadora180({ taxYear }: Props) {
 
   const exportarCsv = () => {
     const filas: string[][] = [
-      ['Inmueble', 'Inquilino', 'NIF', 'Rentas anuales', 'Retención %', 'Retención €'],
+      [t('calculadora180.cabInmueble'), t('calculadora180.cabInquilino'), 'NIF', t('calculadora180.csvRentasAnuales'), `${t('calculadora180.cabRetencion')} %`, `${t('calculadora180.cabRetencion')} €`],
       ...arrendamientos.map(a => [
         a.direccion,
         a.nombreInquilino,
@@ -97,11 +99,11 @@ export function Calculadora180({ taxYear }: Props) {
         formatMoney(a.retencionCents),
       ]),
       [],
-      ['RESUMEN ANUAL'],
-      ['Total rentas', formatMoney(resultado.totalRentas)],
-      ['Total retenciones', formatMoney(resultado.totalRetenciones)],
-      ['Inquilinos', String(resultado.numInquilinos)],
-      ['Inmuebles', String(resultado.numInmuebles)],
+      [t('calculadora180.csvResumen')],
+      [t('calculadora180.csvTotalRentas'), formatMoney(resultado.totalRentas)],
+      [t('calculadora180.resTotalRetenciones'), formatMoney(resultado.totalRetenciones)],
+      [t('calculadora180.resInquilinos'), String(resultado.numInquilinos)],
+      [t('calculadora180.resInmuebles'), String(resultado.numInmuebles)],
     ]
     const csv = '\uFEFF' + filas.map(f => f.map(c => `"${c}"`).join(';')).join('\r\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
@@ -119,9 +121,9 @@ export function Calculadora180({ taxYear }: Props) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Modelo 180 — Retenciones alquiler anual {taxYear}</CardTitle>
+            <CardTitle>{t('calculadora180.titulo').replace('{year}', String(taxYear))}</CardTitle>
             <CardDescription>
-              Resumen anual de retenciones por arrendamiento de inmuebles urbanos. Presentación: enero.
+              {t('calculadora180.descripcion')}
             </CardDescription>
           </div>
           <div className="flex gap-2">
@@ -137,7 +139,7 @@ export function Calculadora180({ taxYear }: Props) {
               ) : (
                 <Database className="mr-1 h-3 w-3" aria-hidden="true" />
               )}
-              {cargando ? 'Cargando...' : 'Cargar datos'}
+              {cargando ? t('common.loading') : t('calculadora180.cargarDatos')}
             </Button>
             {arrendamientos.length > 0 && (
               <Button type="button" size="sm" variant="outline" onClick={exportarCsv}>
@@ -152,19 +154,19 @@ export function Calculadora180({ taxYear }: Props) {
         {arrendamientos.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Total rentas anuales</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora180.resTotalRentas')}</p>
               <p className="text-lg font-bold">{formatMoney(resultado.totalRentas)}</p>
             </div>
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Total retenciones</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora180.resTotalRetenciones')}</p>
               <p className="text-lg font-bold text-red-600">{formatMoney(resultado.totalRetenciones)}</p>
             </div>
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Inquilinos</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora180.resInquilinos')}</p>
               <p className="text-lg font-bold">{resultado.numInquilinos}</p>
             </div>
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Inmuebles</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora180.resInmuebles')}</p>
               <p className="text-lg font-bold">{resultado.numInmuebles}</p>
             </div>
           </div>
@@ -175,11 +177,11 @@ export function Calculadora180({ taxYear }: Props) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="px-3 py-2 text-left font-medium">Inmueble</th>
-                  <th className="px-3 py-2 text-left font-medium">Inquilino</th>
-                  <th className="px-3 py-2 text-right font-medium">Rentas</th>
-                  <th className="px-3 py-2 text-right font-medium">Retención</th>
-                  <th className="px-3 py-2 text-right font-medium">Neto</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora180.cabInmueble')}</th>
+                  <th className="px-3 py-2 text-left font-medium">{t('calculadora180.cabInquilino')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora180.cabRentas')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora180.cabRetencion')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('calculadora180.cabNeto')}</th>
                   <th className="px-3 py-2 text-right font-medium"></th>
                 </tr>
               </thead>
@@ -208,33 +210,33 @@ export function Calculadora180({ taxYear }: Props) {
         )}
 
         <div className="rounded-lg border p-4 space-y-3">
-          <p className="text-sm font-medium">Añadir inmueble</p>
+          <p className="text-sm font-medium">{t('calculadora180.anadirInmueble')}</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1">
-              <Label>Dirección del inmueble</Label>
-              <Input value={nuevaDireccion} onChange={e => setNuevaDireccion(e.target.value)} placeholder="Calle Mayor 1, 3°B" />
+              <Label>{t('calculadora180.lblDireccion')}</Label>
+              <Input value={nuevaDireccion} onChange={e => setNuevaDireccion(e.target.value)} placeholder={t('calculadora180.phDireccion')} />
             </div>
             <div className="space-y-1">
-              <Label>Nombre inquilino</Label>
-              <Input value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} placeholder="Juan García" />
+              <Label>{t('calculadora180.lblNombreInquilino')}</Label>
+              <Input value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} placeholder={t('calculadora180.phInquilino')} />
             </div>
             <div className="space-y-1">
-              <Label>NIF inquilino</Label>
+              <Label>{t('calculadora180.lblNifInquilino')}</Label>
               <Input value={nuevoNif} onChange={e => setNuevoNif(e.target.value)} placeholder="12345678Z" />
             </div>
             <div className="space-y-1">
-              <Label>Rentas anuales percibidas (€)</Label>
+              <Label>{t('calculadora180.lblRentasAnuales')}</Label>
               <Input type="number" step="0.01" value={nuevasRentas} onChange={e => setNuevasRentas(e.target.value)} placeholder="9600" />
             </div>
             <div className="space-y-1">
-              <Label>Retención (%)</Label>
+              <Label>{t('calculadora180.lblRetencion')}</Label>
               <Input type="number" step="0.01" value={nuevoTipoRetencion} onChange={e => setNuevoTipoRetencion(e.target.value)} placeholder="19" />
-              <p className="text-xs text-muted-foreground">19% residentes, 24% no residentes</p>
+              <p className="text-xs text-muted-foreground">{t('calculadora180.ayudaRetencion')}</p>
             </div>
             <div className="flex items-end">
               <Button type="button" size="sm" onClick={agregar} disabled={!nuevaDireccion || !nuevasRentas}>
                 <Plus className="mr-1 h-3 w-3" />
-                Añadir
+                {t('calculadora180.anadir')}
               </Button>
             </div>
           </div>

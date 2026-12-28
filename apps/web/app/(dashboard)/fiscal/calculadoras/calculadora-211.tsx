@@ -8,11 +8,13 @@ import { calcularModelo211, TIPO_RETENCION_IRNR_INMUEBLES } from '@mantigestor/u
 import { LabelConAyuda } from './label-con-ayuda'
 import { GUIA_MODELO_211 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
+import { useLanguage } from '@/contexts/language-context'
 
 const formatoEuros = (euros: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(euros)
 
 export function CalculadoraModelo211() {
+  const { t } = useLanguage()
   const [precio, setPrecio] = useState('')
   const [tipo, setTipo] = useState(String(TIPO_RETENCION_IRNR_INMUEBLES))
   const [esperaCauta, setEsperaCauta] = useState(false)
@@ -37,10 +39,9 @@ export function CalculadoraModelo211() {
           <div className="flex items-center gap-2">
             <Home className="h-5 w-5 text-primary" aria-hidden="true" />
             <div>
-              <CardTitle>Modelo 211 — Retención IRNR por compra a no residentes</CardTitle>
+              <CardTitle>{t('calculadora211.titulo')}</CardTitle>
               <CardDescription>
-                Cuando adquieres un inmueble a un vendedor no residente (sin establecimiento permanentente en
-                España), debes retener el 3% e ingresarlo mediante el modelo 211.
+                {t('calculadora211.descripcion')}
               </CardDescription>
             </div>
           </div>
@@ -48,11 +49,11 @@ export function CalculadoraModelo211() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m211-precio" ayuda={GUIA_MODELO_211.precioVenta}>Precio de la transmisión (€)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m211-precio" ayuda={GUIA_MODELO_211.precioVenta}>{t('calculadora211.lblPrecio')}</LabelConAyuda>
               <Input id="m211-precio" type="number" min="0" step="0.01" placeholder="200000" value={precio} onChange={e => setPrecio(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <LabelConAyuda htmlFor="m211-tipo" ayuda={GUIA_MODELO_211.tipoRetencion}>Tipo de retención (%)</LabelConAyuda>
+              <LabelConAyuda htmlFor="m211-tipo" ayuda={GUIA_MODELO_211.tipoRetencion}>{t('calculadora211.lblTipoRetencion')}</LabelConAyuda>
               <Input id="m211-tipo" type="number" min="0" step="0.1" placeholder="3" value={tipo} onChange={e => setTipo(e.target.value)} />
             </div>
           </div>
@@ -64,31 +65,31 @@ export function CalculadoraModelo211() {
               onChange={e => setEsperaCauta(e.target.checked)}
               className="h-4 w-4 rounded border-input accent-primary"
             />
-            <span>Se ha asegurado el pago a Hacienda (espera cauta, art. 25.2 LIRNR) — exención de retención</span>
+            <span>{t('calculadora211.chkEsperaCauta')}</span>
           </label>
 
           {hasData && (
             <>
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-lg border p-3">
-                  <dt className="text-xs text-muted-foreground">Precio de transmisión</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora211.resPrecioTransmision')}</dt>
                   <dd className="text-lg font-semibold">{formatoEuros(resultado.precioVenta)}</dd>
                 </div>
                 <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-                  <dt className="text-xs text-muted-foreground">Retención a ingresar (211)</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora211.resRetencionIngresar')}</dt>
                   <dd className="text-lg font-bold text-primary">{formatoEuros(resultado.retencion)}</dd>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <dt className="text-xs text-muted-foreground">Neto a pagar al vendedor</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora211.resNetoVendedor')}</dt>
                   <dd className="text-lg font-semibold flex items-center gap-1">
                     <PiggyBank className="h-4 w-4" aria-hidden="true" />
                     {formatoEuros(resultado.netoAlVendedor)}
                   </dd>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <dt className="text-xs text-muted-foreground">Retención aplicable</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora211.resRetencionAplicable')}</dt>
                   <dd className={`text-lg font-bold ${resultado.retencionAplicable ? 'text-amber-600' : 'text-green-600'}`}>
-                    {resultado.retencionAplicable ? 'Sí' : 'No'}
+                    {resultado.retencionAplicable ? t('calculadora211.si') : t('calculadora211.no')}
                   </dd>
                 </div>
               </dl>
@@ -108,14 +109,12 @@ export function CalculadoraModelo211() {
 
           {!hasData && (
             <p className="text-sm text-muted-foreground">
-              Introduce el precio de compra para calcular la retención del 3% que debes ingresar con el modelo 211.
+              {t('calculadora211.vacio')}
             </p>
           )}
 
           <p className="text-xs text-muted-foreground">
-            El modelo 211 se presenta en el mes siguiente a la fecha de devengo (normalmente el mes siguiente a la
-            compra). El comprador entrega al vendedor el neto y paga el 3% a Hacienda en su nombre. Para la compra de
-            vivienda habitual por el propio no residente puede no proceder la retención.
+            {t('calculadora211.notaFinal')}
           </p>
         </CardContent>
       </Card>

@@ -10,8 +10,10 @@ import { GUIA_MODELO_200 } from '@/lib/fiscal/guia-fiscal'
 import { BotonPDF } from '@/components/boton-pdf'
 import { calcularModelo200, TIPOS_ENTIDAD } from '@mantigestor/utils'
 import type { DatosModelo200 } from '@mantigestor/utils'
+import { useLanguage } from '@/contexts/language-context'
 
 export function CalculadoraModelo200() {
+  const { t } = useLanguage()
   const [tipoEntidad, setTipoEntidad] = useState<string>('SL')
   const [ingresos, setIngresos] = useState('')
   const [gastosExplot, setGastosExplot] = useState('')
@@ -69,15 +71,15 @@ export function CalculadoraModelo200() {
       <BotonPDF elementId="pdf-modelo-200" filename="modelo-200" />
       <Card>
       <CardHeader>
-        <CardTitle>Modelo 200 — Impuesto sobre Sociedades</CardTitle>
-        <CardDescription>Declaración anual del impuesto de sociedades</CardDescription>
+        <CardTitle>{t('calculadora200.titulo')}</CardTitle>
+        <CardDescription>{t('calculadora200.descripcion')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="max-w-sm space-y-2">
-          <Label>Tipo de entidad</Label>
+          <Label>{t('calculadora200.lblTipoEntidad')}</Label>
           <select value={tipoEntidad} onChange={e => setTipoEntidad(e.target.value)}
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-            {TIPOS_ENTIDAD.map(t => <option key={t.valor} value={t.valor}>{t.label}</option>)}
+            {TIPOS_ENTIDAD.map(op => <option key={op.valor} value={op.valor}>{op.label}</option>)}
           </select>
         </div>
 
@@ -89,20 +91,20 @@ export function CalculadoraModelo200() {
             onChange={e => setEsNuevaCreacion(e.target.checked)}
             className="h-4 w-4"
           />
-          <Label htmlFor="esNuevaCreacion" className="text-sm">Entidad de nueva creación (tipo reducido 15%)</Label>
+          <Label htmlFor="esNuevaCreacion" className="text-sm">{t('calculadora200.chkNuevaCreacion')}</Label>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="ingresosExplotacion" ayuda={GUIA_MODELO_200.ingresosExplotacion}>Ingresos de explotación (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="ingresosExplotacion" ayuda={GUIA_MODELO_200.ingresosExplotacion}>{t('calculadora200.lblIngresosExplotacion')}</LabelConAyuda>
             <Input id="ingresosExplotacion" type="number" step="0.01" value={ingresos} onChange={e => setIngresos(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="gastosExplotacion" ayuda={GUIA_MODELO_200.gastosExplotacion}>Gastos de explotación (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="gastosExplotacion" ayuda={GUIA_MODELO_200.gastosExplotacion}>{t('calculadora200.lblGastosExplotacion')}</LabelConAyuda>
             <Input id="gastosExplotacion" type="number" step="0.01" value={gastosExplot} onChange={e => setGastosExplot(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <Label>Gastos financieros (€)</Label>
+            <Label>{t('calculadora200.lblGastosFinancieros')}</Label>
             <Input type="number" step="0.01" value={gastosFinanc} onChange={e => setGastosFinanc(e.target.value)} placeholder="0.00" />
           </div>
         </div>
@@ -111,20 +113,20 @@ export function CalculadoraModelo200() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="resultadoContable" ayuda={GUIA_MODELO_200.resultadoContable}>Resultado contable (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="resultadoContable" ayuda={GUIA_MODELO_200.resultadoContable}>{t('calculadora200.lblResultadoContable')}</LabelConAyuda>
             <Input id="resultadoContable" type="number" step="0.01" value={resultadoContable} onChange={e => setResultadoContable(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <Label>Ajustes fiscales (€)</Label>
+            <Label>{t('calculadora200.lblAjustesFiscales')}</Label>
             <Input type="number" step="0.01" value={ajustes} onChange={e => setAjustes(e.target.value)} placeholder="0.00" />
-            <p className="text-xs text-muted-foreground">Positivos suman, negativos restan</p>
+            <p className="text-xs text-muted-foreground">{t('calculadora200.ayudaAjustes')}</p>
           </div>
           <div className="space-y-2">
-            <Label>Bases negativas anteriores (€)</Label>
+            <Label>{t('calculadora200.lblBasesNegativas')}</Label>
             <Input type="number" step="0.01" value={basesNeg} onChange={e => setBasesNeg(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <LabelConAyuda htmlFor="deducciones" ayuda={GUIA_MODELO_200.deducciones}>Deducciones (€)</LabelConAyuda>
+            <LabelConAyuda htmlFor="deducciones" ayuda={GUIA_MODELO_200.deducciones}>{t('calculadora200.lblDeducciones')}</LabelConAyuda>
             <Input id="deducciones" type="number" step="0.01" value={deducciones} onChange={e => setDeducciones(e.target.value)} placeholder="0.00" />
           </div>
         </div>
@@ -133,11 +135,11 @@ export function CalculadoraModelo200() {
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2">
-            <Label>Pagos fraccionados (€)</Label>
+            <Label>{t('calculadora200.lblPagosFraccionados')}</Label>
             <Input type="number" step="0.01" value={pagosFrac} onChange={e => setPagosFrac(e.target.value)} placeholder="0.00" />
           </div>
           <div className="space-y-2">
-            <Label>Retenciones (€)</Label>
+            <Label>{t('calculadora200.lblRetenciones')}</Label>
             <Input type="number" step="0.01" value={retenciones} onChange={e => setRetenciones(e.target.value)} placeholder="0.00" />
           </div>
         </div>
@@ -146,26 +148,26 @@ export function CalculadoraModelo200() {
           <div className="space-y-3">
             <dl className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Tipo impositivo</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora200.resTipoImpositivo')}</dt>
                 <dd className="text-lg font-semibold">{resultado.tipoImpositivo}%</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Cuota íntegra</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora200.resCuotaIntegra')}</dt>
                 <dd className="text-lg font-semibold">{eur(resultado.cuotaIntegra)}</dd>
               </div>
               <div className="rounded-lg border border-primary/50 bg-primary/5 p-3">
-                <dt className="text-xs text-muted-foreground">Cuota líquida</dt>
+                <dt className="text-xs text-muted-foreground">{t('calculadora200.resCuotaLiquida')}</dt>
                 <dd className="text-lg font-bold text-primary">{eur(resultado.cuotaLiquida)}</dd>
               </div>
               {resultado.totalAPagar > 0 && (
                 <div className="rounded-lg border border-red-500/50 bg-red-500/5 p-3">
-                  <dt className="text-xs text-muted-foreground">Total a pagar</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora200.resTotalAPagar')}</dt>
                   <dd className="text-lg font-bold text-red-600">{eur(resultado.totalAPagar)}</dd>
                 </div>
               )}
               {resultado.totalADevolver > 0 && (
                 <div className="rounded-lg border border-green-500/50 bg-green-500/5 p-3">
-                  <dt className="text-xs text-muted-foreground">Total a devolver</dt>
+                  <dt className="text-xs text-muted-foreground">{t('calculadora200.resTotalADevolver')}</dt>
                   <dd className="text-lg font-bold text-green-600">{eur(resultado.totalADevolver)}</dd>
                 </div>
               )}
