@@ -279,7 +279,7 @@ export default function NominasPage() {
               value={busqueda}
               onChange={e => { setBusqueda(e.target.value); setPage(0) }}
               className="pl-9"
-              aria-label="Buscar nóminas"
+              aria-label={t('nominas.buscarNominas')}
             />
           </div>
           <div className="flex gap-2">
@@ -293,14 +293,17 @@ export default function NominasPage() {
           <div className="flex-1" />
           <Button variant="outline" size="sm" disabled={visibles.length === 0}
             onClick={() => {
-              const headers = ['Empleada', 'Rol', 'Mes', 'Año', 'Salario Bruto', 'IRPF', 'Seg. Social', 'Neto']
+              const headers = [
+                t('nominas.empleada'), t('nominas.rol'), t('nominas.mes'), t('nominas.anyo'),
+                t('nominas.salarioBruto'), t('nominas.irpf'), t('nominas.seguridadSocial'), t('nominas.neto'),
+              ]
               const rows = visibles.map(n => [
-                n.empleada, n.rol === 'jefe' ? 'Jefe' : 'Empleada',
+                n.empleada, n.rol === 'jefe' ? t('nominas.jefe') : t('nominas.empleada'),
                 n.mes.toString(), n.anyo.toString(),
                 (n.salarioBruto / 100).toFixed(2), (n.irpf / 100).toFixed(2),
                 (n.seguridadSocial / 100).toFixed(2), (n.neto / 100).toFixed(2)
               ])
-              descargarExcel(headers, rows, `nominas-${new Date().toISOString().slice(0, 10)}.xlsx`, 'Nóminas')
+              descargarExcel(headers, rows, `nominas-${new Date().toISOString().slice(0, 10)}.xlsx`, t('nominas.titulo'))
             }}>
             <Download className="mr-1 h-4 w-4" /> {t('nominas.exportarExcel')}
           </Button>
@@ -313,22 +316,22 @@ export default function NominasPage() {
             const totalNeto = visibles.reduce((s, n) => s + n.neto, 0)
             const html = `
               <div style="font-family:system-ui,sans-serif;padding:40px;color:#1a1a1a">
-                <h1 style="font-size:24px;font-weight:800;margin:0 0 4px 0">Resumen de nóminas</h1>
-                <p style="font-size:13px;color:#6b7280;margin:0 0 24px 0">Periodo: ${anyoFiltro}</p>
+                <h1 style="font-size:24px;font-weight:800;margin:0 0 4px 0">${t('nominas.resumen')}</h1>
+                <p style="font-size:13px;color:#6b7280;margin:0 0 24px 0">${t('nominas.periodoAnio').replace('{anyo}', String(anyoFiltro))}</p>
                 <table style="width:100%;border-collapse:collapse;margin-bottom:24px">
                   <thead><tr style="background:#1a1a1a;color:white">
-                    <th style="padding:10px 12px;text-align:left;font-size:11px">Empleada</th>
-                    <th style="padding:10px 12px;text-align:left;font-size:11px">Rol</th>
-                    <th style="padding:10px 12px;text-align:center;font-size:11px">Mes</th>
-                    <th style="padding:10px 12px;text-align:right;font-size:11px">Bruto</th>
-                    <th style="padding:10px 12px;text-align:right;font-size:11px">IRPF</th>
-                    <th style="padding:10px 12px;text-align:right;font-size:11px">Seg. Social</th>
-                    <th style="padding:10px 12px;text-align:right;font-size:11px">Neto</th>
+                    <th style="padding:10px 12px;text-align:left;font-size:11px">${t('nominas.empleada')}</th>
+                    <th style="padding:10px 12px;text-align:left;font-size:11px">${t('nominas.rol')}</th>
+                    <th style="padding:10px 12px;text-align:center;font-size:11px">${t('nominas.mes')}</th>
+                    <th style="padding:10px 12px;text-align:right;font-size:11px">${t('nominas.salarioBruto')}</th>
+                    <th style="padding:10px 12px;text-align:right;font-size:11px">${t('nominas.irpf')}</th>
+                    <th style="padding:10px 12px;text-align:right;font-size:11px">${t('nominas.seguridadSocial')}</th>
+                    <th style="padding:10px 12px;text-align:right;font-size:11px">${t('nominas.neto')}</th>
                   </tr></thead>
                   <tbody>${visibles.map((n, i) => `
                     <tr style="border-bottom:1px solid #e5e7eb;${i % 2 ? 'background:#f9fafb' : ''}">
                       <td style="padding:8px 12px;font-size:12px">${escapeHtml(String(n.empleada))}</td>
-                      <td style="padding:8px 12px;font-size:12px">${n.rol === 'jefe' ? 'Jefe' : 'Empleada'}</td>
+                      <td style="padding:8px 12px;font-size:12px">${n.rol === 'jefe' ? t('nominas.jefe') : t('nominas.empleada')}</td>
                       <td style="padding:8px 12px;font-size:12px;text-align:center">${n.mes}/${n.anyo}</td>
                       <td style="padding:8px 12px;font-size:12px;text-align:right">${formatEuro(n.salarioBruto)}</td>
                       <td style="padding:8px 12px;font-size:12px;text-align:right;color:#ef4444">${formatEuro(n.irpf)}</td>
@@ -337,14 +340,14 @@ export default function NominasPage() {
                     </tr>`).join('')}
                   </tbody>
                   <tfoot><tr style="background:#f3f4f6;font-weight:700">
-                    <td style="padding:10px 12px;font-size:12px" colspan="3">Total (${visibles.length} nóminas)</td>
+                    <td style="padding:10px 12px;font-size:12px" colspan="3">${t('common.total')} (${visibles.length} ${t('nominas.titulo').toLowerCase()})</td>
                     <td style="padding:10px 12px;font-size:12px;text-align:right">${formatEuro(totalBruto)}</td>
                     <td style="padding:10px 12px;font-size:12px;text-align:right;color:#ef4444">${formatEuro(totalIrpf)}</td>
                     <td style="padding:10px 12px;font-size:12px;text-align:right;color:#f97316">${formatEuro(totalSs)}</td>
                     <td style="padding:10px 12px;font-size:12px;text-align:right">${formatEuro(totalNeto)}</td>
                   </tr></tfoot>
                 </table>
-                <p style="font-size:9px;color:#9ca3af;text-align:center">Generado por MantiGestor</p>
+                <p style="font-size:9px;color:#9ca3af;text-align:center">${t('nominas.generadoPor')}</p>
               </div>`
             await generarPDFDeHTML(html, `nominas-${anyoFiltro}`, { orientacion: 'landscape' })
           }}>

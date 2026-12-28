@@ -38,7 +38,7 @@ export function FileUpload({
   accept = '.pdf,.doc,.docx,.txt,.md,.jpg,.png',
   maxSizeMB = 50,
   onUploadComplete,
-  buttonText = 'Subir archivo',
+  buttonText,
   className,
 }: FileUploadProps) {
   const [file, setFile] = useState<File | null>(null)
@@ -269,7 +269,7 @@ export function FileUpload({
             {!uploading && !success && (
               <Button onClick={handleUpload} className="w-full">
                 <Upload className="mr-2 h-4 w-4" />
-                {buttonText}
+                {buttonText ?? t('fileUpload.subirArchivo')}
               </Button>
             )}
 

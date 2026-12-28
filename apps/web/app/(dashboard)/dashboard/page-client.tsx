@@ -249,14 +249,14 @@ export default function DashboardPage() {
           })
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Error al cargar datos')
+        setError(e instanceof Error ? e.message : t('dashboard.errorCargarDatos'))
       } finally {
         setLoading(false)
         setLastUpdated(new Date())
       }
     }
     fetchData()
-  }, [getSupabase, perfilActivoId, selectedYear, personas])
+  }, [getSupabase, perfilActivoId, selectedYear, personas, t])
 
   useEffect(() => {
     const interval = setInterval(() => {

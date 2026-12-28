@@ -91,6 +91,13 @@ export const gl = {
     colapsar: 'Colapsar',
     gestionandoOtraPersona: 'Gestionando a otra persona',
     proximosPlazos: 'Próximos prazos',
+    grupoPrincipal: 'Principal',
+    grupoAsesor: 'Asesor',
+    grupoConfiguracion: 'Configuración',
+    escanearTicket: 'Escanear tique',
+    importarDatos: 'Importar datos',
+    faqFiscal: 'FAQ Fiscal',
+    navegacionMovil: 'Navegación móbil',
   },
 
   // Auth
@@ -243,6 +250,7 @@ export const gl = {
     diasRestantes: 'días',
     hoy: 'Hoy',
     ultimaActualizacion: 'Última actualización',
+    errorCargarDatos: 'Erro ao cargar os datos',
   },
 
   // Facturas
@@ -334,6 +342,13 @@ export const gl = {
     eliminarFactura: 'Eliminar factura',
     eliminarUnaTitle: '¿Eliminar esta factura?',
     paginaDe: 'Páxina {n} de {total}',
+    resumenIngresos: 'Total ingresos',
+    resumenGastos: 'Total gastos',
+    saldoNeto: 'Saldo neto',
+    ivaTotal: 'Total IVA',
+    facturasPendientes: 'Facturas pendentes',
+    facturasPagadas: 'Facturas pagadas',
+    listadoTitulo: 'Listado de facturas',
     cerrar: 'Tancar',
   },
 
@@ -345,6 +360,23 @@ export const gl = {
     sinResultados: 'Sin resultados para',
     escribeMinimo: 'Escribe al menos 2 caracteres para buscar',
     sinInquilino: 'Sin inquilino',
+    placeholderBusqueda: 'Buscar páxinas, facturas, nóminas...',
+    escribeBuscar: 'Escribe para buscar páxinas, facturas e máis',
+    recientes: 'Recentes',
+    limpiar: 'Limpar',
+    grupoPaginas: 'Páxinas',
+    grupoFacturas: 'Facturas',
+    grupoPropiedades: 'Propiedades',
+    grupoAsistente: 'Asistente',
+    grupoNominas: 'Nóminas',
+    preguntarIATitulo: 'Preguntar á IA: "{q}"',
+    preguntarIASubtitulo: 'Abrir o asistente e mandarlle esta pregunta',
+    facturaNumero: 'Factura {numero}',
+    modelo303: 'Modelo 303',
+    modelo130: 'Modelo 130',
+    modelo111: 'Modelo 111',
+    modelo100: 'Modelo 100',
+    asistenteIA: 'Asistente IA',
   },
 
   // Property card
@@ -437,6 +469,7 @@ export const gl = {
     sinEventos: 'Sin eventos registrados',
     eliminado: '(eliminado)',
     nuevo: '(nuevo)',
+    notas: 'Notas',
   },
 
   // Help dialog
@@ -531,6 +564,8 @@ export const gl = {
     nominaGuardada: 'Nómina guardada correctamente',
     nominaEliminada: 'Nómina eliminada',
     generadoPor: 'Generado por MantiGestor',
+    buscarNominas: 'Buscar nóminas',
+    periodoAnio: 'Periodo: {anyo}',
   },
 
   // Fiscal
@@ -908,6 +943,8 @@ export const gl = {
     eliminar: 'Eliminar',
     cambioEstado: 'Cambio de estado',
     sinRegistros: 'No hay registros',
+    cargando: 'Cargando o rexistro...',
+    sinRegistrosTipo: 'Non hai rexistros de tipo "{tipo}"',
   },
 
   // PDF Templates
@@ -923,6 +960,8 @@ export const gl = {
   // Conciliación bancaria
   conciliacion: {
     titulo: 'Conciliación bancaria',
+    concepto: 'Concepto',
+    importe: 'Importe',
     subtitulo: 'Importa un extracto del banco y concílalo con tus facturas pendientes',
     bancoEntidad: 'Banco o entidad',
     seleccionaBanco: 'Selecciona tu banco o déjalo en automático para detectar el formato',
@@ -1468,6 +1507,9 @@ export const gl = {
   // Reporte trimestral
   reporteTrimestral: {
     titulo: 'Reporte trimestral',
+    ingresos: 'Ingresos',
+    gastos: 'Gastos',
+    beneficioNeto: 'Beneficio neto',
     subtitulo: 'Resumen fiscal automatico del trimestre',
     descargarCSV: 'Descargar CSV',
     csvDescargado: 'CSV descargado',
@@ -1606,6 +1648,7 @@ export const gl = {
   // Accións executadas polo asistente (#x)
   acciones: {
     titulo: 'Accións do asistente',
+    subtitulo: 'Historial de confirmacions con opción a desfacer.',
     detalle: 'Cada acción executada despois da túa confirmación. As reversibles pódense desfacer.',
     cargando: 'Cargando accións...',
     errorCargar: 'Non se puideron cargar as accións.',
@@ -1975,6 +2018,10 @@ export const gl = {
   // Factura detalle
   facturaDetalle: {
     volverFacturas: 'Volver a facturas',
+    estadoLabel: 'Estado',
+    monedaLabel: 'Moeda',
+    tipoCambioLabel: 'Tipo de cambio',
+    totalEurLabel: 'Total en EUR',
     factura: 'Factura',
     emitida: 'Emitida',
     recibida: 'Rebuda',
@@ -2496,6 +2543,16 @@ export const gl = {
     preferenciasGuardadas: 'Preferencias guardadas correctamente',
     errorCargar: 'Error al cargar',
     errorGuardar: 'Error al guardar',
+    catTodos: 'Todos os modelos',
+    catTodosDesc: 'Recibir para todos os modelos fiscais',
+    catIva: 'IVA (303, 390)',
+    catIvaDesc: 'Liquidacións trimestrais e resumo anual de IVA',
+    catIrpf: 'IRPF (130, 100)',
+    catIrpfDesc: 'Pagos fraccionados e declaración anual',
+    catRetenciones: 'Retencións (111, 190)',
+    catRetencionesDesc: 'Retencións a traballadores e profesionais',
+    catRenta: 'Renta (100, 720)',
+    catRentaDesc: 'Declaración da Renta e bens no estranxeiro',
   },
 
   // Error del dashboard
@@ -2865,6 +2922,11 @@ export const gl = {
     tituloNueva: 'Novo contrasinal',
     descNueva: 'Introduce o teu novo contrasinal',
     restablecerContrasena: 'Restablecer contrasinal',
+    correoEnviado: 'Correo enviado',
+    correoEnviadoDesc: 'Se existe unha conta con ese correo, recibirás un enlace para restablecer o teu contrasinal.',
+    enlaceEnviadoDesc: 'Enviaremos un enlace para restablecer o teu contrasinal',
+    volverIniciarSesion: 'Voltar a iniciar sesión',
+    enviarEnlace: 'Enviar enlace',
   },
 
   // Widget alertas inteligentes
@@ -2947,6 +3009,7 @@ export const gl = {
     corregir: 'Corregir',
     errores: 'Errores',
     avisos: 'Avisos',
+    conteoErrores: '{count} erros',
   },
 
   // Comparativa Sector
@@ -3673,6 +3736,42 @@ export const gl = {
     csvFacturasTrimestre: 'Facturas do trimestre',
     notaFinal:
       'Importes calculados desde as túas facturas de {year}. Os saldos negativos consórtanse en trimestres posteriores; no T4 devólvense. Ademais do IVA (303), lembra presentar as retencións (111/115/123) e, se procede, o pago fraccionado (130).',
+  },
+
+  historialActividad: {
+    titulo: 'Rexistro de actividade',
+    subtituloPropio: 'Historial de cambios nos teus datos',
+    subtituloGestor: 'Historial de cambios nas persoas que xestionas',
+    filtros: 'Filtros',
+    entidad: 'Entidade',
+    todas: 'Todas',
+    accion: 'Acción',
+    desde: 'Desde',
+    hasta: 'Hasta',
+    limpiarFiltros: 'Limpar filtros',
+    cargando: 'Cargando...',
+    sinRegistros: 'Non hai rexistros',
+    usuarioDesconocido: 'Usuario descoñecido',
+    entFactura: 'Factura',
+    entNomina: 'Nómina',
+    entPropiedad: 'Propiedade',
+    entDocumento: 'Documento',
+    entAjuste: 'Axuste',
+    entSuscripcion: 'Subscrición',
+    entProforma: 'Proforma',
+    entEmpresa: 'Empresa',
+    entConciliacion: 'Conciliación',
+    accCrear: 'Creou',
+    accEditar: 'Editou',
+    accEliminar: 'Eliminou',
+    accCambioEstado: 'Cambio de estado',
+    accVer: 'Consultou',
+    accExportar: 'Exportou',
+  },
+
+  notFound: {
+    titulo: 'Páxina non atopada',
+    descripcion: 'A páxina que buscas non existe ou foi movida.',
   },
 } as const
 

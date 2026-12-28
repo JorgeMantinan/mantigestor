@@ -803,7 +803,7 @@ function ShareDialog() {
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>{t('header.cerrar')}</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>{t('common.cerrar')}</Button>
             {!shareLink && (
               <Button onClick={handleGenerarEnlace} disabled={generando || !emailInvitado.trim()}>
                 {generando ? t('ajustes.generando') : t('ajustes.generarEnlace')}

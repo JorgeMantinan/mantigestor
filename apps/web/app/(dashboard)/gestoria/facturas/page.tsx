@@ -247,23 +247,23 @@ export default function FacturasPage() {
     const facturasPagadas = datos.filter(f => f.estado === 'pagada').length
 
     const resumen = [
-      { label: 'Total facturas', value: datos.length },
-      { label: 'Total ingresos', value: `${(totalIngresos / 100).toFixed(2)} €` },
-      { label: 'Total gastos', value: `${(totalGastos / 100).toFixed(2)} €` },
-      { label: 'Saldo neto', value: `${((totalIngresos - totalGastos) / 100).toFixed(2)} €` },
-      { label: 'IVA total', value: `${(totalIva / 100).toFixed(2)} €` },
-      { label: 'Facturas pendientes', value: facturasPendientes },
-      { label: 'Facturas pagadas', value: facturasPagadas },
+      { label: t('reporteAnual.totalFacturas'), value: datos.length },
+      { label: t('facturas.resumenIngresos'), value: `${(totalIngresos / 100).toFixed(2)} €` },
+      { label: t('facturas.resumenGastos'), value: `${(totalGastos / 100).toFixed(2)} €` },
+      { label: t('facturas.saldoNeto'), value: `${((totalIngresos - totalGastos) / 100).toFixed(2)} €` },
+      { label: t('facturas.ivaTotal'), value: `${(totalIva / 100).toFixed(2)} €` },
+      { label: t('facturas.facturasPendientes'), value: facturasPendientes },
+      { label: t('facturas.facturasPagadas'), value: facturasPagadas },
     ]
 
     const headers = [
-      'Fecha', 'Tipo', 'Nº Factura', 'Contraparte', 'NIF',
-      'Base Imponible', 'IVA', 'Total', 'Estado', 'Moneda',
-      'Tipo Cambio', 'Etiquetas',
+      t('common.fecha'), t('facturas.tipo'), t('facturas.numero'), t('facturas.emisorReceptor'), t('facturas.nif'),
+      t('facturas.baseImponible'), t('facturas.iva'), t('facturas.total'), t('facturas.estado'), t('facturaNueva.moneda'),
+      t('facturaNueva.tipoCambio'), t('facturas.etiquetas'),
     ]
     const rows = datos.map(v => [
       v.fechaEmision.slice(0, 10),
-      v.tipo === 'ingreso' ? 'Ingreso' : 'Gasto',
+      v.tipo === 'ingreso' ? t('facturas.ingreso') : t('facturas.gasto'),
       v.numero || '',
       v.emisorReceptor || '',
       v.nifContraparte || '',
@@ -276,7 +276,7 @@ export default function FacturasPage() {
       parsearTags(v.tags).map(id => obtenerNombreTag(id)).join(', '),
     ])
 
-    await descargarExcelConResumen(headers, rows, resumen, `${nombreBase}.xlsx`, 'Facturas')
+    await descargarExcelConResumen(headers, rows, resumen, `${nombreBase}.xlsx`, t('facturas.titulo'))
   }
 
   const exportarSeleccionadasPDF = async () => {
@@ -284,7 +284,7 @@ export default function FacturasPage() {
     const rows = seleccionadasFacturas.map(v =>
       `<tr>
         <td style="padding:6px;border-bottom:1px solid #e5e7eb">${new Date(v.fechaEmision).toLocaleDateString('es-ES')}</td>
-        <td style="padding:6px;border-bottom:1px solid #e5e7eb">${v.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</td>
+        <td style="padding:6px;border-bottom:1px solid #e5e7eb">${v.tipo === 'ingreso' ? t('facturas.ingreso') : t('facturas.gasto')}</td>
         <td style="padding:6px;border-bottom:1px solid #e5e7eb">${escapeHtml(String(v.numero))}</td>
         <td style="padding:6px;border-bottom:1px solid #e5e7eb">${escapeHtml(String(v.emisorReceptor))}</td>
         <td style="padding:6px;border-bottom:1px solid #e5e7eb;text-align:right">${formatMoney(v.baseImponible, v.moneda)}</td>
@@ -294,17 +294,17 @@ export default function FacturasPage() {
       </tr>`
     ).join('')
     const html = `
-      <h1 style="font-size:18px;margin-bottom:16px">Facturas seleccionadas (${seleccionadasFacturas.length})</h1>
+      <h1 style="font-size:18px;margin-bottom:16px">${t('facturas.facturasSeleccionadas')} (${seleccionadasFacturas.length})</h1>
       <table style="width:100%;border-collapse:collapse;font-size:10px">
         <thead><tr style="background:#f3f4f6">
-          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">Fecha</th>
-          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">Tipo</th>
-          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">Nº</th>
-          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">Contraparte</th>
-          <th style="padding:6px;text-align:right;border-bottom:2px solid #d1d5db">Base</th>
-          <th style="padding:6px;text-align:right;border-bottom:2px solid #d1d5db">IVA</th>
-          <th style="padding:6px;text-align:right;border-bottom:2px solid #d1d5db">Total</th>
-          <th style="padding:6px;text-align:center;border-bottom:2px solid #d1d5db">Estado</th>
+          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">${t('common.fecha')}</th>
+          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">${t('facturas.tipo')}</th>
+          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">${t('facturas.numeroCorto')}</th>
+          <th style="padding:6px;text-align:left;border-bottom:2px solid #d1d5db">${t('facturas.emisorReceptor')}</th>
+          <th style="padding:6px;text-align:right;border-bottom:2px solid #d1d5db">${t('facturas.base')}</th>
+          <th style="padding:6px;text-align:right;border-bottom:2px solid #d1d5db">${t('facturas.iva')}</th>
+          <th style="padding:6px;text-align:right;border-bottom:2px solid #d1d5db">${t('facturas.total')}</th>
+          <th style="padding:6px;text-align:center;border-bottom:2px solid #d1d5db">${t('facturas.estado')}</th>
         </tr></thead>
         <tbody>${rows}</tbody>
       </table>
@@ -510,7 +510,7 @@ export default function FacturasPage() {
                 const totalIva = visibles.reduce((s, v) => s + Math.round(v.baseImponible * v.iva / 100), 0)
                 const total = visibles.reduce((s, v) => s + v.total, 0)
                 await generarReporteGastosPDF({
-                  titulo: 'Listado de facturas',
+                  titulo: t('facturas.listadoTitulo'),
                   periodo: `${fechaDesde || 'Inicio'} — ${fechaHasta || 'Fin'}`,
                   lineas: visibles.map(v => ({
                     fecha: v.fechaEmision,

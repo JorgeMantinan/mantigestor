@@ -8,12 +8,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { useLanguage } from '@/contexts/language-context'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviado, setEnviado] = useState(false)
   const [cargando, setCargando] = useState(false)
+  const { t } = useLanguage()
 
   const getSupabase = useCallback(() => createClient(), [])
 
@@ -23,7 +25,7 @@ export default function ForgotPasswordPage() {
     setError(null)
 
     if (!email.includes('@') || !email.includes('.')) {
-      setError('Introduce un email válido')
+      setError(t('auth.errorEmailValido'))
       setCargando(false)
       return
     }
@@ -50,14 +52,14 @@ export default function ForgotPasswordPage() {
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
               <span className="text-xl font-bold text-primary-foreground">M</span>
             </div>
-            <CardTitle className="text-2xl">Correo enviado</CardTitle>
+            <CardTitle className="text-2xl">{t('resetPassword.correoEnviado')}</CardTitle>
             <CardDescription>
-              Si existe una cuenta con ese email, recibirás un enlace para restablecer tu contraseña.
+              {t('resetPassword.correoEnviadoDesc')}
             </CardDescription>
           </CardHeader>
           <CardFooter className="justify-center">
             <Link href="/login" className="text-sm text-primary hover:underline">
-              Volver a iniciar sesión
+              {t('resetPassword.volverIniciarSesion')}
             </Link>
           </CardFooter>
         </Card>
@@ -76,24 +78,24 @@ export default function ForgotPasswordPage() {
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m15 18-6-6 6-6" />
             </svg>
-            Volver a iniciar sesión
+            {t('resetPassword.volverIniciarSesion')}
           </Link>
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
             <span className="text-xl font-bold text-primary-foreground">M</span>
           </div>
-          <CardTitle className="text-2xl">Restablecer contraseña</CardTitle>
+          <CardTitle className="text-2xl">{t('resetPassword.restablecerContrasena')}</CardTitle>
           <CardDescription>
-            Te enviaremos un enlace para restablecer tu contraseña
+            {t('resetPassword.enlaceEnviadoDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('auth.email')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="tu@email.com"
+                placeholder={t('auth.placeholderEmail')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -105,7 +107,7 @@ export default function ForgotPasswordPage() {
             )}
 
             <Button type="submit" className="w-full" disabled={cargando}>
-              {cargando ? 'Enviando...' : 'Enviar enlace'}
+              {cargando ? t('common.enviando') : t('resetPassword.enviarEnlace')}
             </Button>
           </form>
         </CardContent>

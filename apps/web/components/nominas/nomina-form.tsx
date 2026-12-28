@@ -9,9 +9,9 @@ import { FileUpload } from '@/components/upload/FileUpload'
 import { calcularNomina } from '@mantigestor/utils'
 import { useLanguage } from '@/contexts/language-context'
 
-const MESES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+const CLAVES_MESES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ]
 
 interface Props {
@@ -73,8 +73,8 @@ export function NominaForm({ rolDefecto, anyoFiltro, userId, perfilId, guardando
                 name="mes"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                {MESES.map((m, i) => (
-                  <option key={i + 1} value={i + 1}>{m}</option>
+                {CLAVES_MESES.map((m, i) => (
+                  <option key={i + 1} value={i + 1}>{t(`calendario.mes_${m}`)}</option>
                 ))}
               </select>
             </div>

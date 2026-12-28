@@ -59,7 +59,7 @@ function buildMenuItems(
   const principal: MenuItem[] = [
     { label: t('nav.panel'), href: '/dashboard', icon: LayoutDashboard },
     { label: t('nav.facturas'), href: '/gestoria/facturas', icon: Receipt },
-    { label: 'Proformas', href: '/gestoria/proformas', icon: FileText },
+    { label: t('nav.proformas'), href: '/gestoria/proformas', icon: FileText },
     { label: t('nav.nominas'), href: '/nominas', icon: Users, indicador: 'nomina' },
     { label: t('nav.alquiler'), href: '/alquiler', icon: Home, indicador: 'propiedad' },
     { label: t('nav.documentos'), href: '/gestoria/documentos', icon: FolderOpen, indicador: 'documento' },
@@ -75,25 +75,25 @@ function buildMenuItems(
   ]
 
   const herramientas: MenuItem[] = [
-    { label: 'Mi primer trimestre', href: '/herramientas/primer-trimestre', icon: ClipboardList },
+    { label: t('primerTrimestre.titulo'), href: '/herramientas/primer-trimestre', icon: ClipboardList },
     { label: t('nav.ia'), href: '/ai', icon: PiggyBank },
     { label: t('nav.conversiones'), href: '/conversiones', icon: FileSpreadsheet },
-    { label: 'Escanear ticket', href: '/herramientas/escanear-ticket', icon: Camera },
-    { label: 'Importar datos', href: '/herramientas/importar-datos', icon: Upload },
+    { label: t('nav.escanearTicket'), href: '/herramientas/escanear-ticket', icon: Camera },
+    { label: t('nav.importarDatos'), href: '/herramientas/importar-datos', icon: Upload },
     { label: t('nav.importarExtracto'), href: '/gestoria/importar-extracto', icon: Upload },
     { label: t('nav.simuladorRetenciones'), href: '/herramientas/simulador-retenciones', icon: Calculator },
     { label: t('nav.temporizador'), href: '/herramientas/temporizador', icon: Clock },
     { label: t('nav.pagosRecurrentes'), href: '/herramientas/pagos-recurrentes', icon: Repeat },
     { label: t('nav.automatizaciones'), href: '/herramientas/automatizaciones', icon: Zap },
     { label: t('nav.recordatorios'), href: '/herramientas/recordatorios', icon: ListChecks },
-    { label: 'FAQ Fiscal', href: '/herramientas/faq', icon: HelpCircle },
+    { label: t('nav.faqFiscal'), href: '/herramientas/faq', icon: HelpCircle },
   ]
 
   const asesor: MenuItem[] = tieneClientes
     ? [
-        { label: 'Dashboard Consolidado', href: '/asesor/dashboard-consolidado', icon: LayoutDashboard },
-        { label: 'Alertas Asesoría', href: '/asesor/alertas', icon: AlertTriangle },
-        { label: 'Informes de Cliente', href: '/asesor/informes', icon: FileText },
+        { label: t('asesor.dashboardConsolidado'), href: '/asesor/dashboard-consolidado', icon: LayoutDashboard },
+        { label: t('asesor.alertasTitulo'), href: '/asesor/alertas', icon: AlertTriangle },
+        { label: t('informes.cliTitulo'), href: '/asesor/informes', icon: FileText },
       ]
     : []
 
@@ -106,16 +106,16 @@ function buildMenuItems(
   ]
 
   const groups = [
-    { group: 'Principal', items: principal, defaultOpen: true },
-    { group: 'Fiscal', items: fiscal, defaultOpen: true },
-    { group: 'Herramientas', items: herramientas, defaultOpen: false },
+    { group: t('nav.grupoPrincipal'), items: principal, defaultOpen: true },
+    { group: t('nav.fiscal'), items: fiscal, defaultOpen: true },
+    { group: t('nav.herramientas'), items: herramientas, defaultOpen: false },
   ]
 
   if (asesor.length > 0) {
-    groups.push({ group: 'Asesor', items: asesor, defaultOpen: false })
+    groups.push({ group: t('nav.grupoAsesor'), items: asesor, defaultOpen: false })
   }
 
-  groups.push({ group: 'Configuración', items: configuracion, defaultOpen: false })
+  groups.push({ group: t('nav.grupoConfiguracion'), items: configuracion, defaultOpen: false })
 
   return groups
 }
@@ -137,7 +137,7 @@ export function Sidebar() {
         size="icon"
         className="fixed left-4 top-3 z-50 lg:hidden"
         onClick={() => setMobileOpen(!mobileOpen)}
-        aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
+        aria-label={mobileOpen ? t('header.cerrarMenu') : t('header.abrirMenu')}
         aria-expanded={mobileOpen}
       >
         {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
@@ -207,7 +207,7 @@ export function Sidebar() {
             size={collapsed ? 'icon' : 'default'}
             className={cn(collapsed ? 'w-10' : 'w-full')}
             onClick={() => setCollapsed(!collapsed)}
-            aria-label={collapsed ? 'Expandir menú' : 'Colapsar menú'}
+            aria-label={collapsed ? t('header.expandirMenu') : t('header.colapsarMenu')}
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -223,7 +223,7 @@ export function Sidebar() {
 
       {/* Mobile bottom nav */}
       {!mobileOpen && (
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden" aria-label="Navegación móvil">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden" aria-label={t('nav.navegacionMovil')}>
         <div className="flex items-center justify-around py-2">
           {[
             { label: t('nav.panel'), href: '/dashboard', icon: LayoutDashboard },

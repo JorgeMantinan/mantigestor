@@ -16,11 +16,11 @@ interface Preferencia {
 }
 
 const CATEGORIAS = [
-  { key: 'todos', label: 'Todos los modelos', descripcion: 'Recibir para todos los modelos fiscales' },
-  { key: 'iva', label: 'IVA (303, 390)', descripcion: 'Liquidaciones trimestrales y resumen anual de IVA' },
-  { key: 'irpf', label: 'IRPF (130, 100)', descripcion: 'Pagos fraccionados y declaración anual' },
-  { key: 'retenciones', label: 'Retenciones (111, 190)', descripcion: 'Retenciones a trabajadores y profesionales' },
-  { key: 'renta', label: 'Renta (100, 720)', descripcion: 'Declaración de la Renta y bienes en el extranjero' },
+  { key: 'todos', labelKey: 'notificacionesConfig.catTodos', descKey: 'notificacionesConfig.catTodosDesc' },
+  { key: 'iva', labelKey: 'notificacionesConfig.catIva', descKey: 'notificacionesConfig.catIvaDesc' },
+  { key: 'irpf', labelKey: 'notificacionesConfig.catIrpf', descKey: 'notificacionesConfig.catIrpfDesc' },
+  { key: 'retenciones', labelKey: 'notificacionesConfig.catRetenciones', descKey: 'notificacionesConfig.catRetencionesDesc' },
+  { key: 'renta', labelKey: 'notificacionesConfig.catRenta', descKey: 'notificacionesConfig.catRentaDesc' },
 ] as const
 
 const DIAS_OPCIONES = [1, 3, 7, 15, 30]
@@ -164,8 +164,8 @@ export function NotificacionesPageClient() {
       {CATEGORIAS.map(cat => (
         <Card key={cat.key}>
           <CardHeader>
-            <CardTitle className="text-lg">{cat.label}</CardTitle>
-            <CardDescription>{cat.descripcion}</CardDescription>
+            <CardTitle className="text-lg">{t(cat.labelKey)}</CardTitle>
+            <CardDescription>{t(cat.descKey)}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* In-app */}

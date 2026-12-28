@@ -91,6 +91,13 @@ export const ca = {
     colapsar: 'Colapsar',
     gestionandoOtraPersona: 'Gestionando a otra persona',
     proximosPlazos: 'Propers terminis',
+    grupoPrincipal: 'Principal',
+    grupoAsesor: 'Assessor',
+    grupoConfiguracion: 'Configuració',
+    escanearTicket: 'Escanejar tiquet',
+    importarDatos: 'Importar dades',
+    faqFiscal: 'FAQ Fiscal',
+    navegacionMovil: 'Navegació mòbil',
   },
 
   // Auth
@@ -243,6 +250,7 @@ export const ca = {
     diasRestantes: 'días',
     hoy: 'Hoy',
     ultimaActualizacion: 'Última actualización',
+    errorCargarDatos: 'Error en carregar les dades',
   },
 
   // Facturas
@@ -334,6 +342,13 @@ export const ca = {
     eliminarFactura: 'Eliminar factura',
     eliminarUnaTitle: 'Eliminar aquesta factura?',
     paginaDe: 'Pàgina {n} de {total}',
+    resumenIngresos: 'Total ingressos',
+    resumenGastos: 'Total despeses',
+    saldoNeto: 'Saldo net',
+    ivaTotal: 'Total IVA',
+    facturasPendientes: 'Factures pendents',
+    facturasPagadas: 'Factures pagades',
+    listadoTitulo: 'Llistat de factures',
     cerrar: 'Tancar',
   },
 
@@ -345,6 +360,23 @@ export const ca = {
     sinResultados: 'Sin resultados para',
     escribeMinimo: 'Escribe al menos 2 caracteres para buscar',
     sinInquilino: 'Sin inquilino',
+    placeholderBusqueda: 'Cercar pàgines, factures, nòmines...',
+    escribeBuscar: 'Escriu per cercar pàgines, factures i més',
+    recientes: 'Recents',
+    limpiar: 'Netejar',
+    grupoPaginas: 'Pàgines',
+    grupoFacturas: 'Factures',
+    grupoPropiedades: 'Propietats',
+    grupoAsistente: 'Assistent',
+    grupoNominas: 'Nòmines',
+    preguntarIATitulo: 'Preguntar a l\'IA: "{q}"',
+    preguntarIASubtitulo: 'Obrar l\'assistent i enviar-li aquesta pregunta',
+    facturaNumero: 'Factura {numero}',
+    modelo303: 'Model 303',
+    modelo130: 'Model 130',
+    modelo111: 'Model 111',
+    modelo100: 'Model 100',
+    asistenteIA: 'Assistent IA',
   },
 
   // Property card
@@ -437,6 +469,7 @@ export const ca = {
     sinEventos: 'Sin eventos registrados',
     eliminado: '(eliminado)',
     nuevo: '(nuevo)',
+    notas: 'Notes',
   },
 
   // Help dialog
@@ -531,6 +564,8 @@ export const ca = {
     nominaGuardada: 'Nómina guardada correctamente',
     nominaEliminada: 'Nómina eliminada',
     generadoPor: 'Generado por MantiGestor',
+    buscarNominas: 'Cercar nòmines',
+    periodoAnio: 'Període: {anyo}',
   },
 
   // Fiscal
@@ -908,6 +943,8 @@ export const ca = {
     eliminar: 'Eliminar',
     cambioEstado: 'Cambio de estado',
     sinRegistros: 'No hay registros',
+    cargando: 'Carregant registre...',
+    sinRegistrosTipo: 'No hi ha registres de tipus "{tipo}"',
   },
 
   // PDF Templates
@@ -923,6 +960,8 @@ export const ca = {
   // Conciliación bancaria
   conciliacion: {
     titulo: 'Conciliación bancaria',
+    concepto: 'Concepte',
+    importe: 'Import',
     subtitulo: 'Importa un extracto del banco y concílalo con tus facturas pendientes',
     bancoEntidad: 'Banco o entidad',
     seleccionaBanco: 'Selecciona tu banco o déjalo en automático para detectar el formato',
@@ -1468,6 +1507,9 @@ export const ca = {
   // Reporte trimestral
   reporteTrimestral: {
     titulo: 'Reporte trimestral',
+    ingresos: 'Ingressos',
+    gastos: 'Despeses',
+    beneficioNeto: 'Benefici net',
     subtitulo: 'Resumen fiscal automatico del trimestre',
     descargarCSV: 'Descargar CSV',
     csvDescargado: 'CSV descargado',
@@ -1606,6 +1648,7 @@ export const ca = {
   // Accions executades per l'assistent (#x)
   acciones: {
     titulo: 'Accions de l\'assistent',
+    subtitulo: 'Historial de confirmacions amb opció de desfer.',
     detalle: 'Cada acció executada després de la teva confirmació. Les reversibles es poden desfer.',
     cargando: 'Carregant accions...',
     errorCargar: 'No s\'han pogut carregar les accions.',
@@ -1975,6 +2018,10 @@ export const ca = {
   // Factura detalle
   facturaDetalle: {
     volverFacturas: 'Volver a facturas',
+    estadoLabel: 'Estat',
+    monedaLabel: 'Moneda',
+    tipoCambioLabel: 'Tipus de canvi',
+    totalEurLabel: 'Total en EUR',
     factura: 'Factura',
     emitida: 'Emitida',
     recibida: 'Rebuda',
@@ -2496,6 +2543,16 @@ export const ca = {
     preferenciasGuardadas: 'Preferencias guardadas correctamente',
     errorCargar: 'Error al cargar',
     errorGuardar: 'Error al guardar',
+    catTodos: 'Tots els models',
+    catTodosDesc: 'Rebre per a tots els models fiscals',
+    catIva: 'IVA (303, 390)',
+    catIvaDesc: 'Liquidacions trimestrals i resum anual d\'IVA',
+    catIrpf: 'IRPF (130, 100)',
+    catIrpfDesc: 'Pagaments fraccionats i declaració anual',
+    catRetenciones: 'Retencions (111, 190)',
+    catRetencionesDesc: 'Retencions a treballadors i professionals',
+    catRenta: 'Renda (100, 720)',
+    catRentaDesc: 'Declaració de la Renda i béns a l\'estranger',
   },
 
   // Error del dashboard
@@ -2865,6 +2922,11 @@ export const ca = {
     tituloNueva: 'Contrasenya nova',
     descNueva: 'Introdueix la teva nova contrasenya',
     restablecerContrasena: 'Restablir contrasenya',
+    correoEnviado: 'Correu enviat',
+    correoEnviadoDesc: 'Si existeix un compte amb aquest correu, rebràs un enllaç per restablir la teva contrasenya.',
+    enlaceEnviadoDesc: 'T\'enviarem un enllaç per restablir la teva contrasenya',
+    volverIniciarSesion: 'Tornar a iniciar sessió',
+    enviarEnlace: 'Enviar enllaç',
   },
 
   // Widget alertas inteligentes
@@ -2947,6 +3009,7 @@ export const ca = {
     corregir: 'Corregir',
     errores: 'Errores',
     avisos: 'Avisos',
+    conteoErrores: '{count} errors',
   },
 
   // Comparativa Sector
@@ -3673,6 +3736,42 @@ export const ca = {
     csvFacturasTrimestre: 'Factures del trimestre',
     notaFinal:
       "Imports calculats des de les teves factures de {year}. Els saldos negatius es compensen en trimestres posteriors; en el T4 es retornen. A part de l'IVA (303), recorda presentar les retencions (111/115/123) i, si procedeix, el pagament fraccionat (130).",
+  },
+
+  historialActividad: {
+    titulo: 'Registre d\'activitat',
+    subtituloPropio: 'Historial de canvis en les teves dades',
+    subtituloGestor: 'Historial de canvis a les persones que gestiones',
+    filtros: 'Filtres',
+    entidad: 'Entitat',
+    todas: 'Totes',
+    accion: 'Acció',
+    desde: 'Des de',
+    hasta: 'Fins a',
+    limpiarFiltros: 'Netejar filtres',
+    cargando: 'Carregant...',
+    sinRegistros: 'No hi ha registres',
+    usuarioDesconocido: 'Usuari desconegut',
+    entFactura: 'Factura',
+    entNomina: 'Nòmina',
+    entPropiedad: 'Propietat',
+    entDocumento: 'Document',
+    entAjuste: 'Ajust',
+    entSuscripcion: 'Subscripció',
+    entProforma: 'Proforma',
+    entEmpresa: 'Empresa',
+    entConciliacion: 'Conciliació',
+    accCrear: 'Va crear',
+    accEditar: 'Va editar',
+    accEliminar: 'Va eliminar',
+    accCambioEstado: 'Canvi d\'estat',
+    accVer: 'Va consultar',
+    accExportar: 'Va exportar',
+  },
+
+  notFound: {
+    titulo: 'Pàgina no trobada',
+    descripcion: 'La pàgina que cerques no existeix o s\'ha mogut.',
   },
 } as const
 

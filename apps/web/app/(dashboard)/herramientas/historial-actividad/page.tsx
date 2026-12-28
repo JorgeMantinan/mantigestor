@@ -23,25 +23,35 @@ interface EntradaHistorial {
   usuarioEmail?: string
 }
 
-const ENTIDAD_LABELS: Record<string, string> = {
-  factura: 'Factura',
-  nomina: 'Nómina',
-  propiedad: 'Propiedad',
-  documento: 'Documento',
-  ajuste: 'Ajuste',
-  suscripcion: 'Suscripción',
-  proforma: 'Proforma',
-  empresa: 'Empresa',
-  conciliacion: 'Conciliación',
+const ENTIDAD_CLAVES: Record<string, string> = {
+  factura: 'historialActividad.entFactura',
+  nomina: 'historialActividad.entNomina',
+  propiedad: 'historialActividad.entPropiedad',
+  documento: 'historialActividad.entDocumento',
+  ajuste: 'historialActividad.entAjuste',
+  suscripcion: 'historialActividad.entSuscripcion',
+  proforma: 'historialActividad.entProforma',
+  empresa: 'historialActividad.entEmpresa',
+  conciliacion: 'historialActividad.entConciliacion',
 }
 
-const ACCION_LABELS: Record<string, string> = {
-  crear: 'Creó',
-  editar: 'Editó',
-  eliminar: 'Eliminó',
-  cambio_estado: 'Cambio de estado',
-  ver: 'Consultó',
-  exportar: 'Exportó',
+const ACCION_CLAVES: Record<string, string> = {
+  crear: 'historialActividad.accCrear',
+  editar: 'historialActividad.accEditar',
+  eliminar: 'historialActividad.accEliminar',
+  cambio_estado: 'historialActividad.accCambioEstado',
+  ver: 'historialActividad.accVer',
+  exportar: 'historialActividad.accExportar',
+}
+
+/** Traduce la etiqueta de un registro; si no tiene clave propia, deja el valor crudo. */
+function etiquetaTraducida(
+  mapa: Record<string, string>,
+  clave: string,
+  t: (clave: string) => string
+): string {
+  const k = mapa[clave]
+  return k ? t(k) : clave
 }
 
 const ACCION_COLORS: Record<string, string> = {
@@ -117,8 +127,8 @@ export default function HistorialActividadPage() {
                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
               >
                 <option value="">{t('historialActividad.todas')}</option>
-                {tiposEntidad.map(t => (
-                  <option key={t} value={t}>{ENTIDAD_LABELS[t] ?? t}</option>
+                {tiposEntidad.map(clave => (
+                  <option key={clave} value={clave}>{etiquetaTraducida(ENTIDAD_CLAVES, clave, t)}</option>
                 ))}
               </select>
             </div>
@@ -132,7 +142,7 @@ export default function HistorialActividadPage() {
               >
                 <option value="">{t('historialActividad.todas')}</option>
                 {tiposAccion.map(a => (
-                  <option key={a} value={a}>{ACCION_LABELS[a] ?? a}</option>
+                  <option key={a} value={a}>{etiquetaTraducida(ACCION_CLAVES, a, t)}</option>
                 ))}
               </select>
             </div>
@@ -190,10 +200,10 @@ export default function HistorialActividadPage() {
                         {entrada.usuarioNombre || entrada.usuarioEmail || t('historialActividad.usuarioDesconocido')}
                       </span>
                       <Badge className={`text-xs ${ACCION_COLORS[entrada.accion] ?? ''}`}>
-                        {ACCION_LABELS[entrada.accion] ?? entrada.accion}
+                        {etiquetaTraducida(ACCION_CLAVES, entrada.accion, t)}
                       </Badge>
                       <span className="text-xs text-muted-foreground">
-                        {ENTIDAD_LABELS[entrada.entidad] ?? entrada.entidad}
+                        {etiquetaTraducida(ENTIDAD_CLAVES, entrada.entidad, t)}
                       </span>
                       {entrada.entidadId && (
                         <>

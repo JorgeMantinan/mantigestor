@@ -87,22 +87,37 @@ function agruparPorFecha(eventos: EventoTimeline[]): Map<string, EventoTimeline[
   return grupos
 }
 
-function DetalleCambios({ antes, despues }: { antes: Record<string, unknown> | null; despues: Record<string, unknown> | null }) {
+const CAMPOS_CLAVES: Record<string, string> = {
+  estado: 'facturas.estado',
+  numero: 'facturas.numero',
+  emisorReceptor: 'facturas.emisorReceptor',
+  nifContraparte: 'facturas.nif',
+  baseImponible: 'facturas.baseImponible',
+  iva: 'facturas.iva',
+  total: 'facturas.total',
+  tipo: 'facturas.tipo',
+  fechaEmision: 'facturas.fechaEmision',
+  fechaVencimiento: 'facturas.fechaVencimiento',
+  notas: 'timeline.notas',
+}
+
+function DetalleCambios({
+  antes,
+  despues,
+  t,
+}: {
+  antes: Record<string, unknown> | null
+  despues: Record<string, unknown> | null
+  t: (clave: string) => string
+}) {
   if (!antes && !despues) return null
 
-  const CAMPOS_LABELS: Record<string, string> = {
-    estado: 'Estado',
-    numero: 'Nº factura',
-    emisorReceptor: 'Contraparte',
-    nifContraparte: 'NIF/CIF',
-    baseImponible: 'Base imponible',
-    iva: 'IVA',
-    total: 'Total',
-    tipo: 'Tipo',
-    fechaEmision: 'Fecha emisión',
-    fechaVencimiento: 'Vencimiento',
-    notas: 'Notas',
+  const etiquetaDe = (clave: string) => {
+    const k = CAMPOS_CLAVES[clave]
+    return k ? t(k) : clave
   }
+  const nuevo = t('timeline.nuevo')
+  const eliminado = t('timeline.eliminado')
 
   const diffs: Array<{ campo: string; de: string; a: string }> = []
 
@@ -112,7 +127,7 @@ function DetalleCambios({ antes, despues }: { antes: Record<string, unknown> | n
       const newVal = despues[key]
       if (String(oldVal) !== String(newVal)) {
         diffs.push({
-          campo: CAMPOS_LABELS[key] ?? key,
+          campo: etiquetaDe(key),
           de: String(oldVal ?? '—'),
           a: String(newVal ?? '—'),
         })
@@ -121,17 +136,17 @@ function DetalleCambios({ antes, despues }: { antes: Record<string, unknown> | n
   } else if (antes) {
     for (const [key, val] of Object.entries(antes)) {
       diffs.push({
-        campo: CAMPOS_LABELS[key] ?? key,
+        campo: etiquetaDe(key),
         de: String(val ?? '—'),
-        a: '(eliminado)',
+        a: eliminado,
       })
     }
   } else if (despues) {
     for (const [key, val] of Object.entries(despues)) {
       if (key === 'id' || key === 'perfilId' || key === 'createdAt') continue
       diffs.push({
-        campo: CAMPOS_LABELS[key] ?? key,
-        de: '(nuevo)',
+        campo: etiquetaDe(key),
+        de: nuevo,
         a: String(val ?? '—'),
       })
     }
@@ -144,10 +159,10 @@ function DetalleCambios({ antes, despues }: { antes: Record<string, unknown> | n
       {diffs.map((d) => (
         <div key={d.campo} className="flex items-center gap-1.5">
           <span className="font-medium text-muted-foreground min-w-[80px]">{d.campo}:</span>
-          {d.de !== '(nuevo)' && (
+          {d.de !== nuevo && (
             <span className="line-through text-muted-foreground/70">{d.de}</span>
           )}
-          {d.de !== '(nuevo)' && <span className="text-muted-foreground">→</span>}
+          {d.de !== nuevo && <span className="text-muted-foreground">→</span>}
           <span className="font-medium">{d.a}</span>
         </div>
       ))}
@@ -220,7 +235,7 @@ export function TimelineFactura({ facturaId }: TimelineFacturaProps) {
                   {evento.titulo && evento.tipo !== 'estado_cambiado' && (
                     <p className="text-xs text-muted-foreground">{evento.titulo}</p>
                   )}
-                  <DetalleCambios antes={evento.antes} despues={evento.despues} />
+                  <DetalleCambios antes={evento.antes} despues={evento.despues} t={t} />
                   <p className="text-[10px] text-muted-foreground mt-0.5">
                     {new Date(evento.fecha).toLocaleDateString('es-ES', {
                       day: '2-digit',

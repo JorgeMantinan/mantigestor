@@ -7,6 +7,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Search, Receipt, Home, Users, ArrowRight, Clock, Trash2, LayoutDashboard, Sparkles } from 'lucide-react'
 import { preguntarAlAsistente } from '@/lib/chat-eventos'
+import { useLanguage } from '@/contexts/language-context'
 
 interface SearchResult {
   id: string
@@ -22,24 +23,26 @@ interface SearchPage {
   keywords: string[]
 }
 
-const PAGES: SearchPage[] = [
-  { label: 'Dashboard', href: '/dashboard', keywords: ['panel', 'inicio', 'dashboard'] },
-  { label: 'Facturas', href: '/gestoria/facturas', keywords: ['factura', 'recibo', 'invoice'] },
-  { label: 'Nóminas', href: '/nominas', keywords: ['nomina', 'empleado', 'sueldo'] },
-  { label: 'Alquiler', href: '/alquiler', keywords: ['alquiler', 'propiedad', 'inquilino'] },
-  { label: 'Fiscal', href: '/fiscal', keywords: ['fiscal', 'modelo', 'iva', 'irpf'] },
-  { label: 'Modelo 303', href: '/fiscal?seccion=modelo303', keywords: ['303', 'iva trimestral'] },
-  { label: 'Modelo 130', href: '/fiscal?seccion=modelo130', keywords: ['130', 'pago fraccionado'] },
-  { label: 'Modelo 111', href: '/fiscal?seccion=modelo111', keywords: ['111', 'retenciones'] },
-  { label: 'Modelo 100', href: '/fiscal?seccion=modelo100', keywords: ['100', 'renta'] },
-  { label: 'Documentos', href: '/gestoria/documentos', keywords: ['documento', 'archivo', 'pdf'] },
-  { label: 'AI Assistant', href: '/ai', keywords: ['ia', 'asistente', 'chat', 'claude'] },
-  { label: 'Conversiones', href: '/conversiones', keywords: ['convertir', 'divisa', 'moneda'] },
-  { label: 'Ajustes', href: '/ajustes', keywords: ['configuracion', 'ajustes', 'settings'] },
-  { label: 'Benchmarking', href: '/herramientas/benchmarking', keywords: ['benchmark', 'comparar'] },
-  { label: 'Primer trimestre', href: '/herramientas/primer-trimestre', keywords: ['trimestre', 'primera vez'] },
-  { label: 'Escanear ticket', href: '/herramientas/escanear-ticket', keywords: ['escanear', 'ticket', 'foto'] },
-]
+function paginas(t: (clave: string) => string): SearchPage[] {
+  return [
+    { label: t('nav.panel'), href: '/dashboard', keywords: ['panel', 'inicio', 'dashboard'] },
+    { label: t('nav.facturas'), href: '/gestoria/facturas', keywords: ['factura', 'recibo', 'invoice'] },
+    { label: t('nav.nominas'), href: '/nominas', keywords: ['nomina', 'empleado', 'sueldo'] },
+    { label: t('nav.alquiler'), href: '/alquiler', keywords: ['alquiler', 'propiedad', 'inquilino'] },
+    { label: t('nav.fiscal'), href: '/fiscal', keywords: ['fiscal', 'modelo', 'iva', 'irpf'] },
+    { label: t('commandPalette.modelo303'), href: '/fiscal?seccion=modelo303', keywords: ['303', 'iva trimestral'] },
+    { label: t('commandPalette.modelo130'), href: '/fiscal?seccion=modelo130', keywords: ['130', 'pago fraccionado'] },
+    { label: t('commandPalette.modelo111'), href: '/fiscal?seccion=modelo111', keywords: ['111', 'retenciones'] },
+    { label: t('commandPalette.modelo100'), href: '/fiscal?seccion=modelo100', keywords: ['100', 'renta'] },
+    { label: t('nav.documentos'), href: '/gestoria/documentos', keywords: ['documento', 'archivo', 'pdf'] },
+    { label: t('commandPalette.asistenteIA'), href: '/ai', keywords: ['ia', 'asistente', 'chat', 'claude'] },
+    { label: t('nav.conversiones'), href: '/conversiones', keywords: ['convertir', 'divisa', 'moneda'] },
+    { label: t('nav.ajustes'), href: '/ajustes', keywords: ['configuracion', 'ajustes', 'settings'] },
+    { label: 'Benchmarking', href: '/herramientas/benchmarking', keywords: ['benchmark', 'comparar'] },
+    { label: t('primerTrimestre.titulo'), href: '/herramientas/primer-trimestre', keywords: ['trimestre', 'primera vez'] },
+    { label: t('nav.escanearTicket'), href: '/herramientas/escanear-ticket', keywords: ['escanear', 'ticket', 'foto'] },
+  ]
+}
 
 const ICONOS: Record<SearchResult['tipo'], React.ReactNode> = {
   factura: <Receipt className="h-4 w-4" aria-hidden="true" />,
@@ -50,11 +53,11 @@ const ICONOS: Record<SearchResult['tipo'], React.ReactNode> = {
 }
 
 /** Fila "preguntar a la IA": siempre la primera cuando hay texto (#z2) */
-function resultadoIA(q: string): SearchResult {
+function resultadoIA(t: (clave: string) => string, q: string): SearchResult {
   return {
     id: 'ia',
-    titulo: `Preguntar a la IA: "${q}"`,
-    subtitulo: 'Abrir el asistente y mandarle esta pregunta',
+    titulo: t('commandPalette.preguntarIATitulo').replace('{q}', `"${q}"`),
+    subtitulo: t('commandPalette.preguntarIASubtitulo'),
     href: '#ia',
     tipo: 'ia',
   }
@@ -96,6 +99,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
   const [recentSearches, setRecentSearches] = useState<string[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
+  const { t } = useLanguage()
 
   useEffect(() => {
     if (open) {
@@ -118,7 +122,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
       data: { user },
     } = await supabase.auth.getUser()
     // La opción de preguntar a la IA va SIEMPRE la primera (#z2)
-    const itemIA = resultadoIA(q)
+    const itemIA = resultadoIA(t, q)
     if (!user) {
       // Sin sesión solo se puede ofrecer preguntar a la IA (el chat avisa)
       setResults([itemIA])
@@ -157,7 +161,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
 
     // Pages match
     const lowerQ = q.toLowerCase()
-    for (const page of PAGES) {
+    for (const page of paginas(t)) {
       if (
         page.label.toLowerCase().includes(lowerQ) ||
         page.keywords.some(k => k.includes(lowerQ))
@@ -176,7 +180,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
     for (const f of facturas.data ?? [])
       items.push({
         id: f.id,
-        titulo: `Factura ${f.numero}`,
+        titulo: t('commandPalette.facturaNumero').replace('{numero}', f.numero),
         subtitulo: f.emisorReceptor,
         href: `/gestoria/facturas/${f.id}`,
         tipo: 'factura',
@@ -185,7 +189,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
       items.push({
         id: p.id,
         titulo: p.direccion,
-        subtitulo: p.inquilinoNombre ?? 'Sin inquilino',
+        subtitulo: p.inquilinoNombre ?? t('commandPalette.sinInquilino'),
         href: '/alquiler',
         tipo: 'propiedad',
       })
@@ -201,7 +205,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
     setResults([itemIA, ...items])
     setSelectedIndex(0)
     setLoading(false)
-  }, [])
+  }, [t])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -246,14 +250,14 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
     (acc, r) => {
       const typeLabel =
         r.tipo === 'pagina'
-          ? 'Páginas'
+          ? t('commandPalette.grupoPaginas')
           : r.tipo === 'factura'
-            ? 'Facturas'
+            ? t('commandPalette.grupoFacturas')
             : r.tipo === 'propiedad'
-              ? 'Propiedades'
+              ? t('commandPalette.grupoPropiedades')
               : r.tipo === 'ia'
-                ? 'Asistente'
-                : 'Nóminas'
+                ? t('commandPalette.grupoAsistente')
+                : t('commandPalette.grupoNominas')
       if (!acc[typeLabel]) acc[typeLabel] = []
       acc[typeLabel].push(r)
       return acc
@@ -263,12 +267,12 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg p-0" aria-label="Búsqueda global">
+      <DialogContent className="sm:max-w-lg p-0" aria-label={t('commandPalette.busquedaGlobal')}>
         <div className="flex items-center border-b px-4">
           <Search className="h-4 w-4 text-muted-foreground mr-2" aria-hidden="true" />
           <Input
             ref={inputRef}
-            placeholder="Buscar páginas, facturas, nóminas..."
+            placeholder={t('commandPalette.placeholderBusqueda')}
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -278,7 +282,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
         <div className="max-h-80 overflow-y-auto p-2">
           {loading && (
             <p className="text-sm text-muted-foreground text-center py-4">
-              Buscando...
+              {t('commandPalette.buscando')}
             </p>
           )}
 
@@ -287,7 +291,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
             <div className="mb-2">
               <div className="flex items-center justify-between px-2 mb-1">
                 <p className="text-xs font-medium text-muted-foreground uppercase">
-                  Recientes
+                  {t('commandPalette.recientes')}
                 </p>
                 <button
                   onClick={() => {
@@ -297,7 +301,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
                   className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
-                  Limpiar
+                  {t('commandPalette.limpiar')}
                 </button>
               </div>
               {recentSearches.map(r => (
@@ -360,13 +364,13 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
 
           {!loading && query.length >= 2 && results.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">
-              Sin resultados para &quot;{query}&quot;
+              {t('commandPalette.sinResultados')} &quot;{query}&quot;
             </p>
           )}
 
           {!loading && query.length < 2 && recentSearches.length === 0 && (
             <div className="text-center py-4 text-sm text-muted-foreground">
-              <p>Escribe para buscar páginas, facturas y más</p>
+              <p>{t('commandPalette.escribeBuscar')}</p>
             </div>
           )}
         </div>

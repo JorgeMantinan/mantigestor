@@ -91,6 +91,13 @@ export const eu = {
     colapsar: 'Colapsar',
     gestionandoOtraPersona: 'Gestionando a otra persona',
     proximosPlazos: 'Hurrengo epealak',
+    grupoPrincipal: 'Nagusia',
+    grupoAsesor: 'Aholkularia',
+    grupoConfiguracion: 'Ezarpenak',
+    escanearTicket: 'Ticketa eskaneatu',
+    importarDatos: 'Datuak inportatu',
+    faqFiscal: 'Fiskal FAQ',
+    navegacionMovil: 'Mugikorreko nabigazioa',
   },
 
   // Auth
@@ -244,6 +251,7 @@ export const eu = {
     diasRestantes: 'días',
     hoy: 'Hoy',
     ultimaActualizacion: 'Última actualización',
+    errorCargarDatos: 'Errorea datuak kargatzean',
   },
 
   // Facturas
@@ -335,6 +343,13 @@ export const eu = {
     eliminarFactura: 'Faktura ezabatu',
     eliminarUnaTitle: 'Faktura hau ezabatu?',
     paginaDe: 'Orrialdea {n} / {total}',
+    resumenIngresos: 'Sarrera guztiak',
+    resumenGastos: 'Gastu guztiak',
+    saldoNeto: 'Saldo garbia',
+    ivaTotal: 'BEZ guztira',
+    facturasPendientes: 'Faktura pendienteak',
+    facturasPagadas: 'Faktura ordainduak',
+    listadoTitulo: 'Fakturen zerrenda',
     cerrar: 'Itxi',
   },
 
@@ -346,6 +361,23 @@ export const eu = {
     sinResultados: 'Sin resultados para',
     escribeMinimo: 'Escribe al menos 2 caracteres para buscar',
     sinInquilino: 'Sin inquilino',
+    placeholderBusqueda: 'Orriak, fakturak, nominak bilatu...',
+    escribeBuscar: 'Idatziz orriak, fakturak eta gehiago bilatzeko',
+    recientes: 'Azkenak',
+    limpiar: 'Garbitu',
+    grupoPaginas: 'Orriak',
+    grupoFacturas: 'Fakturak',
+    grupoPropiedades: 'Jabetzak',
+    grupoAsistente: 'Laguntzailea',
+    grupoNominas: 'Nominak',
+    preguntarIATitulo: 'IAari galdetu: "{q}"',
+    preguntarIASubtitulo: 'Laguntzailea ireki eta galdera hau bidali',
+    facturaNumero: 'Faktura {numero}',
+    modelo303: '303 eredua',
+    modelo130: '130 eredua',
+    modelo111: '111 eredua',
+    modelo100: '100 eredua',
+    asistenteIA: 'IA laguntzailea',
   },
 
   // Property card
@@ -438,6 +470,7 @@ export const eu = {
     sinEventos: 'Sin eventos registrados',
     eliminado: '(eliminado)',
     nuevo: '(nuevo)',
+    notas: 'Oharrak',
   },
 
   // Help dialog
@@ -532,6 +565,8 @@ export const eu = {
     nominaGuardada: 'Nómina guardada correctamente',
     nominaEliminada: 'Nómina eliminada',
     generadoPor: 'Generado por MantiGestor',
+    buscarNominas: 'Nominak bilatu',
+    periodoAnio: 'Aldia: {anyo}',
   },
 
   // Fiscal
@@ -909,6 +944,8 @@ export const eu = {
     eliminar: 'Eliminar',
     cambioEstado: 'Cambio de estado',
     sinRegistros: 'No hay registros',
+    cargando: 'Erregistroa kargatzen...',
+    sinRegistrosTipo: 'Ez dago "{tipo}" motako erregistrorik',
   },
 
   // PDF Templates
@@ -924,6 +961,8 @@ export const eu = {
   // Conciliación bancaria
   conciliacion: {
     titulo: 'Conciliación bancaria',
+    concepto: 'Kontzeptua',
+    importe: 'Zenbatekoa',
     subtitulo: 'Importa un extracto del banco y concílalo con tus facturas pendientes',
     bancoEntidad: 'Banco o entidad',
     seleccionaBanco: 'Selecciona tu banco o déjalo en automático para detectar el formato',
@@ -1469,6 +1508,9 @@ export const eu = {
   // Reporte trimestral
   reporteTrimestral: {
     titulo: 'Reporte trimestral',
+    ingresos: 'Sarrerak',
+    gastos: 'Gastuak',
+    beneficioNeto: 'Etekin garbia',
     subtitulo: 'Resumen fiscal automatico del trimestre',
     descargarCSV: 'Descargar CSV',
     csvDescargado: 'CSV descargado',
@@ -1607,6 +1649,7 @@ export const eu = {
   // Laguntzaileak exekutatutako ekintzak (#x)
   acciones: {
     titulo: 'Laguntzailearen ekintzak',
+    subtitulo: 'Berrespenen historia, desegiteko aukerarekin.',
     detalle: 'Zure baieztapenaren ondoren exekutatutako ekintza bakoitza. Alderanzkorra desegiteko aukera.',
     cargando: 'Ekintzak kargatzen...',
     errorCargar: 'Ezin izan dira ekintzak kargatu.',
@@ -1976,6 +2019,10 @@ export const eu = {
   // Factura detalle
   facturaDetalle: {
     volverFacturas: 'Volver a facturas',
+    estadoLabel: 'Egoera',
+    monedaLabel: 'Moneta',
+    tipoCambioLabel: 'Truke-tasa',
+    totalEurLabel: 'EUR guztira',
     factura: 'Factura',
     emitida: 'Emitida',
     recibida: 'Rebuda',
@@ -2497,6 +2544,16 @@ export const eu = {
     preferenciasGuardadas: 'Preferencias guardadas correctamente',
     errorCargar: 'Error al cargar',
     errorGuardar: 'Error al guardar',
+    catTodos: 'Eredu guztiak',
+    catTodosDesc: 'Eredu fiskal guztietarako jaso',
+    catIva: 'BEZ (303, 390)',
+    catIvaDesc: 'Hiruhileko likidazioak eta BEZaren urteko laburpena',
+    catIrpf: 'Errenta (130, 100)',
+    catIrpfDesc: 'Zatikako ordainketak eta adierazpen urterokoa',
+    catRetenciones: 'Erretentzioak (111, 190)',
+    catRetencionesDesc: 'Langile eta profesionalentzako erretentzioak',
+    catRenta: 'Errenta (100, 720)',
+    catRentaDesc: 'Errenta adierazpena eta atzerriko ondasunak',
   },
 
   // Error del dashboard
@@ -2866,6 +2923,11 @@ export const eu = {
     tituloNueva: 'Pasahitz berria',
     descNueva: 'Sartu zure pasahitz berria',
     restablecerContrasena: 'Berrezarri pasahitza',
+    correoEnviado: 'Posta bidali da',
+    correoEnviadoDesc: 'Helbide horrekin kontu bat baldin bada, pasahitza berrezartzeko esteka jasoko duzu.',
+    enlaceEnviadoDesc: 'Pasahitza berrezartzeko esteka bidaliko dizugu',
+    volverIniciarSesion: 'Saioa hasi berriz',
+    enviarEnlace: 'Esteka bidali',
   },
 
   // Widget alertas inteligentes
@@ -2948,6 +3010,7 @@ export const eu = {
     corregir: 'Corregir',
     errores: 'Errores',
     avisos: 'Avisos',
+    conteoErrores: '{count} errore',
   },
 
   // Comparativa Sector
@@ -3674,6 +3737,42 @@ export const eu = {
     csvFacturasTrimestre: 'Hiruhilekoaren fakturak',
     notaFinal:
       'Zenbatekoak {year} urteko fakturetatik kalkulatuta. Saldo negatiboak hurrengo hiruhilekoetan konpentsatzen dira; T4-an itzultzen dira. BEZaz gain (303), gogoratu erretentzioak aurkeztea (111/115/123) eta, hala bada, zatikako ordainketa (130).',
+  },
+
+  historialActividad: {
+    titulo: 'Jarduera erregistroa',
+    subtituloPropio: 'Zure datuetako aldaketen historia',
+    subtituloGestor: 'Kudeatzen dituzun pertsoneko aldaketen historia',
+    filtros: 'Iragazkiak',
+    entidad: 'Entitatea',
+    todas: 'Denak',
+    accion: 'Ekintza',
+    desde: 'Noiztik',
+    hasta: 'Bis',
+    limpiarFiltros: 'Iragazkiak garbitu',
+    cargando: 'Kargatzen...',
+    sinRegistros: 'Ez dago erregistrorik',
+    usuarioDesconocido: 'Erabiltzaile ezezaguna',
+    entFactura: 'Faktura',
+    entNomina: 'Nomina',
+    entPropiedad: 'Jabetza',
+    entDocumento: 'Dokumentua',
+    entAjuste: 'Ezarpena',
+    entSuscripcion: 'Harpidetza',
+    entProforma: 'Aurrekontua',
+    entEmpresa: 'Enpresa',
+    entConciliacion: 'Adostasuna',
+    accCrear: 'Sortu',
+    accEditar: 'Editatu',
+    accEliminar: 'Ezabatu',
+    accCambioEstado: 'Egoera aldaketa',
+    accVer: 'Kontsultatu',
+    accExportar: 'Exportatu',
+  },
+
+  notFound: {
+    titulo: 'Orria ez da aurkitu',
+    descripcion: 'Bilatzen ari zaren orria ez dago edo mugitu egin da.',
   },
 } as const
 

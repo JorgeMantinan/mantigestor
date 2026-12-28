@@ -69,7 +69,7 @@ export function OnboardingChecklist({ tienePerfil, tieneFacturas, tieneCalculado
             <button
               onClick={dismiss}
               className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              aria-label="Cerrar"
+              aria-label={t('common.cerrar')}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

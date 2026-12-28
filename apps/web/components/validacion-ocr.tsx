@@ -111,7 +111,9 @@ export function ValidacionOcr({ resultado, onCorregir, compact = false }: Valida
             variant={resultado.valido ? 'default' : 'destructive'}
             className={resultado.valido ? 'bg-green-600 hover:bg-green-700' : ''}
           >
-            {resultado.valido ? `${camposValidos}/${totalCampos} OK` : `${camposConError} errores`}
+            {resultado.valido
+              ? `${camposValidos}/${totalCampos} OK`
+              : t('validacionOcr.conteoErrores').replace('{count}', String(camposConError))}
           </Badge>
         </div>
       </CardHeader>

@@ -6,6 +6,16 @@ import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
 import { History, Trash2, Edit, Plus, ArrowRightLeft } from 'lucide-react'
 import { usePersonaActiva } from '@/contexts/persona-activa-context'
+import { useLanguage } from '@/contexts/language-context'
+
+const ACCION_CLAVES: Record<string, string> = {
+  crear: 'historialActividad.accCrear',
+  editar: 'historialActividad.accEditar',
+  eliminar: 'historialActividad.accEliminar',
+  cambio_estado: 'historialActividad.accCambioEstado',
+  ver: 'historialActividad.accVer',
+  exportar: 'historialActividad.accExportar',
+}
 
 interface AuditEntry {
   id: string
@@ -36,6 +46,7 @@ export default function AuditLogPage() {
   const [filtro, setFiltro] = useState('todos')
   const getSupabase = useCallback(() => createClient(), [])
   const { perfilActivoId } = usePersonaActiva()
+  const { t } = useLanguage()
 
   useEffect(() => {
     const cargar = async () => {
@@ -59,28 +70,28 @@ export default function AuditLogPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Registro de actividad</h1>
-        <p className="text-muted-foreground">Historial de cambios en tus datos</p>
+        <h1 className="text-2xl font-bold">{t('auditLog.titulo')}</h1>
+        <p className="text-muted-foreground">{t('auditLog.subtitulo')}</p>
       </div>
 
       <div className="flex gap-2 flex-wrap">
         <Button variant={filtro === 'todos' ? 'default' : 'outline'} size="sm" onClick={() => setFiltro('todos')}>
-          Todos ({entradas.length})
+          {t('common.todos')} ({entradas.length})
         </Button>
-        {tipos.map(t => (
-          <Button key={t} variant={filtro === t ? 'default' : 'outline'} size="sm" onClick={() => setFiltro(t)}>
-            {t} ({entradas.filter(e => e.accion === t).length})
+        {tipos.map(tipo => (
+          <Button key={tipo} variant={filtro === tipo ? 'default' : 'outline'} size="sm" onClick={() => setFiltro(tipo)}>
+            {ACCION_CLAVES[tipo] ? t(ACCION_CLAVES[tipo]) : tipo} ({entradas.filter(e => e.accion === tipo).length})
           </Button>
         ))}
       </div>
 
       {cargando ? (
-        <p className="text-sm text-muted-foreground">Cargando registro...</p>
+        <p className="text-sm text-muted-foreground">{t('auditLog.cargando')}</p>
       ) : filtradas.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             <History className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>No hay registros{filtro !== 'todos' ? ` de tipo "${filtro}"` : ''}</p>
+            <p>{filtro !== 'todos' ? t('auditLog.sinRegistrosTipo').replace('{tipo}', filtro) : t('auditLog.sinRegistros')}</p>
           </CardContent>
         </Card>
       ) : (
