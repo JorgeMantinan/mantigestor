@@ -9,7 +9,7 @@ const VersionSchema = z.object({
   entidad: z.string().min(1),
   entidadId: z.string().min(1),
   version: z.number().int().positive(),
-  datos: z.record(z.unknown()),
+  datos: z.record(z.string(), z.unknown()),
 })
 
 export async function GET(req: NextRequest) {

@@ -27,7 +27,7 @@ export const FacturaSchema = z.object({
     z.literal(4),
     z.literal(10),
     z.literal(21)
-  ], { errorMap: () => ({ message: 'IVA debe ser 0, 4, 10 o 21' }) }),
+  ], { error: 'IVA debe ser 0, 4, 10 o 21' }),
   total: z.number().int(),
   estado: z.enum(['pendiente', 'pagada', 'vencida', 'cancelada']).default('pendiente'),
   empresaId: z.string().max(64).nullable().optional(),
