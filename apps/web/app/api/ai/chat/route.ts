@@ -42,7 +42,7 @@ const ChatMessageSchema = z.object({
    */
   confirmarAccion: z.object({
     herramienta: z.string().min(1).max(60),
-    argumentos: z.record(z.unknown()).optional(),
+    argumentos: z.record(z.string(), z.unknown()).optional(),
   }).optional(),
 })
 
